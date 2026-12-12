@@ -86,9 +86,9 @@
 </section>
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
 <h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">緊急聯絡人</h2>
-<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 20px; background: #E9E3D3; display: flex; align-items: center; justify-content: center; font-weight: 700">媽</span>
-<span style="flex: 1"><span style="display: block; font-size: 15px">媽媽</span><span style="display: block; font-size: 12px; color: #5E6658">0912-***-678 · 不是 App 好友，逾時紀錄在後台</span></span>
-<button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E2DAC6; background: none; color: #1E2A20; font-size: 13px">更換</button></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 20px; background: {{contact.bg}}; color: {{contact.fg}}; display: flex; align-items: center; justify-content: center; font-weight: 700">{{contact.initial}}</span>
+<span style="flex: 1"><span style="display: block; font-size: 15px">{{contact.name}}</span><span style="display: block; font-size: 12px; color: #5E6658">{{contact.sub}}</span></span>
+<button type="button" onClick="{{openContact}}" aria-label="更換緊急聯絡人，目前是 {{contact.name}}" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E2DAC6; background: none; color: #1E2A20; font-size: 13px">更換</button></div>
 <p style="margin: 10px 0 0; font-size: 12px; color: #5E6658; line-height: 1.6">過了預計下山時間會先提醒你，30 分鐘內沒回應才通知聯絡人。聯絡人是 App 好友會收到 App 通知；不管是不是好友，管理後台都會留紀錄。按「更換」可以選好友或輸入姓名電話。</p>
 </section>
 </div>
@@ -96,6 +96,25 @@
 <button type="button" onClick="{{save}}" style="flex: 1; height: 50px; border-radius: 25px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px">{{saveLabel}}</button>
 <a href="TripLive.dc.html" style="flex: 2; height: 50px; border-radius: 25px; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">出發並開啟安全分享</a>
 </div>
+<sc-if value="{{contactOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5">
+<button type="button" onClick="{{closeContact}}" aria-label="關閉選單" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
+<div role="dialog" aria-label="緊急聯絡人" style="position: absolute; left: 0; right: 0; bottom: 0; background: #F4F0E6; border-radius: 20px 20px 0 0; padding: 10px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C8BFA9; margin-bottom: 6px"></span>
+<p style="margin: 0 0 6px; font-size: 18px; font-weight: 700">緊急聯絡人</p>
+<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}">
+<label style="font-size: 13px; color: #5E6658">姓名<input type="text" value="{{typedName}}" onChange="{{onTypedName}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label>
+<label style="margin-top: 8px; font-size: 13px; color: #5E6658">手機<input type="tel" value="{{typedPhone}}" onChange="{{onTypedPhone}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label>
+<sc-if value="{{typedProblem}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; font-size: 13px; color: #7A4020">姓名和手機都要填</p></sc-if>
+<div style="display: flex; gap: 10px; margin-top: 12px"><button type="button" onClick="{{cancelTyping}}" style="flex: 1; height: 44px; border-radius: 22px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px">返回</button><button type="button" onClick="{{confirmTyped}}" style="flex: 1; height: 44px; border-radius: 22px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700">確定</button></div>
+</sc-if>
+<sc-if value="{{picking}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{contactChoices}}" as="cc" hint-placeholder-count="7"><button type="button" onClick="{{cc.pick}}" style="min-height: 52px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #E2DAC6; background: none; text-align: left; color: #1E2A20; font-size: 15px"><span style="width: 36px; height: 36px; border-radius: 18px; flex: none; background: {{cc.bg}}; color: #FFFDF8; font-weight: 700; display: flex; align-items: center; justify-content: center">{{cc.initial}}</span><span style="flex: 1">{{cc.name}}<span style="display: block; font-size: 12px; color: #5E6658">App 好友 · 逾時會收到 App 通知</span></span></button></sc-for>
+<button type="button" onClick="{{startTyping}}" style="min-height: 52px; display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; color: #2F5D3A; font-size: 15px; font-weight: 700"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 18px; flex: none; border: 1px dashed #8FA88A; display: flex; align-items: center; justify-content: center">＋</span>輸入其他人的姓名和電話…</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; inset: 0; z-index: 5">
 <button type="button" onClick="{{closeSheet}}" aria-label="關閉選單" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
@@ -118,7 +137,8 @@
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { buffer: 30, gear: { 0: true, 1: true, 2: true, 5: true, 6: true }, friends: { 0: true, 1: true }, saved: false,
-    placeId: 1, sheet: false, query: '', sport: null, dist: '', climb: '', duration: 90 }; }
+    placeId: 1, sheet: false, query: '', sport: null, dist: '', climb: '', duration: 90,
+    contact: { name: '媽媽', phone: '0912-345-678', friend: false }, contactSheet: false, typing: false, typedName: '', typedPhone: '', typedProblem: false }; }
   renderVals() {
     const s = this.state;
     // 地點：id、名稱、縣市、鄉鎮、運動、海拔、距離（登山單程）、爬升、百岳編號，與 App 的 DemoData 相同
@@ -148,6 +168,10 @@ class Component extends DCLogic {
     const lowest = Math.min(...W.map(w => w[3]));
     const G = [['頭燈＋備用電池', false], ['保暖層（羽絨衣）', true], ['手套、毛帽', true], ['冰爪', true], ['雨衣', false], ['水 1.5 L', false], ['行動糧', false], ['行動電源', false]];
     const F = [['小美', '#2F6DA8'], ['大熊', '#A85F32'], ['阿哲', '#8E5BB5'], ['小安', '#5E6658']];
+    // 可以當緊急聯絡人的 App 好友（示範資料）/ App friends who can be the emergency contact (demo data)
+    const CF = [['阿哲', '#8E5BB5'], ['小美', '#2F6DA8'], ['大熊', '#A85F32'], ['小安', '#5E6658'], ['阿凱', '#2E8540'], ['Mia', '#D07A34'], ['老王', '#1F3B26']];
+    const c = s.contact;
+    const mask = p => p && p.length >= 7 ? p.slice(0, 4) + '-***-' + p.slice(-3) : (p || '沒有電話');
     const q = s.query.trim().replace(/臺/g, '台');
     const choices = PL.filter(p => (!s.sport || p[4] === s.sport) && (!q || (p[1] + p[2] + p[3]).replace(/臺/g, '台').includes(q)));
     return {
@@ -186,6 +210,21 @@ class Component extends DCLogic {
         sub: p[2] + p[3] + ' · ' + SP[p[4]][0] + (p[8] ? ' · 百岳 #' + p[8] : '') + (p[0] === id ? ' · 目前選擇' : ''),
         pick: () => this.setState({ placeId: p[0], sheet: false, saved: false, dist: '', climb: '' }) })),
       noChoices: choices.length === 0,
+      // 緊急聯絡人：選 App 好友或自己輸入 / Emergency contact: an app friend or a typed name and phone
+      contact: { name: c.name, initial: c.name.slice(0, 1), bg: c.friend ? (CF.find(f => f[0] === c.name) || ['', '#5E6658'])[1] : '#E9E3D3', fg: c.friend ? '#FFFDF8' : '#1E2A20',
+        sub: c.friend ? 'App 好友 · 逾時會收到 App 通知' : mask(c.phone) + ' · 不是 App 好友，逾時紀錄在後台' },
+      contactOpen: s.contactSheet, typing: s.typing, picking: !s.typing,
+      openContact: () => this.setState({ contactSheet: true, typing: false, typedProblem: false }),
+      closeContact: () => this.setState({ contactSheet: false }),
+      contactChoices: CF.map(([cname, bg]) => ({ name: cname, initial: cname.slice(0, 1), bg,
+        pick: () => this.setState({ contact: { name: cname, phone: '', friend: true }, contactSheet: false }) })),
+      startTyping: () => this.setState({ typing: true, typedName: '', typedPhone: '', typedProblem: false }),
+      cancelTyping: () => this.setState({ typing: false }),
+      typedName: s.typedName, typedPhone: s.typedPhone, typedProblem: s.typedProblem,
+      onTypedName: e => this.setState({ typedName: e.target.value }), onTypedPhone: e => this.setState({ typedPhone: e.target.value }),
+      confirmTyped: () => { const n = s.typedName.trim(), p = s.typedPhone.trim();
+        if (!n || !p) { this.setState({ typedProblem: true }); return; }
+        this.setState({ contact: { name: n.slice(0, 20), phone: p.slice(0, 20), friend: false }, contactSheet: false, typing: false }); },
     };
   }
 }

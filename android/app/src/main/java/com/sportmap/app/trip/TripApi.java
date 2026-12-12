@@ -7,6 +7,7 @@ import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 
 /**
@@ -23,6 +24,10 @@ public interface TripApi {
 
     @POST("api/trips")
     Call<Trip> createTrip(@Body TripRequest request);
+
+    /** 修改還沒出發的行程 / Change a trip that has not started */
+    @PUT("api/trips/{id}")
+    Call<Trip> updateTrip(@Path("id") long id, @Body TripRequest request);
 
     @DELETE("api/trips/{id}")
     Call<Void> deleteTrip(@Path("id") long id);

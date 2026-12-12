@@ -644,6 +644,55 @@ public class ScreenSmokeTest {
     }
 
     @Test
+    public void plannedTripOpensWithItsDetails() {
+        // 點「即將出發」的行程，打開規劃行程並帶 id / Tapping an upcoming trip opens the plan screen with its id
+        TripsActivity list = Robolectric.buildActivity(TripsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        ((LinearLayout) list.findViewById(R.id.list_upcoming_trips)).getChildAt(0).performClick();
+        Intent opened = org.robolectric.Shadows.shadowOf(list).getNextStartedActivity();
+        assertEquals(TripPlanActivity.class.getName(), opened.getComponent().getClassName());
+        assertEquals(3L, opened.getLongExtra(TripPlanActivity.EXTRA_TRIP_ID, -1));
+
+        // 套用一個已儲存的日月潭行程 / Apply a saved Sun Moon Lake trip
+        TripPlanActivity plan = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        com.sportmap.app.trip.Trip t = new com.sportmap.app.trip.Trip();
+        t.id = 42;
+        t.placeId = 10;
+        t.placeName = "日月潭環湖";
+        t.sportType = "BIKE";
+        t.startAt = "2026-12-19T12:00:00";
+        t.returnAt = "2026-12-19T15:00:00";
+        t.distanceKm = 30;
+        t.restMinutes = 60;
+        t.companions = "小美、大熊";
+        t.gearItems = "0,3,5";
+        t.gearPacked = 3;
+        t.contactName = "阿哲";
+        t.contactUserId = 2L;
+        plan.applyTrip(t);
+        String page = allText(plan.findViewById(R.id.page_content));
+        assertTrue(page, page.contains("日月潭環湖"));
+        assertTrue(page, page.contains("2026/12/19"));
+        assertTrue(page, page.contains("12:00"));
+        // 30 km 自行車 120 分＋休息 60 分 → 15:00 / 120 min by bike plus 60 min rest
+        assertEquals("15:00", ((TextView) plan.findViewById(R.id.text_return_time)).getText().toString());
+        assertEquals("已準備 3 / 8", ((TextView) plan.findViewById(R.id.text_gear_count)).getText().toString());
+        assertEquals("阿哲", ((TextView) plan.findViewById(R.id.text_contact_name)).getText().toString());
+        assertEquals("儲存變更", ((TextView) plan.findViewById(R.id.btn_save_trip)).getText().toString());
+    }
+
+    @Test
+    public void gearFromTripUsesItemsOrCount() {
+        boolean[] items = TripPlanActivity.gearFromTrip("0,3,5", 3, 8);
+        assertTrue(items[0] && items[3] && items[5]);
+        assertFalse(items[1]);
+        // 舊資料只有數量：勾前 2 項 / Older data has only a count: the first 2
+        boolean[] firstTwo = TripPlanActivity.gearFromTrip(null, 2, 8);
+        assertTrue(firstTwo[0] && firstTwo[1]);
+        assertFalse(firstTwo[2]);
+    }
+
+    @Test
     public void iceWarningUsesTheMinimum() {
         // 平均 1°C、最低 -3°C 的夜晚要提醒結冰 / A night averaging 1°C with a low of -3°C must warn about ice
         com.sportmap.app.trip.Weather.Hour night = new com.sportmap.app.trip.Weather.Hour();

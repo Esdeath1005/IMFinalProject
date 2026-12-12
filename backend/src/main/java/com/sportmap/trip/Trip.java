@@ -62,6 +62,9 @@ public class Trip {
     // 裝備：已準備幾項／共幾項 / Gear: items packed / total items
     private int gearPacked;
     private int gearTotal;
+    // 勾了哪幾項（清單的索引，用逗號分隔，例如 "0,1,2,5"）/ Which items are packed (list indexes, e.g. "0,1,2,5")
+    @Column(length = 100)
+    private String gearItems;
 
     // 緊急聯絡人（存在行程裡）/ Emergency contact, stored with the trip
     @Column(length = 20)
@@ -118,6 +121,31 @@ public class Trip {
     public String getCompanions() { return companions; }
     public int getGearPacked() { return gearPacked; }
     public int getGearTotal() { return gearTotal; }
+    public String getGearItems() { return gearItems; }
+
+    public Trip withGearItems(String gearItems) {
+        this.gearItems = gearItems;
+        return this;
+    }
+
+    /**
+     * 修改還沒出發的行程，重算預計下山時間。規則（只能改規劃中的）在 TripController。
+     * Change a trip that has not started, recomputing the return time. TripController checks it is still planned.
+     */
+    void updatePlan(Long placeId, SportType sport, String title, LocalDateTime startAt, double distanceKm, int climbM,
+                    int restMinutes, Integer durationMinutes, String companions, int gearPacked, int gearTotal) {
+        this.placeId = placeId;
+        this.title = title;
+        this.startAt = startAt;
+        this.distanceKm = distanceKm;
+        this.climbM = climbM;
+        this.restMinutes = restMinutes;
+        this.durationMinutes = durationMinutes;
+        this.companions = companions;
+        this.gearPacked = gearPacked;
+        this.gearTotal = gearTotal;
+        this.returnAt = startAt.plusMinutes(TripTimes.estimateMinutes(sport, distanceKm, climbM, durationMinutes) + restMinutes);
+    }
     public TripStatus getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 

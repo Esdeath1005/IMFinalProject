@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,5 +104,32 @@ class TripApiTest {
         mockMvc.perform(post("/api/trips").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"placeId\":1,\"title\":\"x\",\"startAt\":\"2026-12-27T09:00:00\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void plannedTripsCanBeChangedButNotAfterStarting() throws Exception {
+        String json = mockMvc.perform(post("/api/trips").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placeId\":1,\"title\":\"改之前\",\"startAt\":\"2026-12-26T05:00:00\",\"distanceKm\":4.4,\"climbM\":312,"
+                                + "\"restMinutes\":30,\"gearPacked\":2,\"gearTotal\":8,\"gearItems\":\"0,3\"}"))
+                .andExpect(jsonPath("$.gearItems", is("0,3")))
+                .andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(json, "$.id");
+        // 改成日月潭、06:00 出發：30 km 自行車 120 分＋休息 0 → 08:00
+        // Change to Sun Moon Lake at 06:00: 30 km by bike is 120 min, no rest → 08:00
+        mockMvc.perform(put("/api/trips/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placeId\":10,\"title\":\"改之後\",\"startAt\":\"2026-12-27T06:00:00\",\"distanceKm\":30,"
+                                + "\"restMinutes\":0,\"gearPacked\":1,\"gearTotal\":8,\"gearItems\":\"5\",\"contactName\":\"小美\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(id)))
+                .andExpect(jsonPath("$.title", is("改之後")))
+                .andExpect(jsonPath("$.placeName", is("日月潭環湖")))
+                .andExpect(jsonPath("$.returnAt", is("2026-12-27T08:00:00")))
+                .andExpect(jsonPath("$.gearItems", is("5")))
+                .andExpect(jsonPath("$.contactName", is("小美")));
+        // 出發後不能改 / No changes after starting
+        mockMvc.perform(post("/api/trips/" + id + "/start"));
+        mockMvc.perform(put("/api/trips/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placeId\":10,\"title\":\"x\",\"startAt\":\"2026-12-27T06:00:00\",\"distanceKm\":30}"))
+                .andExpect(status().isConflict());
     }
 }

@@ -21,6 +21,7 @@ public class Trip {
     public String companions;  // 同行人，用「、」分隔，可能是 null / Companions separated by 、, may be null
     public int gearPacked;
     public int gearTotal;
+    public String gearItems;   // 勾了哪幾項裝備，例如 "0,1,2,5"，可能是 null / Packed item indexes, e.g. "0,1,2,5"; may be null
     public String contactName;    // 緊急聯絡人 / Emergency contact
     public String contactPhone;
     public Long contactUserId;    // 聯絡人是 App 好友時的使用者 id / The contact's user id if they are an app friend

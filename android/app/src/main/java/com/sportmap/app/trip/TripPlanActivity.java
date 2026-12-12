@@ -64,6 +64,11 @@ public class TripPlanActivity extends SimplePageActivity {
 
     /** 要規劃哪個地點（places.id），沒給就是合歡山主峰 / Which place to plan (places.id); Hehuan main peak if absent */
     public static final String EXTRA_PLACE_ID = "place_id";
+    /**
+     * 打開已儲存、還沒出發的行程（trips.id）：帶入它的內容，儲存會更新同一筆。
+     * Open a saved trip that has not started (trips.id): its details are filled in and saving updates it.
+     */
+    public static final String EXTRA_TRIP_ID = "trip_id";
 
     private static final int START_MINUTES = 5 * 60;   // 05:00 出發 / 05:00 start
     private static final int DEFAULT_WATER_MINUTES = 90;   // 水上活動預設 90 分 / Default water activity: 90 min
@@ -100,6 +105,11 @@ public class TripPlanActivity extends SimplePageActivity {
     // 已經存進後端的行程 id，還沒存是 -1 / Id of the trip once saved on the backend, -1 before
     private long savedTripId = -1;
     private MaterialButton saveButton;
+    // 打開的已儲存行程；它的距離、爬升優先於地點的預設值 / The saved trip being edited; its route numbers win over the place's
+    @Nullable
+    private Trip loadedTrip;
+    private final List<MaterialCheckBox> gearBoxes = new ArrayList<>();
+    private ChipGroup restChips;
     private MaterialButton changePlace;
     // 選地點用的清單：先用示範地點，後端回來再換成最新的 / Places for the picker: demo places until the backend answers
     private List<Place> allPlaces = DemoData.places();
@@ -116,7 +126,8 @@ public class TripPlanActivity extends SimplePageActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setPageTitle("規劃行程");
+        long tripId = getIntent().getLongExtra(EXTRA_TRIP_ID, -1);
+        setPageTitle(tripId > 0 ? "編輯行程" : "規劃行程");
 
         // 先用示範資料顯示，再向後端拿最新的地點資料 / Show demo data first, then load the place from the backend
         long placeId = getIntent().getLongExtra(EXTRA_PLACE_ID, 1);
@@ -157,7 +168,128 @@ public class TripPlanActivity extends SimplePageActivity {
         MaterialButton go = addBottomPrimary("出發並開啟安全分享", 2f);
         go.setId(R.id.btn_start_trip);
         go.setOnClickListener(v -> go(go));
-        loadPlace(placeId);
+        if (tripId > 0) {
+            savedTripId = tripId;
+            loadTrip(tripId);
+        } else {
+            loadPlace(placeId);
+        }
+    }
+
+    // ===== 打開已儲存的行程 / Open a saved trip =====
+    private void loadTrip(long tripId) {
+        ApiClient.create(TripApi.class).getTrip(tripId).enqueue(new Callback<Trip>() {
+            @Override
+            public void onResponse(@NonNull Call<Trip> call, @NonNull Response<Trip> response) {
+                if (isFinishing()) {
+                    return;
+                }
+                if (response.isSuccessful() && response.body() != null) {
+                    applyTrip(response.body());
+                } else {
+                    Toast.makeText(TripPlanActivity.this, "找不到這個行程（" + response.code() + "）", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<Trip> call, @NonNull Throwable t) {
+                if (!isFinishing()) {
+                    Toast.makeText(TripPlanActivity.this, "連不到後端，沒辦法打開這個行程", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    /**
+     * 把已儲存的行程填進畫面：地點、日期時間、休息、同行人、裝備、聯絡人（測試也會直接呼叫）。
+     * Fill the screen with a saved trip: place, date and time, rest, companions, gear and contact (tests call it too).
+     */
+    public void applyTrip(Trip t) {
+        loadedTrip = t;
+        savedTripId = t.id;
+        Place p = DemoData.place(t.placeId);
+        if (p == null) {
+            p = new Place();
+            p.id = t.placeId;
+            p.name = t.placeName;
+            p.county = t.county;
+            p.sportType = t.sportType;
+        }
+        if (t.startAt != null && t.startAt.length() >= 16) {
+            LocalDateTime start = LocalDateTime.parse(t.startAt);
+            dateField.setText(start.getYear() + "/" + start.getMonthValue() + "/" + start.getDayOfMonth());
+            timeField.setText(hhmm(start.getHour() * 60 + start.getMinute()));
+        }
+        int[] options = {0, 30, 60};
+        for (int i = 0; i < options.length; i++) {
+            if (options[i] == t.restMinutes) {
+                ((Chip) restChips.getChildAt(i)).setChecked(true);
+            }
+        }
+        rest = t.restMinutes;
+        // 同行人：名字在清單裡的就勾起來 / Companions: tick the friends named in the trip
+        List<String> names = t.companions == null ? new ArrayList<>() : java.util.Arrays.asList(t.companions.split("、"));
+        for (int i = 0; i < friends.length; i++) {
+            going[i] = names.contains(friends[i]);
+        }
+        renderFriends();
+        // 裝備：有記錄勾了哪幾項就照著勾，舊資料只有數量就勾前面幾項 / Gear: tick the saved items, or the first N for older data
+        boolean[] items = gearFromTrip(t.gearItems, t.gearPacked, GEAR.length);
+        for (int i = 0; i < gearBoxes.size(); i++) {
+            gearBoxes.get(i).setChecked(items[i]);
+        }
+        if (t.contactName != null) {
+            contactName = t.contactName;
+            contactPhone = t.contactPhone;
+            contactUserId = t.contactUserId;
+            renderContact();
+        }
+        usePlace(p);
+        loadPlace(t.placeId);
+        if (saveButton != null) {
+            saveButton.setText("儲存變更");
+        }
+    }
+
+    /** "0,1,5" → 第 0、1、5 項是 true；沒有就勾前 packed 項 / "0,1,5" marks items 0, 1 and 5; without it, the first N */
+    public static boolean[] gearFromTrip(@Nullable String gearItems, int packedCount, int total) {
+        boolean[] out = new boolean[total];
+        if (gearItems != null && !gearItems.trim().isEmpty()) {
+            for (String part : gearItems.split(",")) {
+                try {
+                    int i = Integer.parseInt(part.trim());
+                    if (i >= 0 && i < total) {
+                        out[i] = true;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // 壞掉的資料略過 / Skip broken entries
+                }
+            }
+            return out;
+        }
+        for (int i = 0; i < Math.min(packedCount, total); i++) {
+            out[i] = true;
+        }
+        return out;
+    }
+
+    // 已儲存的行程是「儲存變更」，新的是「儲存行程」/ 儲存變更 for a saved trip, 儲存行程 for a new one
+    private String saveLabel() {
+        return savedTripId > 0 ? "儲存變更" : "儲存行程";
+    }
+
+    // 勾了的裝備索引，例如 "0,1,5" / Indexes of packed items, e.g. "0,1,5"
+    private String gearItemsText() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < packed.length; i++) {
+            if (packed[i]) {
+                if (sb.length() > 0) {
+                    sb.append(',');
+                }
+                sb.append(i);
+            }
+        }
+        return sb.toString();
     }
 
     private void loadPlace(long placeId) {
@@ -183,6 +315,14 @@ public class TripPlanActivity extends SimplePageActivity {
         // 登山的地點距離是單程，行程要原路來回 / A hike's place distance is one way; the trip goes there and back
         distanceKm = p.distanceKm == null ? 0 : (hike ? p.distanceKm * 2 : p.distanceKm);
         climbM = hike && p.climbM != null ? p.climbM : 0;
+        if (loadedTrip != null && loadedTrip.placeId == p.id) {
+            // 已儲存的行程用它自己的數字（可能是使用者填的）/ A saved trip keeps its own numbers (maybe typed by the user)
+            distanceKm = loadedTrip.distanceKm;
+            climbM = loadedTrip.climbM;
+            if (loadedTrip.durationMinutes != null) {
+                durationMinutes = loadedTrip.durationMinutes;
+            }
+        }
         renderRoute();
         loadWeather();
         if (returnLabel != null) {
@@ -264,12 +404,8 @@ public class TripPlanActivity extends SimplePageActivity {
         return null;
     }
 
+    // 已經存過就更新同一筆，不會多出一筆 / Once saved, saving again updates the same trip instead of adding one
     private void save(MaterialButton button, @Nullable SavedListener then) {
-        if (savedTripId > 0 && then == null) {
-            // 避免同一個行程存兩次 / Do not save the same trip twice
-            Toast.makeText(this, "這個行程已經儲存過了", Toast.LENGTH_SHORT).show();
-            return;
-        }
         String problem = formProblem();
         if (problem != null) {
             Toast.makeText(this, problem, Toast.LENGTH_SHORT).show();
@@ -290,10 +426,13 @@ public class TripPlanActivity extends SimplePageActivity {
         request.contactName = contactName;
         request.contactPhone = contactPhone;
         request.contactUserId = contactUserId;
+        request.gearItems = gearItemsText();
 
+        boolean update = savedTripId > 0;
         button.setEnabled(false);
         button.setText("儲存中…");
-        ApiClient.create(TripApi.class).createTrip(request).enqueue(new Callback<Trip>() {
+        TripApi api = ApiClient.create(TripApi.class);
+        (update ? api.updateTrip(savedTripId, request) : api.createTrip(request)).enqueue(new Callback<Trip>() {
             @Override
             public void onResponse(@NonNull Call<Trip> call, @NonNull Response<Trip> response) {
                 if (response.isSuccessful() && response.body() != null) {
@@ -302,8 +441,10 @@ public class TripPlanActivity extends SimplePageActivity {
                         then.onSaved(response.body());
                         return;
                     }
+                    button.setEnabled(true);
                     button.setText("已儲存");
-                    Toast.makeText(TripPlanActivity.this, "行程已儲存，可以在「我的行程」看到", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(TripPlanActivity.this, update ? "已更新這個行程" : "行程已儲存，可以在「我的行程」看到",
+                            Toast.LENGTH_SHORT).show();
                 } else {
                     failed(button, "儲存失敗（" + response.code() + "），請檢查填寫的內容");
                 }
@@ -318,7 +459,7 @@ public class TripPlanActivity extends SimplePageActivity {
 
     private void failed(MaterialButton button, String message) {
         button.setEnabled(true);
-        button.setText(button.getId() == R.id.btn_start_trip ? "出發並開啟安全分享" : "儲存行程");
+        button.setText(button.getId() == R.id.btn_start_trip ? "出發並開啟安全分享" : saveLabel());
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
@@ -329,11 +470,8 @@ public class TripPlanActivity extends SimplePageActivity {
             Toast.makeText(this, problem, Toast.LENGTH_SHORT).show();
             return;
         }
-        if (savedTripId > 0) {
-            startTrip(button, savedTripId);
-        } else {
-            save(button, trip -> startTrip(button, trip.id));
-        }
+        // 先存（新的就新增，已存過就更新），再出發 / Save first (create or update), then start
+        save(button, trip -> startTrip(button, trip.id));
     }
 
     private void startTrip(MaterialButton button, long tripId) {
@@ -433,7 +571,7 @@ public class TripPlanActivity extends SimplePageActivity {
         if (needDistance || needClimb) {
             LinearLayout inputs = new LinearLayout(this);
             if (needDistance) {
-                inputs.addView(numberField(hike ? "來回距離（km）" : "距離（km）", "", true, R.id.input_distance,
+                inputs.addView(numberField(hike ? "來回距離（km）" : "距離（km）", distanceKm > 0 ? formatKm(distanceKm).replace(" km", "") : "", true, R.id.input_distance,
                         v -> distanceKm = v), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
             if (needClimb) {
@@ -441,7 +579,7 @@ public class TripPlanActivity extends SimplePageActivity {
                 if (needDistance) {
                     lp.setMarginStart(Ui.dp(this, 10));
                 }
-                inputs.addView(numberField("爬升（m）", "", false, R.id.input_climb, v -> climbM = (int) v), lp);
+                inputs.addView(numberField("爬升（m）", climbM > 0 ? String.valueOf(climbM) : "", false, R.id.input_climb, v -> climbM = (int) v), lp);
             }
             card.addView(inputs, matchWrap(12));
             card.addView(text("這個地點還沒有" + (needDistance && needClimb ? "距離和爬升" : needDistance ? "距離" : "爬升")
@@ -564,6 +702,7 @@ public class TripPlanActivity extends SimplePageActivity {
         card.addView(row, matchWrap(4));
         card.addView(text("休息時間", 13, false, R.color.text_secondary), matchWrap(12));
         ChipGroup rests = new ChipGroup(this);
+        restChips = rests;
         rests.setId(R.id.chips_rest);
         rests.setSingleSelection(true);
         rests.setSelectionRequired(true);
@@ -807,15 +946,15 @@ public class TripPlanActivity extends SimplePageActivity {
         }
     }
 
-    // 換地點：之前存的行程不算這個地點，要重新存 / New place: an earlier save was for another place, so save again
+    // 換地點：要再按一次儲存；已儲存的行程會更新成新地點 / New place: save again; a saved trip is updated to it
     private void switchPlace(Place p) {
         if (p.id == place.id) {
             return;
         }
-        savedTripId = -1;
+        loadedTrip = null;   // 換了地點就用新地點的預設數字 / A new place brings its own default numbers
         if (saveButton != null) {
             saveButton.setEnabled(true);
-            saveButton.setText("儲存行程");
+            saveButton.setText(saveLabel());
         }
         usePlace(p);
         loadPlace(p.id);
@@ -1021,6 +1160,7 @@ public class TripPlanActivity extends SimplePageActivity {
             box.setTextColor(Ui.color(this, R.color.text_primary));
             box.setButtonTintList(getColorStateList(R.color.checkbox_tint));
             box.setChecked(packed[i]);
+            gearBoxes.add(box);
             box.setOnCheckedChangeListener((b, checked) -> {
                 packed[index] = checked;
                 updateGear();

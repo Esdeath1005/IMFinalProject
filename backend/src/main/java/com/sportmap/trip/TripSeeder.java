@@ -40,7 +40,8 @@ public class TripSeeder implements CommandLineRunner {
         // 松雪樓→合歡山主峰 原路來回 4.4 km、爬升 312 m / Round trip 4.4 km with 312 m climb
         tripRepository.save(new Trip(user, placeId("合歡山主峰"), SportType.HIKE, "合歡山主峰 雪季二訪",
                 LocalDateTime.of(2026, 12, 19, 5, 0), 4.4, 312, 30, null, "小美、大熊", 5, 8)
-                .withContact("媽媽", "0912-345-678", null));
+                .withContact("媽媽", "0912-345-678", null)
+                .withGearItems("0,1,2,5,6"));
 
         Trip qixing = new Trip(user, placeId("七星山"), SportType.HIKE, "七星山 主東峰",
                 LocalDateTime.of(2026, 10, 4, 8, 0), 4.0, 300, 0, null, null, 6, 6);   // 2 時 30 分 / 2 h 30 min

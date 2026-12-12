@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -28,6 +29,7 @@ import com.sportmap.place.SportType;
  * GET    /api/trips       我的行程（依出發時間）/ my trips by start time
  * GET    /api/trips/{id}  一個行程 / one trip
  * POST   /api/trips       新增行程，後端依運動算預計結束時間 / create a trip; the backend computes the return time for its sport
+ * PUT    /api/trips/{id}  修改還沒出發的行程 / change a trip that has not started
  * DELETE /api/trips/{id}  刪除行程 / delete a trip
  * POST   /api/trips/{id}/start、/extend、/safe、/sos  出發、延長 30 分、回報平安、求救 / start, extend, safe, SOS
  * POST   /api/trips/{id}/demo-skip  示範：跳到逾時或通知 / demo: jump to overdue or notified
@@ -65,6 +67,36 @@ public class TripController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TripView create(@Valid @RequestBody TripRequest request) {
+        Place place = checkedPlace(request);
+        SportType sport = place.getSportType();
+        Trip trip = new Trip(CurrentUser.id(), place.getId(), sport, request.title().trim(), request.startAt(),
+                request.distanceKm(), request.climbM(), request.restMinutes(),
+                sport == SportType.WATER ? request.durationMinutes() : null,
+                request.companions(), request.gearPacked(), request.gearTotal())
+                .withContact(blankToNull(request.contactName()), blankToNull(request.contactPhone()), request.contactUserId())
+                .withGearItems(blankToNull(request.gearItems()));
+        return view(tripRepository.save(trip));
+    }
+
+    /** 修改還沒出發的行程；出發後不能改（回 409）/ Change a trip that has not started; 409 once it has */
+    @PutMapping("/{id}")
+    public TripView update(@PathVariable Long id, @Valid @RequestBody TripRequest request) {
+        Trip trip = findMine(id);
+        if (trip.getStatus() != TripStatus.PLANNED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "已經出發的行程不能修改 / A trip that has started cannot be changed");
+        }
+        Place place = checkedPlace(request);
+        SportType sport = place.getSportType();
+        trip.updatePlan(place.getId(), sport, request.title().trim(), request.startAt(), request.distanceKm(),
+                request.climbM(), request.restMinutes(), sport == SportType.WATER ? request.durationMinutes() : null,
+                request.companions(), request.gearPacked(), request.gearTotal());
+        trip.withContact(blankToNull(request.contactName()), blankToNull(request.contactPhone()), request.contactUserId())
+                .withGearItems(blankToNull(request.gearItems()));
+        return view(tripRepository.save(trip));
+    }
+
+    // 新增、修改共用的檢查 / Checks shared by create and update
+    private Place checkedPlace(TripRequest request) {
         Place place = placeRepository.findById(request.placeId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "找不到這個地點 / Unknown place"));
         SportType sport = place.getSportType();
@@ -77,12 +109,7 @@ public class TripController {
         if (request.gearPacked() > request.gearTotal()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "已準備的裝備比總數多 / More gear packed than listed");
         }
-        Trip trip = new Trip(CurrentUser.id(), place.getId(), sport, request.title().trim(), request.startAt(),
-                request.distanceKm(), request.climbM(), request.restMinutes(),
-                sport == SportType.WATER ? request.durationMinutes() : null,
-                request.companions(), request.gearPacked(), request.gearTotal())
-                .withContact(blankToNull(request.contactName()), blankToNull(request.contactPhone()), request.contactUserId());
-        return view(tripRepository.save(trip));
+        return place;
     }
 
     // ===== 行進中安全分享 / On-trip safety =====

@@ -28,5 +28,6 @@ public record TripRequest(
         @Min(0) int gearTotal,
         @Size(max = 20) String contactName,
         @Size(max = 20) String contactPhone,
-        Long contactUserId) {
+        Long contactUserId,
+        @Size(max = 100) String gearItems) {
 }

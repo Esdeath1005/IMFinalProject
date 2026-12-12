@@ -27,6 +27,7 @@ public record TripView(
         String companions,
         int gearPacked,
         int gearTotal,
+        String gearItems,
         String contactName,
         String contactPhone,
         Long contactUserId,
@@ -44,7 +45,7 @@ public record TripView(
         return new TripView(t.getId(), t.getPlaceId(), p.getName(), p.getCounty(), p.getSportType(), t.getTitle(),
                 t.getStartAt(), t.getReturnAt(), t.getDistanceKm(), t.getClimbM(), t.getRestMinutes(),
                 t.getDurationMinutes(), t.getCompanions(), t.getGearPacked(), t.getGearTotal(),
-                t.getContactName(), t.getContactPhone(), t.getContactUserId(), t.getStatus(),
+                t.getGearItems(), t.getContactName(), t.getContactPhone(), t.getContactUserId(), t.getStatus(),
                 Duration.between(now, t.getReturnAt()).getSeconds(), untilNotify);
     }
 }

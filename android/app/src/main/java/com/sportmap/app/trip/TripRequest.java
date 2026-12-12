@@ -19,4 +19,5 @@ public class TripRequest {
     public String contactName;    // 緊急聯絡人 / Emergency contact
     public String contactPhone;
     public Long contactUserId;    // App 好友才有 / Only for app friends
+    public String gearItems;      // 勾了哪幾項裝備，例如 "0,1,2,5" / Packed item indexes, e.g. "0,1,2,5"
 }

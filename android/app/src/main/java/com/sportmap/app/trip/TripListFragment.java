@@ -115,6 +115,10 @@ public class TripListFragment extends Fragment {
                     // 出發中的行程打開行進中畫面 / A trip under way opens the on-trip screen
                     card.setOnClickListener(v -> startActivity(new Intent(c, TripLiveActivity.class)
                             .putExtra(TripLiveActivity.EXTRA_TRIP_ID, t.id)));
+                } else {
+                    // 還沒出發的行程打開「規劃行程」並帶入它的內容 / A planned trip opens the plan screen with its details
+                    card.setOnClickListener(v -> startActivity(new Intent(c, TripPlanActivity.class)
+                            .putExtra(TripPlanActivity.EXTRA_TRIP_ID, t.id)));
                 }
                 enableDelete(card, t);
                 upcomingList.addView(card);

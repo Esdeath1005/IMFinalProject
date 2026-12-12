@@ -52,13 +52,16 @@ import retrofit2.Response;
  * 畫面 27 規劃行程（工作包 I）：路線、時間（自動算預計下山時間）、天氣、裝備清單、同行人、緊急聯絡人。
  * 從地點詳情按「規劃行程」會帶入那個地點（EXTRA_PLACE_ID），沒帶就是合歡山主峰。
  * 預估時間依運動不同（見 estimateMinutes，後端 TripTimes 用同一套公式）；地點沒有距離、爬升資料時讓使用者自己填。
- * 「儲存行程」會 POST /api/trips 存進資料庫。天氣、裝備、同行人、緊急聯絡人目前是示範資料。
+ * 「儲存行程」第一次 POST /api/trips 新增，之後（或從 EXTRA_TRIP_ID 打開的已存行程）PUT 更新同一筆。
+ * 天氣來自 GET /api/weather；裝備清單項目、好友名單目前是示範資料（好友等第 5 份）。
  *
  * Screen 27: trip planning (work package I): route, time (return time calculated automatically), weather,
  * gear checklist, companions and an emergency contact. Opened from a place detail it plans that place
  * (EXTRA_PLACE_ID), otherwise Hehuan main peak. The estimate depends on the sport (see estimateMinutes; the
  * backend TripTimes uses the same formulas); the user fills in distance or climb the place has no data for.
- * "Save" POSTs to /api/trips. Weather, gear, companions and the contact are still demo data.
+ * "Save" POSTs to /api/trips the first time, then (or for a saved trip opened with EXTRA_TRIP_ID) PUTs the same
+ * trip. Weather comes from GET /api/weather; the gear items and friend list are still demo data (friends wait
+ * for share 5).
  */
 public class TripPlanActivity extends SimplePageActivity {
 

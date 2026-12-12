@@ -111,7 +111,7 @@ public class TripListFragment extends Fragment {
         list.addView(upcomingList);
         for (Trip t : trips) {
             if (!t.isDone()) {
-                // 天氣摘要是示範資料（步驟 5 接中央氣象署）/ Weather summary is demo data until step 5
+                // 天氣摘要先顯示「讀取中」，loadCardWeather 查到預報再換掉 / The weather line says loading until loadCardWeather fills it
                 View card = upcoming(t.title, t.sportType, withText(t.companions), whenText(t),
                         statusLabel(t.status), false, "讀取天氣中…",
                         "裝備 " + t.gearPacked + "/" + t.gearTotal, TripPlanActivity.class);

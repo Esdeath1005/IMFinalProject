@@ -20,15 +20,19 @@ import org.springframework.web.server.ResponseStatusException;
  * GET /api/places?q=山       名稱、縣市或鄉鎮含有「山」/ name, county or township contains the text
  *   三個參數可以一起用，例如 ?sport=HIKE&county=南投縣 / The parameters can be combined
  * GET /api/places/{id}       單一地點詳情，找不到回 404 / one place, 404 if not found
+ * GET /api/places/baiyue     台灣百岳 100 座 / Taiwan's 100 peaks
+ * GET /api/places/counties   各縣市地點數 / place count per county
  */
 @RestController
 @RequestMapping("/api/places")
 public class PlaceController {
 
     private final PlaceRepository placeRepository;
+    private final BaiyuePeakRepository baiyueRepository;
 
-    public PlaceController(PlaceRepository placeRepository) {
+    public PlaceController(PlaceRepository placeRepository, BaiyuePeakRepository baiyueRepository) {
         this.placeRepository = placeRepository;
+        this.baiyueRepository = baiyueRepository;
     }
 
     @GetMapping
@@ -45,6 +49,15 @@ public class PlaceController {
     @GetMapping("/counties")
     public List<CountyCount> counties() {
         return placeRepository.countByCounty();
+    }
+
+    /**
+     * 台灣百岳 100 座（參考資料，依編號排序）/ Taiwan's 100 peaks (reference data, by rank).
+     * 放在 /api/places 底下是因為它屬於地點資料庫 / Lives under /api/places because it is part of the place database.
+     */
+    @GetMapping("/baiyue")
+    public List<BaiyuePeak> baiyue() {
+        return baiyueRepository.findAllByOrderByRankAsc();
     }
 
     // 空白字串當成沒給 / Treat a blank string as not given

@@ -140,7 +140,7 @@ GitHub Desktop 顯示 conflict，代表你和別人改到同一個檔案的同�
 ### 八、後端（要串 API 時才需要）
 完整步驟在 `docs/DEVELOPMENT.md`。重點：
 1. MySQL 要先開著。
-2. 在 `backend` 資料夾執行 `mvnw.cmd spring-boot:run`（macOS：`./mvnw spring-boot:run`）。
+2. 在 `backend` 資料夾執行 `.\mvnw.cmd spring-boot:run`（PowerShell 前面要加 `.\`；cmd 用 `mvnw.cmd spring-boot:run`；macOS：`./mvnw spring-boot:run`）。
 3. 看到 `Started SportMapApplication` 後，瀏覽器開 http://localhost:8080/api/health 確認。
 4. 後端開著時，模擬器裡的 App 就會連到你電腦的後端。地圖上方顯示「已點亮 … / 39 個地點」，而且沒有跳出「連不到後端」提示，就代表連通了。
 
@@ -150,6 +150,7 @@ GitHub Desktop 顯示 conflict，代表你和別人改到同一個檔案的同�
 
 | 看到的錯誤 | 原因與解法 |
 |---|---|
+| PowerShell 說 `mvnw.cmd` is not recognized | PowerShell 執行目前資料夾的程式要加 `.\`：`.\mvnw.cmd spring-boot:run` |
 | cmd 裡 `$env:DB_PASSWORD` 無效 | 那是 PowerShell 的寫法。cmd 要用 `set DB_PASSWORD=你的密碼`，或改開 PowerShell |
 | `Access denied for user 'root'` | MySQL 密碼沒設對：先設 `DB_PASSWORD` 再啟動 |
 | `Communications link failure` | MySQL 沒開：到「服務」把 MySQL80 啟動 |

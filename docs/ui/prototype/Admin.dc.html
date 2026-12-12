@@ -20,7 +20,7 @@
 <p style="margin: 0 8px; font-size: 18px; font-weight: 700">運動地圖</p>
 <p style="margin: 2px 8px 20px; font-size: 12px; opacity: 0.85">管理後台</p>
 <nav aria-label="後台選單" style="display: flex; flex-direction: column; gap: 4px">
-<sc-for list="{{menu}}" as="m" hint-placeholder-count="4">
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="5">
 <button type="button" onClick="{{m.pick}}" aria-current="{{m.current}}" style="height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: {{m.bg}}; color: #FFFDF8; font-size: 15px; font-weight: {{m.weight}}; display: flex; align-items: center; gap: 10px; text-align: left">
 <span style="flex: 1">{{m.label}}</span><sc-if value="{{m.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="min-width: 22px; height: 22px; border-radius: 11px; background: #F2E1D3; color: #7A4020; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{m.badge}}</span></sc-if></button>
 </sc-for>
@@ -109,6 +109,20 @@
 </tr></sc-for></tbody></table>
 </div>
 </sc-if>
+<sc-if value="{{isAlerts}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; color: #5E6658">行程逾時提醒、通知緊急聯絡人、求救與回報平安，最新的在最上面。聯絡人是 App 好友會收到 App 通知；不是好友的只留在這裡。</p>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 4px 0; overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse"><thead><tr><th style="text-align: left; padding: 10px 12px; font-size: 12px; color: #5E6658; font-weight: 500; border-bottom: 1px solid #E2DAC6; white-space: nowrap">時間</th><th style="text-align: left; padding: 10px 12px; font-size: 12px; color: #5E6658; font-weight: 500; border-bottom: 1px solid #E2DAC6; white-space: nowrap">事件</th><th style="text-align: left; padding: 10px 12px; font-size: 12px; color: #5E6658; font-weight: 500; border-bottom: 1px solid #E2DAC6; white-space: nowrap">行程</th><th style="text-align: left; padding: 10px 12px; font-size: 12px; color: #5E6658; font-weight: 500; border-bottom: 1px solid #E2DAC6; white-space: nowrap">通知對象</th><th style="text-align: left; padding: 10px 12px; font-size: 12px; color: #5E6658; font-weight: 500; border-bottom: 1px solid #E2DAC6; white-space: nowrap">送達方式</th><th style="text-align: left; padding: 10px 12px; font-size: 12px; color: #5E6658; font-weight: 500; border-bottom: 1px solid #E2DAC6">內容</th></tr></thead>
+<tbody><sc-for list="{{alerts}}" as="a" hint-placeholder-count="5"><tr>
+<td style="padding: 12px; font-size: 14px; border-bottom: 1px solid #EEE8DA; white-space: nowrap; vertical-align: top">{{a.when}}</td>
+<td style="padding: 12px; font-size: 14px; border-bottom: 1px solid #EEE8DA; white-space: nowrap; vertical-align: top"><span style="font-size: 12px; padding: 3px 10px; border-radius: 10px; color: {{a.tagFg}}; background: {{a.tagBg}}">{{a.type}}</span></td>
+<td style="padding: 12px; font-size: 14px; border-bottom: 1px solid #EEE8DA; white-space: nowrap; vertical-align: top; font-weight: 700">{{a.trip}}</td>
+<td style="padding: 12px; font-size: 14px; border-bottom: 1px solid #EEE8DA; white-space: nowrap; vertical-align: top">{{a.to}}<span style="display: block; font-size: 12px; color: #5E6658">{{a.phone}}</span></td>
+<td style="padding: 12px; font-size: 14px; border-bottom: 1px solid #EEE8DA; vertical-align: top">{{a.channel}}</td>
+<td style="padding: 12px; font-size: 14px; border-bottom: 1px solid #EEE8DA; vertical-align: top; line-height: 1.5; min-width: 260px">{{a.message}}</td>
+</tr></sc-for></tbody></table>
+</div>
+</sc-if>
 </div>
 </main>
 </div>
@@ -126,7 +140,14 @@ class Component extends DCLogic {
       ['trail_kid', '玉山主峰', '同裝置多帳號', '同一支手機 24 小時內登入 3 個帳號，皆在玉山主峰打卡。', '昨天 21:05'],
       ['Mia', '小琉球浮潛', '定位精準度低', 'GPS 精準度 ±650 m，超過 200 m 的打卡門檻。', '昨天 15:30']];
     const pendingCount = R.filter((_, i) => !s.decisions[i]).length;
-    const SEC = { overview: ['數據總覽', '2026/12/05 更新'], places: ['地點管理', '共 1,286 個地點'], review: ['打卡審核', pendingCount + ' 筆待審核'], users: ['使用者管理', '共 12,480 位使用者'] };
+    // 行程安全紀錄（第 2 份，功能 #22）：時間、事件、行程、通知對象、電話、是否 App 好友、內容 / Trip safety log
+    const A = [['12/19 09:20', 'SAFE', '合歡山主峰 12/19', '小美', '', true, '「合歡山主峰 12/19」已回報平安。'],
+      ['12/19 08:44', 'NOTIFIED', '合歡山主峰 12/19', '小美', '', true, '「合歡山主峰 12/19」超過預計下山時間 08:13 已 30 分鐘，仍未回報平安。'],
+      ['12/19 08:14', 'OVERDUE', '合歡山主峰 12/19', '本人', '', true, '「合歡山主峰 12/19」已超過預計下山時間 08:13，30 分鐘內沒回應會通知緊急聯絡人。'],
+      ['12/14 15:02', 'SOS', '日月潭環湖 12/14', '媽媽', '0912-***-678', false, '「日月潭環湖 12/14」按下緊急求救。'],
+      ['12/14 14:31', 'OVERDUE', '日月潭環湖 12/14', '本人', '', true, '「日月潭環湖 12/14」已超過預計結束時間 14:30，30 分鐘內沒回應會通知緊急聯絡人。']];
+    const AT = { OVERDUE: ['逾時提醒', '#7A4020', '#F2E1D3'], NOTIFIED: ['通知聯絡人', '#FFFDF8', '#7A2E1E'], SOS: ['緊急求救', '#FFFDF8', '#7A2E1E'], SAFE: ['回報平安', '#1F3B26', '#DDE7D2'] };
+    const SEC = { overview: ['數據總覽', '2026/12/05 更新'], places: ['地點管理', '共 1,286 個地點'], review: ['打卡審核', pendingCount + ' 筆待審核'], users: ['使用者管理', '共 12,480 位使用者'], alerts: ['行程安全紀錄', A.length + ' 筆事件'] };
     const D = [512, 498, 620, 701, 688, 1240, 1385, 540, 525, 610, 598, 702, 1302, 1420];
     const dayLabel = i => { const d = new Date(2026, 10, 22 + i); return (d.getMonth() + 1) + '/' + d.getDate(); };
     const P = [['大佳河濱公園', '台北市', 'run', '2,140', '官方資料', true], ['七星山', '台北市', 'hike', '1,382', '官方資料', true], ['日月潭環湖', '南投縣', 'bike', '1,105', '官方資料', true],
@@ -136,7 +157,7 @@ class Component extends DCLogic {
     const share = [['hike', 22], ['water', 9], ['run', 41], ['bike', 28]].map(([k, v]) => ({ label: SP[k][0], color: SP[k][1], pct: v + '%' }));
     return {
       title: SEC[s.sec][0], subtitle: SEC[s.sec][1],
-      isOverview: s.sec === 'overview', isPlaces: s.sec === 'places', isReview: s.sec === 'review', isUsers: s.sec === 'users',
+      isOverview: s.sec === 'overview', isPlaces: s.sec === 'places', isReview: s.sec === 'review', isUsers: s.sec === 'users', isAlerts: s.sec === 'alerts',
       menu: Object.entries(SEC).map(([id, [label]]) => { const on = s.sec === id;
         return { label, current: on ? 'page' : 'false', bg: on ? 'rgba(255,253,248,0.16)' : 'transparent', weight: on ? 700 : 400,
           hasBadge: id === 'review' && pendingCount > 0, badge: pendingCount, pick: () => this.setState({ sec: id }) }; }),
@@ -156,6 +177,8 @@ class Component extends DCLogic {
           resBg: d === 'ok' ? '#DDE7D2' : '#F2E1D3', resFg: d === 'ok' ? '#1F3B26' : '#7A4020',
           approve: () => this.setState({ decisions: { ...s.decisions, [i]: 'ok' } }), reject: () => this.setState({ decisions: { ...s.decisions, [i]: 'no' } }),
           undo: () => { const n = { ...s.decisions }; delete n[i]; this.setState({ decisions: n }); } }; }),
+      alerts: A.map(([when, type, trip, to, phone, friend, message]) => ({ when, trip, to, phone, message, type: AT[type][0], tagFg: AT[type][1], tagBg: AT[type][2],
+        channel: friend ? 'App 通知' : '僅後台紀錄（對方不是 App 好友）' })),
       users: U.map(([name, joined, lit, flags, reports], i) => { const b = !!s.banned[i];
         return { name, joined, lit, flags, reports, flagFg: flags >= 4 ? '#7A4020' : '#1E2A20', flagWeight: flags >= 4 ? 700 : 400,
           status: b ? '停權中' : '正常', tagFg: b ? '#7A4020' : '#1F3B26', tagBg: b ? '#F2E1D3' : '#DDE7D2',

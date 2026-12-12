@@ -16,3 +16,10 @@ spring:
     open-in-view: false
   jackson:
     time-zone: Asia/Taipei
+
+# 中央氣象署開放資料授權碼：從環境變數 CWA_API_KEY 讀，不要寫在這裡或上傳 GitHub。沒設定時天氣顯示示範資料。
+# Central Weather Administration API key: read from the CWA_API_KEY environment variable; never put it here or in
+# GitHub. Without it the weather shows demo data.
+sportmap:
+  cwa:
+    api-key: ${CWA_API_KEY:}

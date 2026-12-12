@@ -81,6 +81,7 @@ class ApiSmokeTest {
                 .andExpect(jsonPath("$.township", is("仁愛鄉")))
                 .andExpect(jsonPath("$.elevationM", is(3417)))
                 .andExpect(jsonPath("$.distanceKm", is(2.2)))
+                .andExpect(jsonPath("$.climbM", is(312)))
                 .andExpect(jsonPath("$.difficulty", is("入門")));
     }
 

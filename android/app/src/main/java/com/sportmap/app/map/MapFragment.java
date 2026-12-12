@@ -127,8 +127,8 @@ public class MapFragment extends Fragment {
 
     // 向後端要地點，失敗就用示範資料 / Load places from the backend, or demo data on failure
     private void loadPlaces(View root) {
-        if (cachedPlaces != null) {
-            showPlaces(root, cachedPlaces, cachedIsDemo);
+        if (reuseCache(cachedPlaces, cachedIsDemo)) {
+            showPlaces(root, cachedPlaces, false);
             return;
         }
         ApiClient.create(PlaceApi.class).listPlaces().enqueue(new Callback<List<Place>>() {
@@ -151,6 +151,15 @@ public class MapFragment extends Fragment {
                 }
             }
         });
+    }
+
+    /**
+     * 上次從後端拿到的地點才重用；上次是示範資料（後端沒開）就再問一次後端，開了後端不用重開 App。
+     * Reuse only places that came from the backend; after demo data (backend down) ask again, so starting the
+     * backend later needs no app restart.
+     */
+    public static boolean reuseCache(@Nullable List<Place> cached, boolean cachedWasDemo) {
+        return cached != null && !cachedWasDemo;
     }
 
     private void showPlaces(View root, List<Place> loaded, boolean isDemo) {

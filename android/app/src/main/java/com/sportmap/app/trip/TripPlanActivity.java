@@ -187,7 +187,13 @@ public class TripPlanActivity extends SimplePageActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     applyTrip(response.body());
                 } else {
-                    Toast.makeText(TripPlanActivity.this, "找不到這個行程（" + response.code() + "）", Toast.LENGTH_SHORT).show();
+                    // 行程不在了（例如已刪除）：當成新行程，儲存會新增一筆 / Trip gone (e.g. deleted): treat as new, saving adds one
+                    savedTripId = -1;
+                    setPageTitle("規劃行程");
+                    if (saveButton != null) {
+                        saveButton.setText(saveLabel());
+                    }
+                    Toast.makeText(TripPlanActivity.this, "找不到這個行程（" + response.code() + "），改成規劃新行程", Toast.LENGTH_SHORT).show();
                 }
             }
 
@@ -435,6 +441,9 @@ public class TripPlanActivity extends SimplePageActivity {
         (update ? api.updateTrip(savedTripId, request) : api.createTrip(request)).enqueue(new Callback<Trip>() {
             @Override
             public void onResponse(@NonNull Call<Trip> call, @NonNull Response<Trip> response) {
+                if (isFinishing()) {
+                    return;   // 畫面已關閉 / The screen is gone
+                }
                 if (response.isSuccessful() && response.body() != null) {
                     savedTripId = response.body().id;
                     if (then != null) {
@@ -452,7 +461,9 @@ public class TripPlanActivity extends SimplePageActivity {
 
             @Override
             public void onFailure(@NonNull Call<Trip> call, @NonNull Throwable t) {
-                failed(button, "連不到後端，行程沒有存起來");
+                if (!isFinishing()) {
+                    failed(button, "連不到後端，行程沒有存起來");
+                }
             }
         });
     }
@@ -480,6 +491,9 @@ public class TripPlanActivity extends SimplePageActivity {
         ApiClient.create(TripApi.class).start(tripId).enqueue(new Callback<Trip>() {
             @Override
             public void onResponse(@NonNull Call<Trip> call, @NonNull Response<Trip> response) {
+                if (isFinishing()) {
+                    return;   // 畫面已關閉，不要再開行進中畫面 / The screen is gone; do not open the on-trip screen
+                }
                 button.setEnabled(true);
                 button.setText("出發並開啟安全分享");
                 if (response.isSuccessful()) {
@@ -492,7 +506,9 @@ public class TripPlanActivity extends SimplePageActivity {
 
             @Override
             public void onFailure(@NonNull Call<Trip> call, @NonNull Throwable t) {
-                failed(button, "連不到後端，沒辦法開始安全分享");
+                if (!isFinishing()) {
+                    failed(button, "連不到後端，沒辦法開始安全分享");
+                }
             }
         });
     }

@@ -67,6 +67,7 @@ public class TripLiveActivity extends BaseActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private long tripId = -1;
+    private boolean polling = false;
     // 畫面上的文字，預設是原型的示範內容，有後端行程時換掉 / Screen text; prototype demo values until a trip loads
     private String placeName = "合歡山主峰";
     private String backTime = TripPlanActivity.hhmm(TripPlanActivity.walkingMinutes(4.4, 312) + 30 + 5 * 60);
@@ -105,9 +106,7 @@ public class TripLiveActivity extends BaseActivity {
         content = findViewById(R.id.live_content);
         tripId = getIntent().getLongExtra(EXTRA_TRIP_ID, -1);
         render();
-        if (tripId > 0) {
-            handler.postDelayed(poll, 0);
-        }
+        // 輪詢在 onStart 開始 / Polling starts in onStart
     }
 
     private boolean live() {
@@ -169,6 +168,7 @@ public class TripLiveActivity extends BaseActivity {
         }
         if (next == Mode.SAFE) {
             handler.removeCallbacks(poll);   // 結束了就不用再讀 / Nothing to poll once finished
+            polling = false;
         }
         if (next == Mode.OVERDUE && t.secondsUntilNotify != null) {
             setMode(next, (int) Math.min(Integer.MAX_VALUE, t.secondsUntilNotify));
@@ -439,6 +439,29 @@ public class TripLiveActivity extends BaseActivity {
     /** 測試用 / For tests */
     public Mode getMode() {
         return mode;
+    }
+
+    // 畫面不在前景就不輪詢，回來時立刻更新一次 / Stop polling in the background; refresh at once on return
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (live() && mode != Mode.SAFE) {
+            handler.removeCallbacks(poll);
+            handler.post(poll);
+            polling = true;
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        handler.removeCallbacks(poll);
+        polling = false;
+        super.onStop();
+    }
+
+    /** 測試用：是否正在輪詢 / For tests: whether polling is scheduled */
+    public boolean isPolling() {
+        return polling;
     }
 
     @Override

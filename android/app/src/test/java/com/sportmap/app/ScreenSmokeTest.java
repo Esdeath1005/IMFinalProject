@@ -721,6 +721,36 @@ public class ScreenSmokeTest {
     }
 
     @Test
+    public void placeDetailFromAJournalShowsThatPlace() {
+        // 日誌只傳地點名稱，不能變成合歡山 / A journal passes only the name; it must not turn into 合歡山
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), PlaceDetailActivity.class)
+                .putExtra(PlaceDetailActivity.EXTRA_NAME, "七星山");
+        PlaceDetailActivity activity = Robolectric.buildActivity(PlaceDetailActivity.class, intent).setup().get();
+        assertEquals("七星山", ((TextView) activity.findViewById(R.id.text_name)).getText().toString());
+        assertEquals("台北市 · 北投區 · 登山", ((TextView) activity.findViewById(R.id.text_subtitle)).getText().toString());
+    }
+
+    @Test
+    public void mapRetriesTheBackendAfterDemoData() {
+        assertFalse(com.sportmap.app.map.MapFragment.reuseCache(null, false));
+        assertFalse(com.sportmap.app.map.MapFragment.reuseCache(DemoData.places(), true));   // 上次是示範資料 / Last time was demo data
+        assertTrue(com.sportmap.app.map.MapFragment.reuseCache(DemoData.places(), false));
+    }
+
+    @Test
+    public void tripLiveStopsPollingInTheBackground() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), TripLiveActivity.class)
+                .putExtra(TripLiveActivity.EXTRA_TRIP_ID, 7L);
+        org.robolectric.android.controller.ActivityController<TripLiveActivity> controller =
+                Robolectric.buildActivity(TripLiveActivity.class, intent).setup();
+        assertTrue(controller.get().isPolling());
+        controller.pause().stop();
+        assertFalse(controller.get().isPolling());
+        controller.start().resume();
+        assertTrue(controller.get().isPolling());
+    }
+
+    @Test
     public void iceWarningUsesTheMinimum() {
         // 平均 1°C、最低 -3°C 的夜晚要提醒結冰 / A night averaging 1°C with a low of -3°C must warn about ice
         com.sportmap.app.trip.Weather.Hour night = new com.sportmap.app.trip.Weather.Hour();

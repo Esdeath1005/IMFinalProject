@@ -55,11 +55,14 @@ public class PlaceDetailActivity extends BaseActivity {
 
         Intent intent = getIntent();
         String name = valueOr(intent.getStringExtra(EXTRA_NAME), "合歡山主峰");
-        String county = valueOr(intent.getStringExtra(EXTRA_COUNTY), "南投縣");
-        String sport = valueOr(intent.getStringExtra(EXTRA_SPORT), "HIKE");
+        // 只給名稱時（例如從日誌打開），用名稱找地點，不要預設成第 1 個地點
+        // With only a name (e.g. from a journal), find the place by name instead of defaulting to place 1
+        Place byName = intent.hasExtra(EXTRA_ID) ? null : findByName(name);
+        String county = valueOr(intent.getStringExtra(EXTRA_COUNTY), byName != null ? byName.county : "南投縣");
+        String sport = valueOr(intent.getStringExtra(EXTRA_SPORT), byName != null ? byName.sportType : "HIKE");
         boolean lit = intent.getBooleanExtra(EXTRA_LIT, true);
 
-        long id = intent.getLongExtra(EXTRA_ID, 1);
+        long id = intent.hasExtra(EXTRA_ID) ? intent.getLongExtra(EXTRA_ID, 1) : (byName != null ? byName.id : -1);
 
         // 先用地圖傳來的資料，加上同 id 的示範資料 / Start with the map's data plus the demo details for this id
         Place start = DemoData.place(id);
@@ -71,8 +74,10 @@ public class PlaceDetailActivity extends BaseActivity {
         start.county = county;
         start.sportType = sport;
         showDetails(start);
-        loadDetails(id);
-        loadWeather(id);
+        if (id > 0) {
+            loadDetails(id);
+            loadWeather(id);
+        }
         TextView litTag = findViewById(R.id.text_lit_tag);
         if (lit) {
             // 與原型相同：深綠底、白字、打勾 / Same as the prototype: dark green, white text, check mark
@@ -188,6 +193,17 @@ public class PlaceDetailActivity extends BaseActivity {
             return String.format(Locale.US, "%d km", (long) km);
         }
         return String.format(Locale.US, "%.1f km", km);
+    }
+
+    /** 依名稱找示範地點，找不到回 null / Find a demo place by name, or null */
+    @Nullable
+    static Place findByName(String name) {
+        for (Place p : DemoData.places()) {
+            if (p.name.equals(name)) {
+                return p;
+            }
+        }
+        return null;
     }
 
     private static String valueOr(String value, String fallback) {

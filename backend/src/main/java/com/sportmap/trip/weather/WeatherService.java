@@ -62,12 +62,23 @@ public class WeatherService {
     private volatile LocalDateTime mountainAt;
     private volatile List<MountainForecastParser.Spot> mountainSpots;
     // 會跟著轉址（氣象署的檔案型 API 會轉到真正的檔案位置）/ Follows redirects (the CWA file API redirects to the file)
+    // 讀取最多等 15 秒，氣象署沒回應時 App 不會一直轉圈 / Wait at most 15 s, so a silent CWA never hangs the app
     private final RestClient http = RestClient.builder()
-            .requestFactory(new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.NORMAL)
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build()))
+            .requestFactory(requestFactory())
             .build();
+
+    private static JdkClientHttpRequestFactory requestFactory() {
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build());
+        factory.setReadTimeout(Duration.ofSeconds(15));
+        return factory;
+    }
+
+    /** 登山預報讀取失敗後，隔多久才再試（期間直接用鄉鎮預報）/ After a mountain-forecast failure, wait this long before retrying */
+    static final Duration MOUNTAIN_RETRY_AFTER = Duration.ofMinutes(5);
+    private volatile LocalDateTime mountainFailedAt;
     // 鄉鎮 → 上次拿到的資料 / Township → last answer from CWA
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
 
@@ -157,8 +168,19 @@ public class WeatherService {
         if (mountainSpots != null && mountainAt.plus(MOUNTAIN_CACHE_FOR).isAfter(now)) {
             return mountainSpots;
         }
+        // 剛失敗過就先不要再試，免得每次查天氣都多等一次 / Just failed: skip it for a while so each request does not wait again
+        if (mountainFailedAt != null && mountainFailedAt.plus(MOUNTAIN_RETRY_AFTER).isAfter(now)) {
+            return mountainSpots != null ? mountainSpots : List.of();
+        }
         String url = fileBaseUrl + MOUNTAIN_DATASET + "?Authorization=" + enc(apiKey) + "&downloadType=WEB&format=JSON";
-        String json = fetchUtf8(url);
+        String json;
+        try {
+            json = fetchUtf8(url);
+        } catch (Exception e) {
+            mountainFailedAt = now;
+            throw e;
+        }
+        mountainFailedAt = null;
         List<MountainForecastParser.Spot> spots = MountainForecastParser.parse(json);
         log.info("登山預報載入 {} 個預報點（{} 字元）/ Mountain forecast loaded: {} spots ({} chars)",
                 spots.size(), json == null ? 0 : json.length(), spots.size(), json == null ? 0 : json.length());

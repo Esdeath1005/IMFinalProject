@@ -39,16 +39,20 @@ import retrofit2.Response;
 /**
  * 畫面 26 我的行程（工作包 I）：規劃新行程、即將出發（含天氣摘要與裝備進度）、已完成。
  * 行程從後端 GET /api/trips 載入，連不到後端時顯示示範行程（與後端 TripSeeder 相同）。
- * 長按行程卡片可以刪除（先確認）。天氣摘要目前是示範資料（步驟 5 接中央氣象署）；賽事卡片是工作包 J 的示範資料。
+ * 長按行程卡片可以刪除（先確認）。每張卡片的天氣摘要用行程的地點和出發日期向 GET /api/weather 查；
+ * 賽事卡片是工作包 J 的示範資料。
  *
  * Screen 26: my trips (work package I): plan a trip, upcoming trips with weather and gear progress, and
  * completed trips. Trips load from GET /api/trips, falling back to demo trips (same as the backend
- * TripSeeder). Long-press a trip to delete it after a confirmation. The weather summary is demo data until
- * step 5; the event card is package J's demo data.
+ * TripSeeder). Long-press a trip to delete it after a confirmation. Each card's weather line comes from
+ * GET /api/weather for the trip's place and start date; the event card is package J's demo data.
  */
 public class TripListFragment extends Fragment {
 
     private static final String[] WEEKDAYS = {"週一", "週二", "週三", "週四", "週五", "週六", "週日"};
+    // 卡片裡天氣摘要的標記，查到預報後找到它們更新 / Tags of a card's weather views, updated when the forecast arrives
+    private static final String TAG_WEATHER_TEXT = "weather_text";
+    private static final String TAG_WEATHER_ICON = "weather_icon";
 
     private LinearLayout list;
 
@@ -109,8 +113,9 @@ public class TripListFragment extends Fragment {
             if (!t.isDone()) {
                 // 天氣摘要是示範資料（步驟 5 接中央氣象署）/ Weather summary is demo data until step 5
                 View card = upcoming(t.title, t.sportType, withText(t.companions), whenText(t),
-                        statusLabel(t.status), false, "晴時多雲 −2～8°C · 降雨 10%",
+                        statusLabel(t.status), false, "讀取天氣中…",
                         "裝備 " + t.gearPacked + "/" + t.gearTotal, TripPlanActivity.class);
+                loadCardWeather(card, t);
                 if (t.isUnderWay()) {
                     // 出發中的行程打開行進中畫面 / A trip under way opens the on-trip screen
                     card.setOnClickListener(v -> startActivity(new Intent(c, TripLiveActivity.class)
@@ -140,6 +145,69 @@ public class TripListFragment extends Fragment {
                 doneList.addView(row);
             }
         }
+    }
+
+    // ===== 卡片天氣 / Card weather =====
+
+    // 用行程的地點和出發日期查預報，回來後更新這張卡片 / Fetch the forecast for the trip's place and date, then update its card
+    private void loadCardWeather(View card, Trip t) {
+        if (t.startAt == null || t.startAt.length() < 10) {
+            return;
+        }
+        String date = t.startAt.substring(0, 10);
+        TextView text = card.findViewWithTag(TAG_WEATHER_TEXT);
+        ImageView icon = card.findViewWithTag(TAG_WEATHER_ICON);
+        ApiClient.create(WeatherApi.class).forecast(t.placeId, date).enqueue(new Callback<Weather>() {
+            @Override
+            public void onResponse(@NonNull Call<Weather> call, @NonNull Response<Weather> response) {
+                if (!isAdded() || response.body() == null) {
+                    return;
+                }
+                Weather w = response.body();
+                text.setText(weatherSummary(w, t.startAt));
+                if (!w.hours.isEmpty()) {
+                    icon.setImageResource(TripPlanActivity.weatherIcon(w.hours.get(TripPlanActivity.coveringIndex(w.hours, t.startAt))));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<Weather> call, @NonNull Throwable error) {
+                if (isAdded()) {
+                    text.setText("連不到後端，沒有天氣資料");
+                }
+            }
+        });
+    }
+
+    /**
+     * 卡片上的一行天氣：出發時段的天氣、當天最低～最高溫、最高降雨機率，例如「多雲時晴 6～10°C · 降雨 30%」。
+     * 示範資料會標出來；沒有預報（太遠）就顯示說明。
+     * One weather line for a card: conditions at the start time, the day's low to high, and the highest chance
+     * of rain, e.g. 「多雲時晴 6～10°C · 降雨 30%」. Demo data says so; with no forecast (too far ahead) it explains why.
+     */
+    public static String weatherSummary(Weather w, String startAt) {
+        if (w.hours == null || w.hours.isEmpty()) {
+            return w.periodHours >= 12 ? "出發前 1 週內提供預報" : "出發前 3 天內提供預報";
+        }
+        Integer low = null;
+        Integer high = null;
+        int rain = 0;
+        for (Weather.Hour h : w.hours) {
+            Integer cold = h.coldest();
+            if (cold != null && (low == null || cold < low)) {
+                low = cold;
+            }
+            if (h.temperature != null && (high == null || h.temperature > high)) {
+                high = h.temperature;
+            }
+            if (h.rainChance != null) {
+                rain = Math.max(rain, h.rainChance);
+            }
+        }
+        Weather.Hour atStart = w.hours.get(TripPlanActivity.coveringIndex(w.hours, startAt));
+        String sky = atStart.weather != null ? atStart.weather + " " : "";
+        String temps = low == null ? "" : (low.equals(high) || high == null ? low + "°C" : low + "～" + high + "°C");
+        return sky + temps + " · 降雨 " + rain + "%" + (w.demo ? " · 示範資料" : "");
     }
 
     // ===== 長按刪除 / Long press to delete =====
@@ -225,16 +293,18 @@ public class TripListFragment extends Fragment {
     /** 示範行程，與後端 TripSeeder 相同 / Demo trips, the same as the backend TripSeeder */
     public static List<Trip> demoTrips() {
         List<Trip> trips = new ArrayList<>();
-        trips.add(demo(1, "七星山 主東峰", "HIKE", "2026-10-04T08:00:00", "2026-10-04T10:30:00", null, 6, 6, "DONE"));
-        trips.add(demo(2, "太魯閣峽谷 騎車", "BIKE", "2026-11-15T09:00:00", "2026-11-15T10:40:00", null, 5, 5, "DONE"));
-        trips.add(demo(3, "合歡山主峰 雪季二訪", "HIKE", "2026-12-19T05:00:00", "2026-12-19T08:13:00", "小美、大熊", 5, 8, "PLANNED"));
+        trips.add(demo(1, 4, "七星山 主東峰", "HIKE", "2026-10-04T08:00:00", "2026-10-04T10:30:00", null, 6, 6, "DONE"));
+        trips.add(demo(2, 11, "太魯閣峽谷 騎車", "BIKE", "2026-11-15T09:00:00", "2026-11-15T10:40:00", null, 5, 5, "DONE"));
+        trips.add(demo(3, 1, "合歡山主峰 雪季二訪", "HIKE", "2026-12-19T05:00:00", "2026-12-19T08:13:00", "小美、大熊", 5, 8, "PLANNED"));
         return trips;
     }
 
-    private static Trip demo(long id, String title, String sport, String start, String back, String with,
+    // id、地點 id、名稱、運動、出發、結束、同行人、裝備、狀態 / Id, place id, title, sport, start, end, companions, gear, status
+    private static Trip demo(long id, long placeId, String title, String sport, String start, String back, String with,
                              int packed, int total, String status) {
         Trip t = new Trip();
         t.id = id;
+        t.placeId = placeId;
         t.title = title;
         t.sportType = sport;
         t.startAt = start;
@@ -307,10 +377,12 @@ public class TripListFragment extends Fragment {
         box.setBackgroundResource(R.drawable.bg_box);
         box.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
         ImageView sun = new ImageView(c);
+        sun.setTag(TAG_WEATHER_ICON);
         sun.setImageResource(R.drawable.ic_sun);
         Ui.tint(sun, R.color.status_backfill_dot);
         box.addView(sun, new LinearLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22)));
         TextView wt = small(weather, R.color.text_primary);
+        wt.setTag(TAG_WEATHER_TEXT);
         wt.setTextSize(13);
         wt.setPadding(Ui.dp(c, 10), 0, 0, 0);
         box.addView(wt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

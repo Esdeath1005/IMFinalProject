@@ -1029,16 +1029,26 @@ public class TripPlanActivity extends SimplePageActivity {
     }
 
     /**
-     * 從出發時間開始最多取 6 筆（不夠就往前補）/ Up to 6 entries from the start time (earlier ones fill a short list)
+     * 涵蓋出發時間的那一筆：時間不晚於出發的最後一筆（比完整的日期時間，前一晚的時段才不會搞混）；都比出發晚就取第一筆。
+     * The entry covering the start: the last one not later than the start (comparing full date-times, so the evening
+     * before is not confused with the same evening); the first one if every entry is later.
      */
-    public static List<Weather.Hour> pickHours(List<Weather.Hour> all, int startHour) {
-        int from = 0;
+    public static int coveringIndex(List<Weather.Hour> all, String startAt) {
+        int found = 0;
         for (int i = 0; i < all.size(); i++) {
-            if (all.get(i).hour() <= startHour) {
-                from = i;   // 最後一個不晚於出發時間的 / The last entry not later than the start
+            if (all.get(i).time.compareTo(startAt) <= 0) {
+                found = i;
             }
         }
-        from = Math.max(0, Math.min(from, all.size() - 6));
+        return found;
+    }
+
+    /**
+     * 從涵蓋出發時間的那一筆開始最多取 6 筆（後面不夠就往前補）。startAt 例如 "2026-12-19T05:00:00"。
+     * Up to 6 entries from the one covering the start (earlier ones fill a short tail). startAt like "2026-12-19T05:00:00".
+     */
+    public static List<Weather.Hour> pickHours(List<Weather.Hour> all, String startAt) {
+        int from = Math.max(0, Math.min(coveringIndex(all, startAt), all.size() - 6));
         return all.subList(from, Math.min(all.size(), from + 6));
     }
 
@@ -1084,8 +1094,8 @@ public class TripPlanActivity extends SimplePageActivity {
     private void showWeather(Weather w) {
         lastWeather = w;
         weatherBody.removeAllViews();
-        LocalDateTime start = parseStart("2026/1/1", fieldText(timeField));
-        List<Weather.Hour> shown = pickHours(w.hours, start != null ? start.getHour() : 0);
+        LocalDateTime start = parseStart(fieldText(dateField), fieldText(timeField));
+        List<Weather.Hour> shown = pickHours(w.hours, start != null ? start.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) : "");
         if (shown.isEmpty()) {
             TextView none = text(w.note != null ? w.note : "沒有預報資料", 13, false, R.color.text_secondary);
             none.setId(R.id.text_weather_summary);

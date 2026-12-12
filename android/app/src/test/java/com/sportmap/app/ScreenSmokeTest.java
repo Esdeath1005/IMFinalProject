@@ -595,7 +595,7 @@ public class ScreenSmokeTest {
     public void weatherPicksHoursAroundTheStartAndIcons() {
         com.sportmap.app.trip.Weather w = TripPlanActivity.offlineWeather();   // 05～10 時 / 05:00-10:00
         // 06:00 出發也只有 6 筆可選，所以從 05 時開始 / Only 6 entries, so a 06:00 start still shows from 05:00
-        assertEquals(5, TripPlanActivity.pickHours(w.hours, 6).get(0).hour());
+        assertEquals(5, TripPlanActivity.pickHours(w.hours, "2026-12-19T06:00:00").get(0).hour());
         com.sportmap.app.trip.Weather.Hour night = w.hours.get(0);
         assertEquals(R.drawable.ic_moon, TripPlanActivity.weatherIcon(night));   // 05 時晴天 / Clear at 05:00
         night.weather = "多雲短暫雨";
@@ -679,6 +679,34 @@ public class ScreenSmokeTest {
         assertEquals("已準備 3 / 8", ((TextView) plan.findViewById(R.id.text_gear_count)).getText().toString());
         assertEquals("阿哲", ((TextView) plan.findViewById(R.id.text_contact_name)).getText().toString());
         assertEquals("儲存變更", ((TextView) plan.findViewById(R.id.btn_save_trip)).getText().toString());
+    }
+
+    @Test
+    public void tripCardWeatherSummary() {
+        com.sportmap.app.trip.Weather w = new com.sportmap.app.trip.Weather();
+        w.periodHours = 12;
+        String[][] periods = {{"2026-12-18T18:00:00", "晴", "1", "-3", "0"}, {"2026-12-19T06:00:00", "多雲時晴", "8", "2", "30"}};
+        for (String[] p : periods) {
+            com.sportmap.app.trip.Weather.Hour h = new com.sportmap.app.trip.Weather.Hour();
+            h.time = p[0];
+            h.weather = p[1];
+            h.temperature = Integer.parseInt(p[2]);
+            h.minTemperature = Integer.parseInt(p[3]);
+            h.rainChance = Integer.parseInt(p[4]);
+            w.hours.add(h);
+        }
+        // 05:00 出發看前一晚那段；溫度範圍用最低溫到最高 / A 05:00 start reads the overnight period; low to high
+        assertEquals("晴 -3～8°C · 降雨 30%", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00"));
+        assertEquals("多雲時晴 -3～8°C · 降雨 30%", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T09:00:00"));
+        // 前一晚那段是「前一天 18 時」，不能跟當天 18 時搞混 / The overnight period is the previous day's 18:00
+        assertEquals(1, TripPlanActivity.coveringIndex(w.hours, "2026-12-19T20:00:00"));
+        w.demo = true;
+        assertTrue(com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00").endsWith("· 示範資料"));
+        // 太遠沒有預報 / Too far ahead: no forecast
+        w.hours.clear();
+        assertEquals("出發前 1 週內提供預報", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00"));
+        w.periodHours = 1;
+        assertEquals("出發前 3 天內提供預報", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00"));
     }
 
     @Test

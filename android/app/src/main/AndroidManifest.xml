@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
+        android:name=".SportMapApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -39,6 +40,18 @@
         <activity android:name=".profile.ProfileEditActivity" />
         <activity android:name=".profile.NotificationsActivity" />
         <activity android:name=".profile.PrivacyActivity" />
+        <!-- 設定（工作包 A＋B）/ Settings (work packages A+B) -->
+        <activity android:name=".profile.SettingsActivity" />
+        <activity android:name=".profile.ProfilePreviewActivity" />
+        <activity android:name=".profile.AccountActivity" />
+        <activity android:name=".profile.SecurityActivity" />
+        <activity android:name=".profile.PrivacyZonesActivity" />
+        <activity android:name=".profile.BlockedUsersActivity" />
+        <activity android:name=".profile.PreferencesActivity" />
+        <activity android:name=".profile.DataStorageActivity" />
+        <activity android:name=".profile.SubscriptionActivity" />
+        <activity android:name=".profile.AccountManageActivity" />
+        <activity android:name=".profile.SupportActivity" />
         <activity android:name=".integration.IntegrationsActivity" />
         <activity android:name=".auth.RegisterActivity" />
         <activity android:name=".auth.LoginActivity" />

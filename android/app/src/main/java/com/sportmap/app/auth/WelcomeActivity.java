@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.sportmap.app.R;
 import com.sportmap.app.common.demo.DemoData;
 import com.sportmap.app.common.model.Place;
+import com.sportmap.app.common.network.Session;
 import com.sportmap.app.common.ui.BaseActivity;
 import com.sportmap.app.common.ui.Ui;
 import com.sportmap.app.map.TaiwanMapView;
@@ -28,10 +29,10 @@ import java.util.List;
 
 /**
  * 畫面 21 歡迎介紹（工作包 A）：App 打開的第一個畫面。三頁介紹，最後一頁有
- * 「建立帳號」「登入」「先不註冊，逛逛地圖」。
+ * 「建立帳號」「登入」「先不註冊，逛逛地圖」。已經登入過（手機裡有 token）就直接進地圖。
  *
  * Screen 21: welcome (work package A), the first screen of the app: three intro pages; the last one offers
- * "Create account", "Log in" and "Browse the map first".
+ * "Create account", "Log in" and "Browse the map first". Already signed in (a saved token) goes straight to the map.
  */
 public class WelcomeActivity extends BaseActivity {
 
@@ -47,6 +48,11 @@ public class WelcomeActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 已登入：跳過歡迎頁 / Already signed in: skip the welcome pages
+        if (Session.isSignedIn() || Session.isOfflineDemo()) {
+            LoginActivity.goToMain(this);
+            return;
+        }
         setContentView(R.layout.activity_welcome);
         findViewById(R.id.btn_skip).setOnClickListener(v -> show(page == 2 ? 0 : 2));
         show(0);

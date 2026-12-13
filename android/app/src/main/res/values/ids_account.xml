@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 帳號與設定（工作包 A＋B）程式建立的元件 id，測試會用到 / Ids for code-built views in the account and settings screens (used by tests) -->
+<resources>
+    <item name="btn_add_zone" type="id" />
+    <item name="btn_cancel_subscription" type="id" />
+    <item name="btn_change_avatar" type="id" />
+    <item name="btn_deactivate" type="id" />
+    <item name="btn_delete_account" type="id" />
+    <item name="btn_google" type="id" />
+    <item name="btn_preview" type="id" />
+    <item name="btn_resend_code" type="id" />
+    <item name="btn_reset_password" type="id" />
+    <item name="btn_save_profile" type="id" />
+    <item name="card_current_plan" type="id" />
+    <item name="card_devices" type="id" />
+    <item name="card_linked_accounts" type="id" />
+    <item name="card_login_history" type="id" />
+    <item name="card_notification_channels" type="id" />
+    <item name="card_offline_maps" type="id" />
+    <item name="card_payments" type="id" />
+    <item name="card_two_factor" type="id" />
+    <item name="chips_gender" type="id" />
+    <item name="chips_layers" type="id" />
+    <item name="chips_sports" type="id" />
+    <item name="field_new_password" type="id" />
+    <item name="field_region" type="id" />
+    <item name="field_reset_email" type="id" />
+    <item name="field_settings_search" type="id" />
+    <item name="field_username" type="id" />
+    <item name="list_blocked" type="id" />
+    <item name="list_privacy_zones" type="id" />
+    <item name="list_settings_items" type="id" />
+    <item name="preview_body" type="id" />
+    <item name="segment_preview_as" type="id" />
+    <item name="switch_dnd" type="id" />
+    <item name="text_app_version" type="id" />
+    <item name="text_birthday" type="id" />
+    <item name="text_plan_name" type="id" />
+    <item name="text_preview_locked" type="id" />
+    <item name="text_register_error" type="id" />
+    <item name="text_reset_error" type="id" />
+</resources>

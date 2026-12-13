@@ -33,6 +33,30 @@ android/   Android App（用 Android Studio 打開）
 
 **跑測試**（不用裝 MySQL，會用記憶體資料庫）：`./mvnw test`（Windows：`mvnw.cmd test`）
 
+### 登入相關的環境變數（選填）
+
+| 變數 | 用途 |
+|---|---|
+| `MAIL_USERNAME`、`MAIL_PASSWORD` | Gmail 帳號與「應用程式密碼」，設了才會真的寄驗證信；沒設時驗證碼印在後端畫面 |
+| `GOOGLE_CLIENT_ID` | Google 登入用的「網頁應用程式」用戶端 ID |
+| `JWT_SECRET` | 登入 token 的簽章金鑰（至少 32 字），正式展示前設定 |
+
+詳細設定步驟見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md)。
+
+### 登入 token（每一份都要看）
+
+加了登入系統後，除了地點、健康檢查、登入註冊、公開個人頁等少數 API，**其他 `/api/**` 都要帶 token**，沒帶會回 401：
+
+```
+Authorization: Bearer <登入時拿到的 token>
+```
+
+- 後端拿目前使用者：Controller 參數加 `@AuthenticationPrincipal AuthPrincipal me`，用 `me.userId()`。
+- 新的 API 想公開（不用登入），請第 1 份負責人加進 `auth/SecurityConfig`。
+- App 端的 `ApiClient` 已經會自動帶 token；呼叫後端用 `common/network/Api.call(...)`，判斷登入用 `Session.isSignedIn()`。見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md) 第三節。
+- 沒開後端時，用示範帳號登入會進入「離線示範模式」，照樣能看所有畫面。
+- 用示範帳號 `trail@example.com`／`hiking2026` 登入就能拿到 token 測試。
+
 ## 2. 執行 App
 
 1. 用 Android Studio 選 **Open**，選 `android` 資料夾（不是整個專案資料夾）。

@@ -64,7 +64,8 @@ class StatsApiTest {
     // 第 3 份的真打卡也要算進統計（CombinedCheckinSource）/ Share 3's real check-ins count too (CombinedCheckinSource)
     @Test
     void aRealCheckInCountsInTheStats() throws Exception {
-        String week = "/api/stats?range=week&date=" + java.time.LocalDate.now();
+        // 用台北日期：打卡存的是台北時間，UTC 週日晚上台北已是下週一 / Use the Taipei date: check-ins are stored in Taipei time, and late Sunday UTC is already Monday there
+        String week = "/api/stats?range=week&date=" + java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei"));
         String before = mockMvc.perform(get(week)).andReturn().getResponse().getContentAsString();
         int count = JsonPath.read(before, "$.current.checkins");
         double km = ((Number) JsonPath.read(before, "$.current.distanceKm")).doubleValue();

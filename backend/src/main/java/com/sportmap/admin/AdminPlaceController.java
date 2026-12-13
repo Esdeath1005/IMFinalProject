@@ -1,13 +1,11 @@
 package com.sportmap.admin;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -18,9 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import com.sportmap.common.CurrentUser;
 import com.sportmap.place.Place;
-import com.sportmap.place.PlaceRepository;
 import com.sportmap.place.PlaceStatus;
 import com.sportmap.place.SportType;
 
@@ -37,18 +33,19 @@ import com.sportmap.place.SportType;
  *
  * 下架的地點不會出現在 App 的地圖和搜尋（PlaceRepository.search 只回上架中的），但舊行程仍查得到。
  * 沒有刪除：已有行程、打卡會指向地點，所以只做下架。
+ * 這裡只負責接收表單和顯示頁面，規則與存檔都在 AdminPlaceService（系統分析的 P1 → P2 → P4）。
+ * This class only receives forms and shows pages; rules and saving live in AdminPlaceService (P1 → P2 → P4).
+ *
  * Hidden places disappear from the app's map and search (PlaceRepository.search returns listed ones only), but old
  * trips can still look them up. There is no delete: trips and check-ins point at places, so places are only hidden.
  */
 @Controller
 public class AdminPlaceController {
 
-    private final PlaceRepository places;
-    private final AdminActionRepository actions;
+    private final AdminPlaceService service;
 
-    public AdminPlaceController(PlaceRepository places, AdminActionRepository actions) {
-        this.places = places;
-        this.actions = actions;
+    public AdminPlaceController(AdminPlaceService service) {
+        this.service = service;
     }
 
     @GetMapping("/admin/places")
@@ -59,9 +56,8 @@ public class AdminPlaceController {
         SportType sportFilter = parse(SportType.class, sport);
         PlaceStatus statusFilter = parse(PlaceStatus.class, status);
         String query = q == null || q.isBlank() ? null : q.trim();
-        List<Place> found = places.adminSearch(sportFilter, statusFilter, query);
-        model.addAttribute("places", found);
-        model.addAttribute("total", places.count());
+        model.addAttribute("places", service.search(sportFilter, statusFilter, query));
+        model.addAttribute("total", service.count());
         model.addAttribute("q", query == null ? "" : query);
         model.addAttribute("sport", sportFilter == null ? "" : sportFilter.name());
         model.addAttribute("status", statusFilter == null ? "" : statusFilter.name());
@@ -75,19 +71,12 @@ public class AdminPlaceController {
     }
 
     @PostMapping("/admin/places")
-    @Transactional
     public String create(@ModelAttribute PlaceForm form, Model model, RedirectAttributes redirect) {
-        Map<String, String> errors = new java.util.LinkedHashMap<>(form.validate());
-        if (!errors.containsKey("name") && !places.findByName(form.getName()).isEmpty()) {
-            // 名稱要唯一：PlaceSeeder 用名稱比對，同名會被當成同一個地點 / Names must be unique: PlaceSeeder matches by name
-            errors.put("name", "已經有同名的地點");
+        AdminPlaceService.SaveResult result = service.create(form);
+        if (!result.ok()) {
+            return form(model, form, null, result.errors());
         }
-        if (!errors.isEmpty()) {
-            return form(model, form, null, errors);
-        }
-        Place saved = places.save(form.newPlace());
-        log("新增地點", saved);
-        redirect.addFlashAttribute("message", "已新增「" + saved.getName() + "」");
+        redirect.addFlashAttribute("message", "已新增「" + result.place().getName() + "」");
         return "redirect:/admin/places";
     }
 
@@ -98,26 +87,18 @@ public class AdminPlaceController {
     }
 
     @PostMapping("/admin/places/{id}")
-    @Transactional
     public String update(@PathVariable long id, @ModelAttribute PlaceForm form, Model model,
                          RedirectAttributes redirect) {
         Place place = find(id);
-        // 名稱不能改：PlaceSeeder 每次啟動用名稱比對，改名後會再新增一個舊名的地點
-        // The name cannot change: PlaceSeeder matches by name on every start and would re-add the old name
-        form.setName(place.getName());
-        Map<String, String> errors = form.validate();
-        if (!errors.isEmpty()) {
-            return form(model, form, place, errors);
+        AdminPlaceService.SaveResult result = service.update(place, form);
+        if (!result.ok()) {
+            return form(model, form, place, result.errors());
         }
-        form.applyTo(place);
-        places.save(place);
-        log("編輯地點", place);
         redirect.addFlashAttribute("message", "已儲存「" + place.getName() + "」");
         return "redirect:/admin/places";
     }
 
     @PostMapping("/admin/places/{id}/status")
-    @Transactional
     public String changeStatus(@PathVariable long id, @RequestParam String to,
                                @RequestParam(required = false) String q,
                                @RequestParam(required = false) String sport,
@@ -128,15 +109,9 @@ public class AdminPlaceController {
         if (target == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "未知的狀態 / Unknown status");
         }
-        PlaceStatus before = place.getStatus();
-        if (before != target) {
-            place.setStatus(target);
-            places.save(place);
-            String action = target == PlaceStatus.HIDDEN ? "下架"
-                    : before == PlaceStatus.PENDING ? "審核通過並上架"
-                    : target == PlaceStatus.LISTED ? "重新上架" : "改為待審核";
-            log(action, place);
-            redirect.addFlashAttribute("message", "「" + place.getName() + "」已" + action);
+        AdminPlaceService.StatusChange change = service.changeStatus(place, target);
+        if (change.action() != null) {
+            redirect.addFlashAttribute("message", "「" + place.getName() + "」已" + change.action());
         }
         // 回到原本的搜尋條件 / Return to the same search
         UriComponentsBuilder back = UriComponentsBuilder.fromPath("/admin/places");
@@ -167,14 +142,10 @@ public class AdminPlaceController {
         model.addAttribute("sourceLabels", AdminLabels.SOURCE);
     }
 
+    // 找不到就回 404 / 404 when not found
     private Place find(long id) {
-        return places.findById(id)
+        return service.find(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到這個地點 / Place not found"));
-    }
-
-    private void log(String action, Place place) {
-        actions.save(new AdminAction(CurrentUser.id(), action, "PLACE", place.getId(), place.getName(),
-                LocalDateTime.now()));
     }
 
     // 空白或不認得的值當成不篩選 / Blank or unknown values mean no filter

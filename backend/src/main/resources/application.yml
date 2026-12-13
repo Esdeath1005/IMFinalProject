@@ -23,3 +23,8 @@ spring:
 sportmap:
   cwa:
     api-key: ${CWA_API_KEY:}
+  # 還沒接寄信服務，註冊驗證碼會印在主控台並放在回應的 demoCode 裡，方便示範。正式上線改成 false。
+  # No mail service yet: the sign-up code is printed to the console and returned as demoCode for demos.
+  # Set to false for real use.
+  auth:
+    show-code: ${SHOW_EMAIL_CODE:true}

@@ -185,7 +185,7 @@ public class MapFragment extends Fragment {
     // 向後端拿已點亮的地點（依打卡，補登也算）；要登入，失敗就維持示範清單
     // Ask the backend which places are lit (from check-ins, backfills included); needs sign-in, else keep the demo list
     private void loadLit(View root) {
-        ApiClient.create(com.sportmap.app.checkin.CheckInApi.class).litPlaces().enqueue(new Callback<List<Long>>() {
+        ApiClient.create(LitPlacesApi.class).litPlaces().enqueue(new Callback<List<Long>>() {
             @Override
             public void onResponse(@NonNull Call<List<Long>> call, @NonNull Response<List<Long>> response) {
                 if (isAdded() && response.isSuccessful() && response.body() != null) {

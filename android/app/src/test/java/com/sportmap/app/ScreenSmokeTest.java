@@ -743,6 +743,20 @@ public class ScreenSmokeTest {
     }
 
     @Test
+    public void litPlacesComeFromCheckInsWhenKnown() {
+        List<Place> all = DemoData.places();
+        Place yushan = all.get(1);   // 玉山主峰，不在示範點亮清單 / Not in the demo lit list
+        // 還不知道打卡資料：用示範清單 / Check-ins unknown: the demo list
+        assertFalse(com.sportmap.app.map.MapFragment.isLit(yushan, null));
+        assertEquals("3 / 19", com.sportmap.app.map.MapFragment.countyProgress(all, null));
+        // 後端說只有玉山（補登也算）亮 / The backend says only Yushan is lit
+        java.util.Set<Long> lit = new java.util.HashSet<>(java.util.Collections.singletonList(yushan.id));
+        assertTrue(com.sportmap.app.map.MapFragment.isLit(yushan, lit));
+        assertFalse(com.sportmap.app.map.MapFragment.isLit(all.get(0), lit));
+        assertEquals("1 / 19", com.sportmap.app.map.MapFragment.countyProgress(all, lit));
+    }
+
+    @Test
     public void mapRetriesTheBackendAfterDemoData() {
         assertFalse(com.sportmap.app.map.MapFragment.reuseCache(null, false));
         assertFalse(com.sportmap.app.map.MapFragment.reuseCache(DemoData.places(), true));   // 上次是示範資料 / Last time was demo data

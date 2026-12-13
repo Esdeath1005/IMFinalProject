@@ -20,6 +20,10 @@ public interface CheckInApi {
     @GET("api/checkins")
     Call<List<Entry>> list();
 
+    // 已點亮的地點 id（補登也算），地圖用（第 2 份）/ Ids of lit places (backfills included), for the map (share 2)
+    @GET("api/checkins/lit-places")
+    Call<List<Long>> litPlaces();
+
     /** 送給後端的打卡資料 / Check-in data sent to the backend */
     class Request {
         public long placeId;

@@ -6,7 +6,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Graduation project (6-person team): **運動地圖** — a Taiwan outdoor-sports achievement map app (hiking, running, water sports, cycling on one map; focus is collecting and reviewing visits, not navigation). Stack (decided 2026-12-05): Android app in Java, Spring Boot backend, MySQL, admin back office as Thymeleaf pages in the same backend — see `docs/TECH_STACK.md`. Code comments must be bilingual (Chinese + English). The repo holds a runnable skeleton; feature work is split into work packages A–K, grouped into six per-person shares (1: A+B, 2: C+I, 3: D+E, 4: F+G, 5: H+J, 6: K) claimed in `docs/CLAIM.md`.
 
+## Team rules for code changes
+
+These come from `docs/AI_MANUAL.md` (the brief teammates paste into other AI tools); follow them here too.
+- Edit only the work-package folders the user owns (table in `docs/DEVELOPMENT.md`). Shared files belong to the team lead: `common/` (both sides), `MainActivity.java`, `AndroidManifest.xml`, `res/values/`, `build.gradle.kts`, `pom.xml`, `application.yml`. If a change needs one of them (e.g. registering a new Activity in the manifest), tell the user it needs the team lead rather than silently editing it.
+- Don't change existing screen layouts or colors; the job is replacing demo data with API calls and adding real behavior. New on-screen fake data must be labeled 示範資料.
+- Ask before adding any library. No map SDK (the map is `map/TaiwanMapView`) and no chart library (charts are the custom Views in `stats/`).
+- Backend endpoints live under `/api/...` and return JSON. App requests use Retrofit `enqueue` (never on the main thread); on failure show a message and fall back to demo data — the app must not crash when the backend is down.
+- Work on `feature/<name>` branches, not `main`. Never commit an `ApiClient.BASE_URL` changed to a personal LAN IP (used for testing on a real phone), `local.properties`, or DB passwords.
+
 ## Commands
+
+The team develops on Windows: use `mvnw.cmd` / `gradlew.bat` there (PowerShell env vars: `$env:DB_PASSWORD="..."`).
 
 Backend (`backend/`, Maven wrapper, Java 17+):
 - Run: `./mvnw spring-boot:run` — needs a local MySQL; DB credentials from `DB_USER` / `DB_PASSWORD` (default `root` / empty); the `sportmap` database is created automatically. Optional `CWA_API_KEY` env var (Central Weather Administration key, never committed) enables real weather.

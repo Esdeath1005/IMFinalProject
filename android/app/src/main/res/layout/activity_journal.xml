@@ -116,6 +116,7 @@
 
                 <!-- 軌跡與數據 / Track and stats -->
                 <LinearLayout
+                    android:id="@+id/card_track"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -231,6 +232,7 @@
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/text_edit_photos_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -239,6 +241,7 @@
                     android:textSize="14sp" />
 
                 <HorizontalScrollView
+                    android:id="@+id/scroll_edit_photos"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -314,6 +317,7 @@
                     android:orientation="vertical" />
 
                 <LinearLayout
+                    android:id="@+id/card_track_linked"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"

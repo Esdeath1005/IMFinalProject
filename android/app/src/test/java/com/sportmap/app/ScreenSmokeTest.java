@@ -175,9 +175,9 @@ public class ScreenSmokeTest {
             list.getChildAt(m).performClick();
             View next = activity.findViewById(R.id.btn_next);
             next.performClick();   // 驗證 / verify
-            next.performClick();   // 完成 / done
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.step_done).getVisibility());
-            activity.findViewById(R.id.btn_restart).performClick();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.step_verify).getVisibility());
+            // 完成打卡需要後端，在 checkin/CheckInActivityTest 測 / Finishing needs the backend; see CheckInActivityTest
+            activity.findViewById(R.id.btn_back).performClick();
             assertEquals(View.VISIBLE, activity.findViewById(R.id.step_method).getVisibility());
         }
     }
@@ -185,6 +185,18 @@ public class ScreenSmokeTest {
     // ===== 第二批 / Batch 2 =====
 
     private MainActivity openFootprints() {
+        // 不連後端，時間軸直接顯示示範資料 / No backend: the timeline shows demo data right away
+        com.sportmap.app.footprint.TimelineFragment.api = new com.sportmap.app.checkin.CheckInApi() {
+            @Override
+            public retrofit2.Call<Result> create(Request request) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public retrofit2.Call<java.util.List<Entry>> list() {
+                return FakeCall.of(null);
+            }
+        };
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_footprints);
         ShadowLooper.idleMainLooper();

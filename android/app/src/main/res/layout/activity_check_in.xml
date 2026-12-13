@@ -145,7 +145,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="date"
-                            android:text="2024/07/12" />
+                            android:id="@+id/edit_manual_date" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -267,7 +267,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="南投縣集章進度"
+                        android:text="南投縣集章進度（示範資料）"
                         android:textAppearance="@style/TextAppearance.SportMap.Secondary" />
 
                     <LinearLayout

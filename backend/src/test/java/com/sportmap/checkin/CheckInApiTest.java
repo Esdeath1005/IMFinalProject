@@ -31,6 +31,8 @@ import com.sportmap.place.PlaceRepository;
 class CheckInApiTest {
 
     @Autowired
+    private org.springframework.web.context.WebApplicationContext context;
+    // 打卡、日誌 API 要登入（第 1 份），以示範帳號（使用者 1）登入 / These APIs need a login (share 1); sign in as demo user 1
     private MockMvc mockMvc;
 
     @Autowired
@@ -49,7 +51,8 @@ class CheckInApiTest {
     private long qixing;    // 七星山 25.17, 121.55
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        mockMvc = com.sportmap.DemoSignIn.mockMvc(context);
         // 每個測試從沒有打卡開始 / Every test starts with no check-ins
         journalRepository.deleteAll();   // 日誌指向打卡，要先刪 / Journals point at check-ins, so delete them first
         checkInRepository.deleteAll();

@@ -25,7 +25,14 @@ import com.jayway.jsonpath.JsonPath;
 class StatsApiTest {
 
     @Autowired
+    private org.springframework.web.context.WebApplicationContext context;
+    // 統計、成就 API 要登入（第 1 份），以示範帳號（使用者 1）登入 / These APIs need a login (share 1); sign in as demo user 1
     private MockMvc mockMvc;
+
+    @org.junit.jupiter.api.BeforeEach
+    void signIn() throws Exception {
+        mockMvc = DemoSignIn.mockMvc(context);
+    }
 
     @Test
     void sampleCheckinsAreSeededAndYearHasTwelveBars() throws Exception {
@@ -47,6 +54,32 @@ class StatsApiTest {
     @Test
     void unknownRangeIsBadRequest() throws Exception {
         mockMvc.perform(get("/api/stats?range=decade")).andExpect(status().isBadRequest());
+    }
+
+    @Autowired
+    private com.sportmap.checkin.CheckInRepository checkInRepository;
+    @Autowired
+    private com.sportmap.footprint.JournalRepository journalRepository;
+
+    // 第 3 份的真打卡也要算進統計（CombinedCheckinSource）/ Share 3's real check-ins count too (CombinedCheckinSource)
+    @Test
+    void aRealCheckInCountsInTheStats() throws Exception {
+        String week = "/api/stats?range=week&date=" + java.time.LocalDate.now();
+        String before = mockMvc.perform(get(week)).andReturn().getResponse().getContentAsString();
+        int count = JsonPath.read(before, "$.current.checkins");
+        double km = ((Number) JsonPath.read(before, "$.current.distanceKm")).doubleValue();
+
+        // 合歡山主峰補登：沒有距離，用地點估算＝來回 4.4 km / A backfill at Hehuan: no distance, so 4.4 km round trip
+        mockMvc.perform(post("/api/checkins").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placeId\":1,\"method\":\"MANUAL\"}"))
+                .andExpect(status().isCreated());
+        String after = mockMvc.perform(get(week)).andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertEquals(count + 1, (int) JsonPath.read(after, "$.current.checkins"));
+        org.junit.jupiter.api.Assertions.assertEquals(km + 4.4,
+                ((Number) JsonPath.read(after, "$.current.distanceKm")).doubleValue(), 0.05);
+
+        journalRepository.deleteAll();
+        checkInRepository.deleteAll();   // 不影響其他測試 / Leave nothing behind for other tests
     }
 
     @Test

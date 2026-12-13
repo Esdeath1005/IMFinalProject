@@ -30,7 +30,14 @@ import com.jayway.jsonpath.JsonPath;
 class GamificationApiTest {
 
     @Autowired
+    private org.springframework.web.context.WebApplicationContext context;
+    // 統計、成就 API 要登入（第 1 份），以示範帳號（使用者 1）登入 / These APIs need a login (share 1); sign in as demo user 1
     private MockMvc mockMvc;
+
+    @org.junit.jupiter.api.BeforeEach
+    void signIn() throws Exception {
+        mockMvc = DemoSignIn.mockMvc(context);
+    }
 
     @Test
     void badgesComeFromTheCheckins() throws Exception {

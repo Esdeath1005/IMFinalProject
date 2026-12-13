@@ -39,6 +39,10 @@ import com.sportmap.app.social.GroupDetailActivity;
 import com.sportmap.app.footprint.YearReviewActivity;
 import com.sportmap.app.stats.LineChartView;
 import com.sportmap.app.stats.StackedBarChartView;
+import com.sportmap.app.gamification.GamificationModels;
+import com.sportmap.app.gamification.AchievementsFragment;
+import com.sportmap.app.stats.StatsResponse;
+import com.sportmap.app.stats.StatsFragment;
 import com.google.android.material.chip.ChipGroup;
 import com.sportmap.app.common.demo.DemoData;
 import com.sportmap.app.common.model.Place;
@@ -948,5 +952,131 @@ public class ScreenSmokeTest {
         assertNotNull(activity.findViewById(R.id.field_region));
         assertEquals("未設定", ((TextView) activity.findViewById(R.id.text_birthday)).getText().toString());
         assertEquals(4, ((ChipGroup) activity.findViewById(R.id.chips_gender)).getChildCount());
+    }
+
+    // ===== 第 4 份：統計與成就接後端 / Share 4: stats and achievements on backend data =====
+
+    @Test
+    public void statsShowBackendNumbers() {
+        MainActivity activity = openFootprints();
+        activity.findViewById(R.id.segment_right).performClick();   // 統計 / stats
+        ShadowLooper.idleMainLooper();
+        Fragment host = activity.getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+        StatsFragment stats = (StatsFragment) host.getChildFragmentManager().findFragmentById(R.id.footprints_container);
+        assertTrue(stats.isDemo(2));
+
+        // 假的後端回應：年，只有 3 月有一筆 12.5 km 的路跑 / Fake backend answer: one 12.5 km run in March
+        StatsResponse r = new StatsResponse();
+        r.range = "year";
+        r.label = "2026 年";
+        r.barUnit = "月";
+        r.barLabels = new ArrayList<>();
+        r.bars = new double[12][4];
+        for (int i = 1; i <= 12; i++) {
+            r.barLabels.add(String.valueOf(i));
+        }
+        r.bars[2][2] = 12.5;
+        r.current = new StatsResponse.Totals();
+        r.current.distanceKm = 12.5;
+        r.current.hours = 1.2;
+        r.current.climbM = 0;
+        r.current.checkins = 1;
+        r.previous = new StatsResponse.Totals();
+        r.compareWord = "比去年同期";
+        r.heat = new int[4][7];
+        r.heat[0][6] = 1;
+        r.habit = "你最常在週日清晨運動，平均每月打卡 0.1 次。";
+        r.habitBold = "週日清晨";
+        r.regions = new ArrayList<>();
+        StatsResponse.RegionCount taipei = new StatsResponse.RegionCount();
+        taipei.county = "台北市";
+        taipei.label = "台北";
+        taipei.count = 1;
+        r.regions.add(taipei);
+        r.paceLabels = new ArrayList<>(java.util.Collections.singletonList("3月"));
+        r.paceSeconds = new double[]{336};
+        r.countiesVisited = 17;
+        r.countiesTotal = 22;
+        stats.applyResponse(2, r);
+
+        assertFalse(stats.isDemo(2));
+        assertEquals("2026 年", ((TextView) activity.findViewById(R.id.text_range)).getText().toString());
+        String kpi = allText(activity.findViewById(R.id.grid_kpi));
+        assertTrue(kpi, kpi.contains("12.5 km"));
+        assertTrue(kpi, kpi.contains("+12.5 km 比去年同期"));
+        assertTrue(((TextView) activity.findViewById(R.id.text_bar_title)).getText().toString().startsWith("3月"));
+        assertTrue(((TextView) activity.findViewById(R.id.text_pace)).getText().toString().contains("5'36\""));
+        assertEquals(1, ((LinearLayout) activity.findViewById(R.id.list_regions)).getChildCount());
+        assertEquals("已造訪 17 個縣市，還有 5 個縣市等你點亮",
+                ((TextView) activity.findViewById(R.id.text_regions_summary)).getText().toString());
+        assertEquals("每公里秒數，越低越快", ((TextView) activity.findViewById(R.id.text_pace_hint)).getText().toString());
+    }
+
+    @Test
+    public void statsDemoSentencesMatchThePrototype() {
+        MainActivity activity = openFootprints();
+        activity.findViewById(R.id.segment_right).performClick();   // 統計 / stats
+        ShadowLooper.idleMainLooper();
+        assertEquals("已造訪 6 個縣市，還有 16 個縣市等你點亮",
+                ((TextView) activity.findViewById(R.id.text_regions_summary)).getText().toString());
+        assertEquals("每公里秒數，越低越快 · 比上個月快 7 秒",
+                ((TextView) activity.findViewById(R.id.text_pace_hint)).getText().toString());
+    }
+
+    @Test
+    public void achievementsShowBackendData() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_achievements);
+        ShadowLooper.idleMainLooper();
+        AchievementsFragment fragment = (AchievementsFragment) activity.getSupportFragmentManager()
+                .findFragmentById(R.id.fragment_container);
+
+        GamificationModels.Achievements a = new GamificationModels.Achievements();
+        a.earned = 1;
+        a.total = 2;
+        a.badges = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            GamificationModels.Badge b = new GamificationModels.Badge();
+            b.code = "B" + i;
+            b.name = i == 0 ? "初次點亮" : "百岳收藏家";
+            b.rarityLabel = i == 0 ? "普通" : "史詩";
+            b.icon = i == 0 ? "pin" : "mountain";
+            b.current = i == 0 ? 1 : 2;
+            b.target = i == 0 ? 1 : 3;
+            b.earned = i == 0;
+            a.badges.add(b);
+        }
+        fragment.applyAchievements(a);
+        String all = allText(activity.findViewById(R.id.content));
+        assertTrue(all, all.contains("2 / 3"));
+        assertTrue(allText(activity.findViewById(R.id.row_summary)).contains("1 / 2"));
+
+        GamificationModels.Titles t = new GamificationModels.Titles();
+        t.owned = 1;
+        t.total = 2;
+        t.titles = new ArrayList<>();
+        GamificationModels.Title owned = new GamificationModels.Title();
+        owned.code = "DAWN_RUNNER";
+        owned.name = "破曉跑者";
+        owned.condition = "清晨 6 點前路跑打卡 10 次";
+        owned.owned = true;
+        owned.equipped = true;
+        owned.current = 10;
+        owned.target = 10;
+        GamificationModels.Title locked = new GamificationModels.Title();
+        locked.code = "PEAK_HUNTER";
+        locked.name = "百岳獵人";
+        locked.condition = "登上 3 座百岳";
+        locked.current = 2;
+        locked.target = 3;
+        t.titles.add(owned);
+        t.titles.add(locked);
+        fragment.applyTitles(t);
+        ((TabLayout) activity.findViewById(R.id.tabs)).getTabAt(2).select();
+        ShadowLooper.idleMainLooper();
+        String titles = allText(activity.findViewById(R.id.content));
+        assertTrue(titles, titles.contains("使用中"));
+        assertTrue(titles, titles.contains("登上 3 座百岳（2 / 3）"));
+        assertEquals("目前稱號 · 破曉跑者", ((TextView) activity.findViewById(R.id.text_current_title)).getText().toString());
     }
 }

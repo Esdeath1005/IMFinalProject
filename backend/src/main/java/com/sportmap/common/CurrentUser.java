@@ -1,11 +1,19 @@
 package com.sportmap.common;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import com.sportmap.auth.AuthPrincipal;
+
 /**
- * 目前登入的使用者。登入功能（第 1 份，工作包 A）完成前，先固定用示範使用者 id = 1。
- * 第 1 份做好登入後，把 id() 改成從登入 token 取得使用者，其他程式都不用改。
+ * 目前登入的使用者。請求有帶有效的登入 token 時，是 token 的主人（由 auth.JwtAuthFilter 驗證）。
+ * 沒有登入資訊時（例如排程、啟動時的示範資料），是示範使用者 id = 1（trail@example.com，由 auth.DemoUserSeeder 建立）。
+ * 要登入的 API（見 auth.SecurityConfig）沒帶 token 會先被擋成 401，不會走到這裡。
  *
- * The signed-in user. Until sign-in (share 1, package A) exists, this is always demo user id 1.
- * Once sign-in exists, change id() to read the user from the token; callers stay the same.
+ * The signed-in user: the token's owner when the request carries a valid token (checked by auth.JwtAuthFilter).
+ * Without sign-in information (schedulers, start-up demo data) it is demo user 1 (trail@example.com, created by
+ * auth.DemoUserSeeder). APIs that need a login (see auth.SecurityConfig) answer 401 before reaching here.
+ * Controllers may also take {@code @AuthenticationPrincipal AuthPrincipal me} directly.
  */
 public final class CurrentUser {
 
@@ -16,6 +24,10 @@ public final class CurrentUser {
     }
 
     public static long id() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof AuthPrincipal me) {
+            return me.userId();
+        }
         return DEMO_USER_ID;
     }
 }

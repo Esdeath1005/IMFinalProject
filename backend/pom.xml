@@ -41,6 +41,21 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
+        <!-- 登入與權限（工作包 A）/ Authentication and access control (work package A) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- JWT 簽發與驗證、驗證 Google ID Token（工作包 A）/ Issue and verify JWTs, verify Google ID tokens -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
+        <!-- 寄驗證信（工作包 A）/ Send verification emails (work package A) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <!-- MySQL 驅動 / MySQL driver -->
         <dependency>
             <groupId>com.mysql</groupId>

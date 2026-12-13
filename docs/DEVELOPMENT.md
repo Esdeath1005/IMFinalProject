@@ -36,6 +36,31 @@ android/   Android App（用 Android Studio 打開）
 
 **跑測試**（不用裝 MySQL，會用記憶體資料庫）：`./mvnw test`（Windows PowerShell：`.\mvnw.cmd test`）
 
+### 登入相關的環境變數（選填）
+
+| 變數 | 用途 |
+|---|---|
+| `MAIL_USERNAME`、`MAIL_PASSWORD` | Gmail 帳號與「應用程式密碼」，設了才會真的寄驗證信；沒設時驗證碼印在後端畫面 |
+| `GOOGLE_CLIENT_ID` | Google 登入用的「網頁應用程式」用戶端 ID |
+| `JWT_SECRET` | 登入 token 的簽章金鑰（至少 32 字），正式展示前設定 |
+
+詳細設定步驟見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md)。
+
+### 登入 token（每一份都要看）
+
+加了登入系統後，除了地點、天氣、健康檢查、登入註冊、公開個人頁等少數 API，**其他 `/api/**` 都要帶 token**，沒帶會回 401：
+
+```
+Authorization: Bearer <登入時拿到的 token>
+```
+
+- 後端拿目前使用者：`CurrentUser.id()`（已經改成讀登入 token，原本用它的程式不用改），或在 Controller 參數加 `@AuthenticationPrincipal AuthPrincipal me`，用 `me.userId()`。
+- 後端測試呼叫要登入的 API：用 `DemoSignIn.mockMvc(context)` 拿到以示範帳號登入的 MockMvc，例子見 `TripApiTest`。
+- 新的 API 想公開（不用登入），請第 1 份負責人加進 `auth/SecurityConfig`。
+- App 端的 `ApiClient` 已經會自動帶 token；呼叫後端用 `common/network/Api.call(...)`，判斷登入用 `Session.isSignedIn()`。見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md) 第三節。
+- 沒開後端時，用示範帳號登入會進入「離線示範模式」，照樣能看所有畫面。
+- 用示範帳號 `trail@example.com`／`hiking2026` 登入就能拿到 token 測試。
+
 ## 2. 執行 App
 
 1. 用 Android Studio 選 **Open**，選 `android` 資料夾（不是整個專案資料夾）。
@@ -76,7 +101,7 @@ android/   Android App（用 Android Studio 打開）
 
 **資料表、欄位不能用 MySQL 保留字命名**（例如 `rank`、`group`、`order`、`key`）。測試用的 H2 不會擋，但大家電腦上的 MySQL 會建表失敗。`MySqlReservedWordsTest` 會自動檢查；遇到時在 Java 欄位加 `@Column(name = "別的名字")`，例如百岳表的 `peak_rank`。
 
-**「目前是誰登入」一律用 `CurrentUser.id()`**（後端 `common/CurrentUser.java`）。登入功能（第 1 份）完成前，它固定回傳示範使用者 `1`；第 1 份做好登入後只改這一個檔案，大家的程式都不用改。資料表要記錄「是誰的」時，存一個 `userId` 欄位，例如行程的 `trip/Trip.java`。
+**「目前是誰登入」一律用 `CurrentUser.id()`**（後端 `common/CurrentUser.java`）。它回傳登入 token 的主人；不在 HTTP 請求中（例如排程、啟動時建示範資料）則是示範使用者 `1`。資料表要記錄「是誰的」時，存一個 `userId` 欄位，例如行程的 `trip/Trip.java`。
 - 新增套件（library）一律寫在 `android/app/build.gradle.kts` 或 `backend/pom.xml`，並在群組說明，避免同一個套件出現兩種版本。
 
 ## 畫面已經先做好了

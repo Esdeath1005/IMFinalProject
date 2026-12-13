@@ -73,21 +73,7 @@ android/   Android App（用 Android Studio 打開）
 
 **資料表、欄位不能用 MySQL 保留字命名**（例如 `rank`、`group`、`order`、`key`）。測試用的 H2 不會擋，但大家電腦上的 MySQL 會建表失敗。`MySqlReservedWordsTest` 會自動檢查；遇到時在 Java 欄位加 `@Column(name = "別的名字")`，例如百岳表的 `peak_rank`。
 
-**「目前是誰登入」一律用 `CurrentUser.id()`**（後端 `common/CurrentUser.java`），不要自己解析 token。資料表要記錄「是誰的」時，存一個 `userId` 欄位，例如行程的 `trip/Trip.java`。
-
-### 登入 token 怎麼用（第 1 份已定案）
-
-- **後端 API**（`backend/.../auth/AuthController.java`）：
-  - `POST /api/auth/register` `{email, password}` → 寄出 6 位數驗證碼（還沒接寄信服務，驗證碼會印在後端主控台，也放在回應的 `demoCode`）
-  - `POST /api/auth/verify` `{email, code}`、`POST /api/auth/login` `{email, password}` → `{token, expiresAt, user}`
-  - `POST /api/auth/logout`（帶 token）→ 這個 token 失效；`GET /api/me` → 目前登入的會員
-  - 失敗時回 `{error, message}`，`message` 是可以直接顯示給使用者的中文；`error` 是給程式判斷的代碼（例如 `WRONG_PASSWORD`、`LOCKED`、`NOT_VERIFIED`）。
-- **App 呼叫其他 API 時**，在標頭加上 `Authorization: Bearer {token}`。這件事會由第 1 份統一做在 `common/network/ApiClient`，**各份不用自己加**。
-- **`CurrentUser.id()` 的規則：**
-  - 有帶有效 token → 那個會員的 id
-  - 沒帶 token → 示範使用者 `1`（示範帳號 `trail@example.com`／`hiking2026`，由 `auth/UserSeeder` 建立），所以還沒接登入的畫面照常運作
-  - 帶了無效或過期的 token → 後端直接回 **401**，App 要請使用者重新登入
-- token 有效 30 天；資料庫只存 token 的雜湊，密碼用 BCrypt 雜湊，都不存明碼。
+**「目前是誰登入」一律用 `CurrentUser.id()`**（後端 `common/CurrentUser.java`）。登入功能（第 1 份）完成前，它固定回傳示範使用者 `1`；第 1 份做好登入後只改這一個檔案，大家的程式都不用改。資料表要記錄「是誰的」時，存一個 `userId` 欄位，例如行程的 `trip/Trip.java`。
 - 新增套件（library）一律寫在 `android/app/build.gradle.kts` 或 `backend/pom.xml`，並在群組說明，避免同一個套件出現兩種版本。
 
 ## 畫面已經先做好了

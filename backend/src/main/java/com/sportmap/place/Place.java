@@ -62,6 +62,16 @@ public class Place {
     @Column(length = 10)
     private String difficulty;
 
+    // 上架狀態，null 當成上架中（加這個欄位以前的舊資料）/ Listing status; null means listed (rows from before this column)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private PlaceStatus status = PlaceStatus.LISTED;
+
+    // 資料來源，null 當成官方資料 / Data source; null means official
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private PlaceSource source = PlaceSource.OFFICIAL;
+
     // JPA 需要無參數建構子 / JPA requires a no-arg constructor
     protected Place() {
     }
@@ -86,6 +96,29 @@ public class Place {
     public String getDifficulty() { return difficulty; }
     public Integer getClimbM() { return climbM; }
     public Integer getBaiyueRank() { return baiyueRank; }
+    public PlaceStatus getStatus() { return status == null ? PlaceStatus.LISTED : status; }
+    public PlaceSource getSource() { return source == null ? PlaceSource.OFFICIAL : source; }
+
+    public void setStatus(PlaceStatus status) { this.status = status; }
+    public void setSource(PlaceSource source) { this.source = source; }
+
+    /**
+     * 管理後台編輯地點：整筆覆蓋（空白欄位就存 null）。百岳編號不在這裡改。
+     * Admin edit: replaces every editable field (blank becomes null). The 100-peaks rank is not edited here.
+     */
+    public void update(String name, String county, String township, SportType sportType, double latitude,
+                       double longitude, Integer elevationM, Double distanceKm, Integer climbM, String difficulty) {
+        this.name = name;
+        this.county = county;
+        this.township = township;
+        this.sportType = sportType;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.elevationM = elevationM;
+        this.distanceKm = distanceKm;
+        this.climbM = climbM;
+        this.difficulty = difficulty;
+    }
 
     /**
      * 補上還是空的詳細資料，已經有值的欄位不動（管理員改過的資料不會被蓋掉）。回傳是否有改到。

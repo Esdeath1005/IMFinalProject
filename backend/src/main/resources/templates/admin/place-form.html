@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title th:text="${place == null ? '新增地點' : '編輯地點'} + ' · 運動地圖 管理後台'">新增地點 · 運動地圖 管理後台</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<aside th:replace="~{admin/fragments :: menu('places')}"></aside>
+<main>
+<div class="wrap" style="max-width: 820px">
+  <div class="head">
+    <h1 th:text="${place == null ? '新增地點' : '編輯地點'}">新增地點</h1>
+    <a href="/admin/places" class="muted">← 回地點列表</a>
+  </div>
+  <p th:unless="${#maps.isEmpty(errors)}" style="margin: 0; padding: 10px 14px; border-radius: 10px; background: #F2E1D3; color: #7A4020; font-size: 14px">有 <span th:text="${#maps.size(errors)}">1</span> 個欄位要修正，請看下方標示。</p>
+
+  <form class="card" method="post" th:action="${place == null ? '/admin/places' : '/admin/places/' + place.id}" th:object="${form}">
+    <div class="grid">
+      <label class="field" th:classappend="${errors.containsKey('name')} ? 'has-error'" style="grid-column: 1 / -1">地點名稱
+        <input type="text" th:field="*{name}" maxlength="100" th:readonly="${place != null}" required>
+        <span class="muted" th:if="${place != null}" style="display: block; margin-top: 4px; font-size: 12px">名稱不能修改：啟動時的種子資料用名稱比對，改名會多出一筆舊名的地點。要改名請下架後新增。</span>
+        <span class="error" th:if="${errors.containsKey('name')}" th:text="${errors.name}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('county')} ? 'has-error'">縣市
+        <select th:field="*{county}">
+          <option value="">請選擇</option>
+          <option th:each="c : ${counties}" th:value="${c}" th:text="${c}">南投縣</option>
+        </select>
+        <span class="error" th:if="${errors.containsKey('county')}" th:text="${errors.county}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('township')} ? 'has-error'">鄉鎮市區（選填）
+        <input type="text" th:field="*{township}" maxlength="20" placeholder="例如 仁愛鄉">
+        <span class="error" th:if="${errors.containsKey('township')}" th:text="${errors.township}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('sportType')} ? 'has-error'">運動類型
+        <select th:field="*{sportType}">
+          <option value="">請選擇</option>
+          <option th:each="e : ${sportLabels}" th:value="${e.key}" th:text="${e.value}">登山</option>
+        </select>
+        <span class="error" th:if="${errors.containsKey('sportType')}" th:text="${errors.sportType}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('status')} ? 'has-error'">狀態
+        <select th:field="*{status}">
+          <option th:each="e : ${statusLabels}" th:value="${e.key}" th:text="${e.value}">上架中</option>
+        </select>
+        <span class="error" th:if="${errors.containsKey('status')}" th:text="${errors.status}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('latitude')} ? 'has-error'">緯度
+        <input type="text" inputmode="decimal" th:field="*{latitude}" placeholder="例如 24.14">
+        <span class="error" th:if="${errors.containsKey('latitude')}" th:text="${errors.latitude}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('longitude')} ? 'has-error'">經度
+        <input type="text" inputmode="decimal" th:field="*{longitude}" placeholder="例如 121.27">
+        <span class="error" th:if="${errors.containsKey('longitude')}" th:text="${errors.longitude}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('elevationM')} ? 'has-error'">海拔（公尺，選填）
+        <input type="text" inputmode="numeric" th:field="*{elevationM}">
+        <span class="error" th:if="${errors.containsKey('elevationM')}" th:text="${errors.elevationM}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('distanceKm')} ? 'has-error'">路線長度（公里，選填）
+        <input type="text" inputmode="decimal" th:field="*{distanceKm}">
+        <span class="muted" style="display: block; margin-top: 4px; font-size: 12px">登山填登山口到山頂的單程</span>
+        <span class="error" th:if="${errors.containsKey('distanceKm')}" th:text="${errors.distanceKm}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('climbM')} ? 'has-error'">累積爬升（公尺，選填）
+        <input type="text" inputmode="numeric" th:field="*{climbM}">
+        <span class="error" th:if="${errors.containsKey('climbM')}" th:text="${errors.climbM}"></span>
+      </label>
+      <label class="field" th:classappend="${errors.containsKey('difficulty')} ? 'has-error'">難度（選填）
+        <select th:field="*{difficulty}">
+          <option value="">不設定</option>
+          <option th:each="d : ${difficulties}" th:value="${d}" th:text="${d}">入門</option>
+        </select>
+        <span class="error" th:if="${errors.containsKey('difficulty')}" th:text="${errors.difficulty}"></span>
+      </label>
+    </div>
+    <div class="actions" style="margin-top: 20px; justify-content: flex-end">
+      <a class="btn" href="/admin/places" style="height: 44px; border-radius: 22px">取消</a>
+      <button type="submit" class="btn primary" th:text="${place == null ? '新增' : '儲存'}">新增</button>
+    </div>
+  </form>
+</div>
+</main>
+</body>
+</html>

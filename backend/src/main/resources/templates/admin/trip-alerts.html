@@ -21,12 +21,8 @@
 </style>
 </head>
 <body>
-<aside>
-  <p style="margin: 0; font-size: 18px; font-weight: 700">運動地圖</p>
-  <p style="margin: 2px 0 0; font-size: 12px; opacity: 0.85">管理後台</p>
-  <a href="/admin">數據總覽</a>
-  <a class="on" href="/admin/trip-alerts">行程安全紀錄</a>
-</aside>
+<!-- 左側選單共用 admin/fragments.html（工作包 K）/ The side menu comes from admin/fragments.html (package K) -->
+<aside th:replace="~{admin/fragments :: menu('alerts')}"></aside>
 <main>
   <h1 style="margin: 0 0 6px; font-size: 28px">行程安全紀錄</h1>
   <p class="muted" style="margin: 0 0 20px">逾時提醒、通知緊急聯絡人、求救與回報平安，最新的在最上面。共 <span th:text="${#lists.size(alerts)}">0</span> 筆。</p>

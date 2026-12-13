@@ -20,35 +20,38 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.sportmap.app.R;
+import com.sportmap.app.common.network.ApiClient;
 import com.sportmap.app.common.ui.Sports;
 import com.sportmap.app.common.ui.Ui;
+import com.sportmap.app.event.api.EventApi;
+import com.sportmap.app.event.api.EventModels.BookmarkRequest;
+import com.sportmap.app.event.api.EventModels.EventSummary;
+import com.sportmap.app.social.api.ApiCalls;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
+import java.util.Objects;
 
 /**
- * 畫面 29 賽事日曆（工作包 J）：依月份與運動篩選、收藏，點了看賽事詳情。
- * 賽事名稱都是示範用，不是真實活動；之後由工作包 J 改成後端資料。
+ * 畫面 29 賽事日曆（工作包 J，功能 #24）：依月份與運動篩選、收藏，點了看賽事詳情。
+ * 資料來自後端 GET /api/events?month=&sport=，收藏存在資料庫（PUT /api/events/{id}/bookmark）。
+ * 賽事都是示範用的虛構活動；連不到後端時顯示同樣的示範資料。
  *
- * Screen 29: event calendar (work package J): filter by month and sport, bookmark, open the detail.
- * Event names are made up for the demo; package J replaces them with backend data.
+ * Screen 29: event calendar (work package J, feature #24): filter by month and sport, bookmark, open the detail.
+ * Data comes from GET /api/events?month=&sport= and bookmarks are saved (PUT /api/events/{id}/bookmark).
+ * All events are made up for the demo; the same demo data is shown when the backend is unreachable.
  */
 public class EventsFragment extends Fragment {
 
-    // 日期、運動、名稱、縣市、報名狀態 / Date, sport, name, county, registration status
-    private static final String[][] EVENTS = {
-            {"2026-12-20", "BIKE", "日月潭環湖自行車節", "南投縣", "報名已截止"},
-            {"2026-12-27", "WATER", "北海岸冬泳挑戰", "新北市", "報名至 12/15"},
-            {"2027-01-10", "RUN", "淡水河岸半程馬拉松", "新北市", "報名至 12/20 · 剩 15 天"},
-            {"2027-01-24", "HIKE", "合歡山雪地健行日", "南投縣", "報名至 1/10"},
-            {"2027-02-14", "RUN", "雙人情人節路跑", "台中市", "1/5 開放報名"},
-            {"2027-02-28", "BIKE", "花東縱谷單車挑戰", "台東縣", "1/15 開放報名"},
-            {"2027-03-08", "WATER", "墾丁海泳 1500 m", "屏東縣", "2/1 開放報名"},
-            {"2027-03-21", "HIKE", "玉山步道淨山健行", "南投縣", "2/10 開放報名"},
-    };
     private static final int[] MONTHS = {12, 1, 2, 3};
     private static final String[] WEEKDAYS = {"週日", "週一", "週二", "週三", "週四", "週五", "週六"};
 
-    private final boolean[] saved = {false, false, true, false, false, false, false, false};
+    private final EventApi api = ApiClient.create(EventApi.class);
+    private final List<EventSummary> demo = EventDemo.events();
+
+    private List<EventSummary> shown = new ArrayList<>();
+    private boolean online = false;
     private int month = 1;
     private String sport = null;
     private LinearLayout cards;
@@ -71,18 +74,18 @@ public class EventsFragment extends Fragment {
         for (int m : MONTHS) {
             addChip(months, m + " 月", m == month, null, () -> {
                 month = m;
-                render();
+                refresh();
             });
         }
         ChipGroup sports = chipRow(list);
         addChip(sports, "全部", true, null, () -> {
             sport = null;
-            render();
+            refresh();
         });
         for (String s : Sports.ORDER) {
             addChip(sports, Sports.label(s), false, s, () -> {
                 sport = s;
-                render();
+                refresh();
             });
         }
         count = new TextView(c);
@@ -94,6 +97,46 @@ public class EventsFragment extends Fragment {
         cards.setId(R.id.list_events);
         cards.setOrientation(LinearLayout.VERTICAL);
         list.addView(cards);
+        showDemo();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        load();   // 從詳情頁回來時收藏狀態可能變了 / Bookmarks may have changed in the detail screen
+    }
+
+    // 換篩選：先顯示示範資料（離線）或保留畫面，再向後端拿 / On filter change: demo first offline, then load
+    private void refresh() {
+        if (!online) {
+            showDemo();
+        }
+        load();
+    }
+
+    private void load() {
+        int askedMonth = month;
+        String askedSport = sport;
+        ApiCalls.send(api.events(askedMonth, askedSport), requireContext(), this::isAdded, result -> {
+            online = true;
+            if (askedMonth == month && Objects.equals(askedSport, sport)) {
+                shown = result;
+                render();
+            }
+        }, () -> {
+            online = false;
+            ApiCalls.offline(requireContext());
+        });
+    }
+
+    private void showDemo() {
+        shown = new ArrayList<>();
+        for (EventSummary e : demo) {
+            int m = Integer.parseInt(e.date.split("-")[1]);
+            if (m == month && (sport == null || sport.equals(e.sportType))) {
+                shown.add(e);
+            }
+        }
         render();
     }
 
@@ -133,17 +176,11 @@ public class EventsFragment extends Fragment {
 
     private void render() {
         cards.removeAllViews();
-        int n = 0;
-        for (int i = 0; i < EVENTS.length; i++) {
-            String[] e = EVENTS[i];
-            int m = Integer.parseInt(e[0].split("-")[1]);
-            if (m == month && (sport == null || sport.equals(e[1]))) {
-                cards.addView(card(i));
-                n++;
-            }
+        for (EventSummary e : shown) {
+            cards.addView(card(e));
         }
-        count.setText("共 " + n + " 場 · 示範資料，報名請以官方網站為準");
-        if (n == 0) {
+        count.setText("共 " + shown.size() + " 場 · 示範用賽事，報名請以官方網站為準");
+        if (shown.isEmpty()) {
             TextView empty = new TextView(requireContext());
             empty.setText("這個月份沒有這類賽事");
             empty.setGravity(Gravity.CENTER);
@@ -153,10 +190,9 @@ public class EventsFragment extends Fragment {
         }
     }
 
-    private View card(int index) {
+    private View card(EventSummary e) {
         Context c = requireContext();
-        String[] e = EVENTS[index];
-        String[] ymd = e[0].split("-");
+        String[] ymd = e.date.split("-");
         Calendar cal = Calendar.getInstance();
         cal.set(Integer.parseInt(ymd[0]), Integer.parseInt(ymd[1]) - 1, Integer.parseInt(ymd[2]));
 
@@ -167,7 +203,8 @@ public class EventsFragment extends Fragment {
         card.setPadding(p, p, p, p);
         card.setClickable(true);
         card.setFocusable(true);
-        card.setOnClickListener(v -> startActivity(new Intent(c, EventDetailActivity.class)));
+        card.setOnClickListener(v -> startActivity(new Intent(c, EventDetailActivity.class)
+                .putExtra(EventDetailActivity.EXTRA_ID, e.id)));
 
         // 日期方塊 / Date block
         LinearLayout date = new LinearLayout(c);
@@ -187,17 +224,17 @@ public class EventsFragment extends Fragment {
         meta.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(c);
         dot.setBackgroundResource(R.drawable.bg_circle);
-        Ui.tintBackground(dot, Sports.color(e[1]));
+        Ui.tintBackground(dot, Sports.color(e.sportType));
         meta.addView(dot, new LinearLayout.LayoutParams(Ui.dp(c, 8), Ui.dp(c, 8)));
-        TextView m = centered(Sports.label(e[1]) + " · " + e[3], 12, false, R.color.text_secondary);
+        TextView m = centered(Sports.label(e.sportType) + " · " + e.county, 12, false, R.color.text_secondary);
         m.setPadding(Ui.dp(c, 6), 0, 0, 0);
         meta.addView(m);
         texts.addView(meta);
-        TextView name = centered(e[2], 16, true, R.color.text_primary);
+        TextView name = centered(e.name, 16, true, R.color.text_primary);
         name.setGravity(Gravity.START);
         name.setPadding(0, Ui.dp(c, 3), 0, 0);
         texts.addView(name);
-        TextView reg = centered(e[4], 12, false, e[4].contains("截止") ? R.color.text_secondary : R.color.status_verified_text);
+        TextView reg = centered(e.registration, 12, false, e.registrationOpen ? R.color.status_verified_text : R.color.text_secondary);
         reg.setGravity(Gravity.START);
         reg.setPadding(0, Ui.dp(c, 3), 0, 0);
         texts.addView(reg);
@@ -205,24 +242,36 @@ public class EventsFragment extends Fragment {
 
         // 收藏 / Bookmark
         ImageButton bookmark = new ImageButton(c);
-        boolean on = saved[index];
+        boolean on = e.bookmarked;
         bookmark.setImageResource(on ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark);
         bookmark.setBackgroundResource(R.drawable.bg_circle);
         Ui.tintBackground(bookmark, on ? R.color.rarity_legendary_bg : R.color.background);
         Ui.tint(bookmark, on ? R.color.rarity_legendary : R.color.text_secondary);
         int bp = Ui.dp(c, 11);
         bookmark.setPadding(bp, bp, bp, bp);
-        bookmark.setContentDescription((on ? "取消收藏 " : "收藏 ") + e[2]);
-        bookmark.setOnClickListener(v -> {
-            saved[index] = !saved[index];
-            render();
-        });
+        bookmark.setContentDescription((on ? "取消收藏 " : "收藏 ") + e.name);
+        bookmark.setOnClickListener(v -> toggleBookmark(e));
         card.addView(bookmark, new LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Ui.dp(c, 10);
         card.setLayoutParams(lp);
         return card;
+    }
+
+    private void toggleBookmark(EventSummary e) {
+        if (!online) {
+            e.bookmarked = !e.bookmarked;
+            render();
+            return;
+        }
+        BookmarkRequest r = new BookmarkRequest();
+        r.bookmarked = !e.bookmarked;
+        ApiCalls.send(api.bookmark(e.id, r), requireContext(), this::isAdded, detail -> {
+            e.bookmarked = detail.bookmarked;
+            render();
+            ApiCalls.toast(requireContext(), detail.bookmarked ? "已收藏，報名截止前會提醒你" : "已取消收藏");
+        }, null);
     }
 
     private TextView centered(String s, int sp, boolean bold, int colorRes) {
@@ -235,10 +284,5 @@ public class EventsFragment extends Fragment {
             t.setTypeface(Typeface.DEFAULT_BOLD);
         }
         return t;
-    }
-
-    /** 測試用 / For tests */
-    public boolean isSaved(int index) {
-        return saved[index];
     }
 }

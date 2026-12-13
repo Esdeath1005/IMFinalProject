@@ -17,22 +17,31 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButton;
 import com.sportmap.app.R;
-import com.sportmap.app.common.demo.DemoData;
+import com.sportmap.app.common.network.ApiClient;
 import com.sportmap.app.common.ui.Ui;
+import com.sportmap.app.social.api.ApiCalls;
+import com.sportmap.app.social.api.SocialApi;
+import com.sportmap.app.social.api.SocialModels.ChallengeView;
+import com.sportmap.app.social.api.SocialModels.Contribution;
+
+import java.util.List;
 
 /**
- * 畫面 14 團體挑戰（工作包 H）：合力達標的主挑戰、成員貢獻、其他挑戰（可加入）。目前是示範資料。
- * Screen 14: group challenges (work package H): the main team goal, member contributions and
- * other challenges that can be joined. Demo data for now.
+ * 畫面 14 團體挑戰（工作包 H，功能 #26）：合力達標的主挑戰、成員貢獻、其他挑戰（可加入）。
+ * 資料來自後端 GET /api/challenges：進度、成員貢獻、「照目前速度預計幾號達標」都是後端從已驗證的打卡即時算的。
+ * 連不到後端時顯示示範資料。
+ *
+ * Screen 14: group challenges (work package H, feature #26): the main team goal, member contributions and other
+ * challenges that can be joined. Data comes from GET /api/challenges; progress, contributions and the
+ * finish-date forecast are computed live by the backend from verified check-ins. Demo data when offline.
  */
 public class ChallengeFragment extends Fragment {
 
-    // 成員貢獻（只算已驗證、同地點只算第一次）/ Contributions (verified only, first visit per place)
-    private static final String[][] MEMBERS = {{"阿哲", "5"}, {"小美", "4"}, {"我", "3"}, {"大熊", "3"}, {"小安", "2"}, {"阿凱", "1"}};
+    private final SocialApi api = ApiClient.create(SocialApi.class);
 
     private LinearLayout list;
-    private boolean joinedNewYear = false;
-    private LinearLayout others;
+    private List<ChallengeView> challenges = SocialDemo.challenges();
+    private boolean online = false;
 
     @Nullable
     @Override
@@ -44,19 +53,40 @@ public class ChallengeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         list = view.findViewById(R.id.list);
-        list.addView(mainChallenge());
-        list.addView(contributions());
-        TextView heading = text("其他挑戰", 15, true, R.color.text_primary);
-        heading.setPadding(0, Ui.dp(requireContext(), 16), 0, 0);
-        list.addView(heading);
-        others = new LinearLayout(requireContext());
-        others.setOrientation(LinearLayout.VERTICAL);
-        list.addView(others);
-        renderOthers();
+        render();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ApiCalls.send(api.challenges(), requireContext(), this::isAdded, result -> {
+            challenges = result;
+            online = true;
+            render();
+        }, () -> ApiCalls.offline(requireContext()));
+    }
+
+    private void render() {
+        list.removeAllViews();
+        boolean headingAdded = false;
+        for (ChallengeView c : challenges) {
+            if (c.featured) {
+                list.addView(mainChallenge(c));
+                list.addView(contributions(c));
+            } else {
+                if (!headingAdded) {
+                    TextView heading = text("其他挑戰", 15, true, R.color.text_primary);
+                    heading.setPadding(0, Ui.dp(requireContext(), 16), 0, 0);
+                    list.addView(heading);
+                    headingAdded = true;
+                }
+                list.addView(other(c));
+            }
+        }
     }
 
     // 主挑戰（深色卡）/ Main challenge (dark card)
-    private View mainChallenge() {
+    private View mainChallenge(ChallengeView ch) {
         Context c = requireContext();
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -65,54 +95,62 @@ public class ChallengeFragment extends Fragment {
         card.setPadding(p, p, p, p);
 
         LinearLayout top = new LinearLayout(c);
-        top.addView(light("合力達標 · 週末登山社 · 12 人", 12, false, 0.9f), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        top.addView(light("剩 26 天", 12, false, 0.9f));
+        top.addView(light("合力達標 · " + ch.scopeLabel + " · " + ch.memberCount + " 人", 12, false, 0.9f), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(light(ch.statusLabel, 12, false, 0.9f));
         card.addView(top);
-        TextView title = light("12 月合力點亮 30 個地點", 20, true, 1f);
+        TextView title = light(ch.title, 20, true, 1f);
         title.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 12));
         card.addView(title);
-        card.addView(FeedFragment.progressRow(c, 18, 30, true));
-        TextView forecast = light("照目前速度（每天 3.6 個），預計 12/9 就能達標。", 13, false, 0.9f);
-        forecast.setPadding(0, Ui.dp(c, 10), 0, 0);
-        card.addView(forecast);
+        card.addView(FeedFragment.progressRow(c, (int) Math.round(ch.current), ch.target, true));
+        if (ch.forecast != null) {
+            TextView forecast = light(ch.forecast, 13, false, 0.9f);
+            forecast.setPadding(0, Ui.dp(c, 10), 0, 0);
+            card.addView(forecast);
+        }
 
-        LinearLayout reward = new LinearLayout(c);
-        reward.setGravity(Gravity.CENTER_VERTICAL);
-        reward.setBackground(Ui.rounded(0x1FFFFDF8, Ui.dp(c, 12)));
-        int rp = Ui.dp(c, 12);
-        reward.setPadding(rp, Ui.dp(c, 10), rp, Ui.dp(c, 10));
-        ImageView icon = new ImageView(c);
-        icon.setImageResource(R.drawable.ic_team);
-        icon.setBackgroundResource(R.drawable.bg_circle);
-        Ui.tintBackground(icon, R.color.rarity_rare_bg);
-        Ui.tint(icon, R.color.rarity_rare);
-        int ip = Ui.dp(c, 9);
-        icon.setPadding(ip, ip, ip, ip);
-        reward.addView(icon, new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
-        LinearLayout texts = new LinearLayout(c);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(Ui.dp(c, 12), 0, 0, 0);
-        texts.addView(light("達標後全員獲得", 12, false, 0.9f));
-        texts.addView(light("同心協力徽章 · 稀有", 15, true, 1f));
-        reward.addView(texts);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = Ui.dp(c, 12);
-        card.addView(reward, rlp);
+        if (ch.rewardName != null) {
+            LinearLayout reward = new LinearLayout(c);
+            reward.setGravity(Gravity.CENTER_VERTICAL);
+            reward.setBackground(Ui.rounded(0x1FFFFDF8, Ui.dp(c, 12)));
+            int rp = Ui.dp(c, 12);
+            reward.setPadding(rp, Ui.dp(c, 10), rp, Ui.dp(c, 10));
+            ImageView icon = new ImageView(c);
+            icon.setImageResource(R.drawable.ic_team);
+            icon.setBackgroundResource(R.drawable.bg_circle);
+            Ui.tintBackground(icon, R.color.rarity_rare_bg);
+            Ui.tint(icon, R.color.rarity_rare);
+            int ip = Ui.dp(c, 9);
+            icon.setPadding(ip, ip, ip, ip);
+            reward.addView(icon, new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
+            LinearLayout texts = new LinearLayout(c);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.setPadding(Ui.dp(c, 12), 0, 0, 0);
+            texts.addView(light("達標後全員獲得", 12, false, 0.9f));
+            texts.addView(light(ch.rewardName + (ch.rewardRarity == null ? "" : " · " + ch.rewardRarity), 15, true, 1f));
+            reward.addView(texts);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.topMargin = Ui.dp(c, 12);
+            card.addView(reward, rlp);
+        }
         return card;
     }
 
     // 成員貢獻長條（單一顏色，自己那列淡綠底）/ Contribution bars (single color; own row highlighted)
-    private View contributions() {
+    private View contributions(ChallengeView ch) {
         Context c = requireContext();
         LinearLayout card = cardBox();
         card.addView(text("成員貢獻", 15, true, R.color.text_primary));
         TextView sub = text("只計算已驗證的打卡；同一地點只算第一次", 12, false, R.color.text_secondary);
         sub.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 8));
         card.addView(sub);
-        int max = Integer.parseInt(MEMBERS[0][1]);
-        for (String[] m : MEMBERS) {
-            boolean me = "我".equals(m[0]);
-            int n = Integer.parseInt(m[1]);
+        if (ch.contributions.isEmpty()) {
+            card.addView(text("這個月還沒有人點亮地點", 13, false, R.color.text_secondary));
+            return card;
+        }
+        int max = (int) Math.max(1, Math.round(ch.contributions.get(0).value));
+        for (Contribution m : ch.contributions) {
+            boolean me = m.member.me;
+            int n = (int) Math.round(m.value);
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
             int p = Ui.dp(c, 6);
@@ -120,8 +158,8 @@ public class ChallengeFragment extends Fragment {
             if (me) {
                 row.setBackground(Ui.rounded(Ui.color(c, R.color.sage), Ui.dp(c, 8)));
             }
-            row.addView(Ui.avatar(c, m[0], DemoData.avatarColor(m[0]), 28, 0));
-            TextView name = text(m[0], 13, me, R.color.text_primary);
+            row.addView(Ui.avatar(c, m.member.name, ApiCalls.color(m.member.avatarColor), 28, 0));
+            TextView name = text(m.member.name, 13, me, R.color.text_primary);
             name.setPadding(Ui.dp(c, 8), 0, 0, 0);
             row.addView(name, new LinearLayout.LayoutParams(Ui.dp(c, 52), ViewGroup.LayoutParams.WRAP_CONTENT));
             LinearLayout track = new LinearLayout(c);
@@ -132,9 +170,9 @@ public class ChallengeFragment extends Fragment {
             bg.setCornerRadii(new float[]{0, 0, r, r, r, r, 0, 0});
             fill.setBackground(bg);
             track.addView(fill, new LinearLayout.LayoutParams(0, Ui.dp(c, 12), n));
-            track.addView(new View(c), new LinearLayout.LayoutParams(0, Ui.dp(c, 12), max - n));
+            track.addView(new View(c), new LinearLayout.LayoutParams(0, Ui.dp(c, 12), Math.max(0, max - n)));
             row.addView(track, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView count = text(m[1], 13, true, R.color.text_primary);
+            TextView count = text(String.valueOf(n), 13, true, R.color.text_primary);
             count.setGravity(Gravity.END);
             row.addView(count, new LinearLayout.LayoutParams(Ui.dp(c, 24), ViewGroup.LayoutParams.WRAP_CONTENT));
             card.addView(row);
@@ -142,40 +180,52 @@ public class ChallengeFragment extends Fragment {
         return card;
     }
 
-    private void renderOthers() {
+    // 其他挑戰：已加入顯示進度條，還沒加入顯示「加入」/ Other challenges: progress once joined, otherwise 加入
+    private View other(ChallengeView ch) {
         Context c = requireContext();
-        others.removeAllViews();
-        // 已參加：好友圈月距離 / Joined: friends' monthly distance
-        LinearLayout a = cardBox();
-        a.addView(headerRow("好友圈 · 8 人", "剩 26 天"));
-        a.addView(title("12 月合計移動 500 km"));
-        a.addView(FeedFragment.progressRow(c, 312, 500, false));
-        others.addView(a);
-
-        // 未參加時顯示「加入」，加入後變進度條 / Shows "Join" until joined, then a progress bar
-        LinearLayout b = cardBox();
-        b.addView(headerRow("全站活動", "12/20 開始"));
-        b.addView(title("跨年衝刺：合力點亮 22 縣市"));
-        if (joinedNewYear) {
-            b.addView(FeedFragment.progressRow(c, 0, 22, false));
+        LinearLayout card = cardBox();
+        card.addView(headerRow(ch.scopeLabel + " · " + ch.memberCount + " 人", ch.statusLabel));
+        card.addView(title(ch.title));
+        if (ch.joined) {
+            card.addView(FeedFragment.progressRow(c, (int) Math.round(ch.current), ch.target, false));
+            if (ch.forecast != null) {
+                TextView f = text(ch.forecast, 12, false, R.color.text_secondary);
+                f.setPadding(0, Ui.dp(c, 6), 0, 0);
+                card.addView(f);
+            }
         } else {
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(text("和隊友一起在跨年前蓋滿集章冊", 13, false, R.color.text_secondary),
+            row.addView(text(ch.pitch == null ? "一起完成這個挑戰" : ch.pitch, 13, false, R.color.text_secondary),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             MaterialButton join = (MaterialButton) LayoutInflater.from(c).inflate(R.layout.item_primary_button, row, false);
             join.setId(R.id.btn_join_challenge);
             join.setText("加入");
             ViewGroup.LayoutParams jlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 40));
             join.setMinHeight(Ui.dp(c, 40));
-            join.setOnClickListener(v -> {
-                joinedNewYear = true;
-                renderOthers();
-            });
+            join.setOnClickListener(v -> join(ch));
             row.addView(join, jlp);
-            b.addView(row);
+            card.addView(row);
         }
-        others.addView(b);
+        return card;
+    }
+
+    private void join(ChallengeView ch) {
+        if (!online) {
+            ch.joined = true;
+            ch.memberCount++;
+            render();
+            return;
+        }
+        ApiCalls.send(api.joinChallenge(ch.id), requireContext(), this::isAdded, updated -> {
+            for (int i = 0; i < challenges.size(); i++) {
+                if (challenges.get(i).id == updated.id) {
+                    challenges.set(i, updated);
+                }
+            }
+            render();
+            ApiCalls.toast(requireContext(), "已加入「" + updated.title + "」");
+        }, null);
     }
 
     private LinearLayout headerRow(String left, String right) {

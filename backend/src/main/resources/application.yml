@@ -16,6 +16,24 @@ spring:
     open-in-view: false
   jackson:
     time-zone: Asia/Taipei
+  # 寄信（工作包 A）：沒設 MAIL_USERNAME 時不會真的寄，驗證碼印在後端畫面
+  # Mail (work package A): without MAIL_USERNAME nothing is sent; codes are printed to the console
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  # 頭像上傳大小上限 / Avatar upload size limit
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 # 中央氣象署開放資料授權碼：從環境變數 CWA_API_KEY 讀，不要寫在這裡或上傳 GitHub。沒設定時天氣顯示示範資料。
 # Central Weather Administration API key: read from the CWA_API_KEY environment variable; never put it here or in
@@ -23,3 +41,22 @@ spring:
 sportmap:
   cwa:
     api-key: ${CWA_API_KEY:}
+
+# 專案自訂設定 / Project settings
+app:
+  auth:
+    # JWT 簽章金鑰，至少 32 個字元。正式展示前請設 JWT_SECRET 環境變數
+    # JWT signing key, at least 32 characters. Set JWT_SECRET before a real deployment
+    jwt-secret: ${JWT_SECRET:sportmap-dev-only-secret-please-set-JWT_SECRET-2026}
+    # 登入 token 有效天數 / Days a login token stays valid
+    token-days: 30
+  google:
+    # Google Cloud「網頁應用程式」OAuth 用戶端 ID，多個用逗號分隔 / Web OAuth client ID(s), comma separated
+    client-ids: ${GOOGLE_CLIENT_ID:}
+  mail:
+    from: ${MAIL_FROM:${MAIL_USERNAME:}}
+  # 頭像等上傳檔案的資料夾 / Folder for uploaded files such as avatars
+  upload-dir: ${UPLOAD_DIR:uploads}
+  # 展示工具 /api/demo/**（看模擬簡訊、快轉 30 天）。正式上線要設 false
+  # Demo tools under /api/demo/** (simulated SMS outbox, fast-forward). Set false in production
+  demo-tools: ${DEMO_TOOLS:true}

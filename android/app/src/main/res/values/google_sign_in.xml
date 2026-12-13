@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google 登入（工作包 A）：填 Google Cloud「網頁應用程式」OAuth 用戶端 ID，和後端 GOOGLE_CLIENT_ID 相同。
+     空白時 Google 登入按鈕會提示「還沒設定」。用戶端 ID 不是密碼，可以上傳 GitHub。
+     Google sign-in (work package A): the "Web application" OAuth client ID, same as the backend's GOOGLE_CLIENT_ID.
+     When empty, the Google button says it is not configured. A client ID is not a secret. -->
+<resources>
+    <string name="google_web_client_id" translatable="false"></string>
+</resources>

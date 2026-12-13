@@ -321,7 +321,7 @@ public class ScreenSmokeTest {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_profile);
         ShadowLooper.idleMainLooper();
-        assertEquals(5, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 3 列＋2 條分隔線 / 3 rows + 2 dividers
+        assertEquals(7, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 4 列＋3 條分隔線 / 4 rows + 3 dividers
         activity.findViewById(R.id.link_all_badges).performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(R.id.nav_achievements, ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).getSelectedItemId());
@@ -391,13 +391,18 @@ public class ScreenSmokeTest {
         assertNotNull(activity.findViewById(R.id.btn_go_guest));
     }
 
+    // 註冊、登入已接後端：測試不連後端，只檢查畫面上的即時檢查與各步驟能打開
+    // Sign-up and login call the backend now; tests don't, so they check client-side validation and that each step opens
+
     @Test
     public void registerValidatesThenVerifies() {
         RegisterActivity activity = Robolectric.buildActivity(RegisterActivity.class).setup().get();
         activity.findViewById(R.id.btn_submit).performClick();   // 空白：不會前進 / empty: stays
         assertEquals(false, activity.isVerifying());
         activity.findViewById(R.id.btn_fill_demo).performClick();
-        activity.findViewById(R.id.btn_submit).performClick();
+        activity.findViewById(R.id.btn_submit).performClick();   // 送到後端 / sent to the backend
+        assertEquals(false, activity.findViewById(R.id.btn_submit).isEnabled());
+        activity.showVerifyStep("newbie@example.com", 60);
         assertEquals(true, activity.isVerifying());
         assertEquals(false, activity.findViewById(R.id.btn_verify).isEnabled());
         type(activity, R.id.field_code, "123456");
@@ -405,23 +410,30 @@ public class ScreenSmokeTest {
     }
 
     @Test
-    public void loginCountsFailuresAndSucceeds() {
+    public void loginChecksInputThenSends() {
         LoginActivity activity = Robolectric.buildActivity(LoginActivity.class).setup().get();
-        type(activity, R.id.field_email, "trail@example.com");
-        type(activity, R.id.field_password, "wrong");
-        activity.findViewById(R.id.btn_submit).performClick();
-        assertEquals(true, ((TextView) activity.findViewById(R.id.text_login_error)).getText().toString().contains("還可以再試 4 次"));
+        activity.findViewById(R.id.btn_submit).performClick();   // 空白 / empty
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.text_login_error).getVisibility());
         activity.findViewById(R.id.btn_fill_demo).performClick();
-        activity.findViewById(R.id.btn_submit).performClick();
-        assertEquals("嗨，山林小徑", ((TextView) activity.findViewById(R.id.text_welcome_back)).getText().toString());
+        assertEquals("trail@example.com", ((com.google.android.material.textfield.TextInputLayout)
+                activity.findViewById(R.id.field_email)).getEditText().getText().toString());
+        activity.findViewById(R.id.btn_submit).performClick();   // 送到後端，等回應 / sent, waiting for the backend
+        assertEquals(false, activity.findViewById(R.id.btn_submit).isEnabled());
+        assertNotNull(activity.findViewById(R.id.btn_google));
     }
 
     @Test
-    public void forgotPasswordSends() {
+    public void forgotPasswordAsksForCodeAndNewPassword() {
         LoginActivity activity = Robolectric.buildActivity(LoginActivity.class).setup().get();
         activity.findViewById(R.id.btn_forgot).performClick();
-        activity.findViewById(R.id.btn_send_reset).performClick();
+        activity.findViewById(R.id.btn_send_reset).performClick();   // 沒填 Email：不會送出 / no email: not sent
+        assertEquals(true, activity.findViewById(R.id.btn_send_reset).isEnabled());
+        activity.showResetCode("trail@example.com");
         assertEquals(View.VISIBLE, activity.findViewById(R.id.text_reset_sent).getVisibility());
+        type(activity, R.id.field_code, "123456");
+        type(activity, R.id.field_new_password, "short");
+        activity.findViewById(R.id.btn_reset_password).performClick();   // 密碼太弱 / weak password
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.text_reset_error).getVisibility());
     }
 
     @Test
@@ -835,5 +847,80 @@ public class ScreenSmokeTest {
         ((LinearLayout) activity.findViewById(R.id.row_divisions)).getChildAt(1).performClick();   // 10K
         activity.findViewById(R.id.btn_demo_finish).performClick();
         assertEquals(true, ((TextView) activity.findViewById(R.id.text_finished)).getText().toString().contains("10K"));
+    }
+
+    // ===== 第七批：帳號與設定（工作包 A＋B）/ Batch 7: account and settings =====
+    // 沒有登入（測試不連後端），所以各畫面顯示示範內容；這裡確認畫面打得開、不會閃退
+    // Nobody is signed in during tests, so screens show demo content; this checks they open without crashing
+
+    @Test
+    public void settingsSearchFilters() {
+        com.sportmap.app.profile.SettingsActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.profile.SettingsActivity.class).setup().get();
+        assertTrue(activity.render("") >= 10);
+        assertTrue(activity.render("密碼") >= 1);
+        assertTrue(activity.render("深色") >= 1);
+        assertEquals(0, activity.render("找不到的東西"));
+        type(activity, R.id.field_settings_search, "刪除");
+        assertTrue(((LinearLayout) activity.findViewById(R.id.list_settings_items)).getChildCount() > 0);
+    }
+
+    @Test
+    public void settingsScreensOpen() {
+        Class<?>[] screens = {
+                com.sportmap.app.profile.SettingsActivity.class,
+                com.sportmap.app.profile.ProfilePreviewActivity.class,
+                com.sportmap.app.profile.AccountActivity.class,
+                com.sportmap.app.profile.SecurityActivity.class,
+                com.sportmap.app.profile.PrivacyZonesActivity.class,
+                com.sportmap.app.profile.BlockedUsersActivity.class,
+                com.sportmap.app.profile.PreferencesActivity.class,
+                com.sportmap.app.profile.DataStorageActivity.class,
+                com.sportmap.app.profile.SubscriptionActivity.class,
+                com.sportmap.app.profile.AccountManageActivity.class,
+                com.sportmap.app.profile.SupportActivity.class};
+        for (Class<?> screen : screens) {
+            @SuppressWarnings("unchecked")
+            android.app.Activity activity = Robolectric.buildActivity((Class<android.app.Activity>) screen).setup().get();
+            LinearLayout content = activity.findViewById(R.id.page_content);
+            assertTrue(screen.getSimpleName(), content.getChildCount() > 0);
+        }
+    }
+
+    @Test
+    public void profilePreviewSwitchesAudience() {
+        com.sportmap.app.profile.ProfilePreviewActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.profile.ProfilePreviewActivity.class).setup().get();
+        String asStranger = allText(activity.findViewById(R.id.preview_body));
+        ((LinearLayout) activity.findViewById(R.id.segment_preview_as)).getChildAt(1).performClick();   // 好友 / friend
+        String asFriend = allText(activity.findViewById(R.id.preview_body));
+        assertTrue(asStranger, asStranger.contains("已隱藏"));
+        assertFalse(asFriend, asFriend.contains("已隱藏"));
+    }
+
+    @Test
+    public void notificationsCanOpenOnSettingsTab() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), NotificationsActivity.class)
+                .putExtra(NotificationsActivity.EXTRA_TAB, 1);
+        NotificationsActivity activity = Robolectric.buildActivity(NotificationsActivity.class, intent).setup().get();
+        assertEquals(1, ((TabLayout) activity.findViewById(R.id.notification_tabs)).getSelectedTabPosition());
+        assertTrue(((LinearLayout) activity.findViewById(R.id.page_content)).getChildCount() > 0);
+    }
+
+    @Test
+    public void twoFactorQrCodeIsDrawn() {
+        android.graphics.Bitmap qr = com.sportmap.app.profile.SecurityActivity.qrBitmap(
+                "otpauth://totp/test?secret=JBSWY3DPEHPK3PXP&issuer=SportMap", 200);
+        assertNotNull(qr);
+        assertEquals(200, qr.getWidth());
+    }
+
+    @Test
+    public void profileEditHasNewFields() {
+        ProfileEditActivity activity = Robolectric.buildActivity(ProfileEditActivity.class).setup().get();
+        assertNotNull(activity.findViewById(R.id.field_username));
+        assertNotNull(activity.findViewById(R.id.field_region));
+        assertEquals("未設定", ((TextView) activity.findViewById(R.id.text_birthday)).getText().toString());
+        assertEquals(4, ((ChipGroup) activity.findViewById(R.id.chips_gender)).getChildCount());
     }
 }

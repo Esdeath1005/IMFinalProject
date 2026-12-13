@@ -15,12 +15,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDateTime;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 import com.sportmap.trip.TripSafetyService;
@@ -33,7 +35,14 @@ import com.sportmap.trip.TripSafetyService;
 class TripSafetyTest {
 
     @Autowired
+    private WebApplicationContext context;
     private MockMvc mockMvc;
+
+    // /api/trips 要登入，先以示範帳號（使用者 1）登入 / /api/trips needs a login, so sign in as the demo user 1 first
+    @BeforeEach
+    void signIn() throws Exception {
+        mockMvc = DemoSignIn.mockMvc(context);
+    }
     @Autowired
     private TripSafetyService safety;
 

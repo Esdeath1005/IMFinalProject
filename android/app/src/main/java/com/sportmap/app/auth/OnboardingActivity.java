@@ -28,22 +28,32 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 import com.sportmap.app.R;
+import com.sportmap.app.common.network.Api;
+import com.sportmap.app.common.network.ApiClient;
+import com.sportmap.app.common.network.Session;
 import com.sportmap.app.common.ui.BaseActivity;
 import com.sportmap.app.common.ui.Sports;
 import com.sportmap.app.common.ui.Ui;
+import com.sportmap.app.profile.ProfileApi;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 畫面 24 新手設定 3 步（工作包 A）：① 暱稱與頭像顏色 ② 常玩的運動 ③ 說明後請求定位權限，最後進入地圖。
- * 第 3 步會跳出 Android 系統真正的定位權限詢問。每一步都可以跳過。目前選擇不會存到後端。
+ * 第 3 步會跳出 Android 系統真正的定位權限詢問。每一步都可以跳過。
+ * 已登入時，按「開始點亮地圖」會把暱稱、常玩運動存到後端（PUT /api/me），並標記新手設定完成。
  *
  * Screen 24: three-step onboarding (work package A): (1) nickname and avatar color, (2) favorite sports,
- * (3) location permission with an explanation, then the map. Step 3 shows the real Android permission prompt.
- * Every step can be skipped. Choices are not saved to the backend yet.
+ * (3) location permission with an explanation, then the map. Every step can be skipped.
+ * When signed in, the final button saves the nickname and sports to the backend and marks onboarding done.
  */
 public class OnboardingActivity extends BaseActivity {
+
+    /** 預設暱稱（註冊、Google 登入後帶進來）/ Default nickname passed in after sign-up or Google sign-in */
+    public static final String EXTRA_NAME = "name";
 
     private static final int[] COLORS = {0xFF2F5D3A, 0xFF2F6DA8, 0xFFA85F32, 0xFF6E3FA0, 0xFF5E6658};
     private static final String[] COLOR_NAMES = {"森林綠", "湖水藍", "大地褐", "山嵐紫", "岩石灰"};
@@ -65,6 +75,13 @@ public class OnboardingActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        String given = getIntent().getStringExtra(EXTRA_NAME);
+        if (given == null || given.isEmpty()) {
+            given = Session.displayName();
+        }
+        if (given != null && !given.isEmpty()) {
+            name = given.length() > 12 ? given.substring(0, 12) : given;
+        }
         setContentView(R.layout.activity_onboarding);
         content = findViewById(R.id.step_content);
         buttons = findViewById(R.id.step_buttons);
@@ -145,16 +162,9 @@ public class OnboardingActivity extends BaseActivity {
         }
         content.addView(swatches, match(14));
 
-        MaterialButton upload = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        upload.setText("或上傳照片");
-        upload.setTextColor(Ui.color(this, R.color.forest));
-        upload.setStrokeColorResource(R.color.forest);
-        upload.setCornerRadius(Ui.dp(this, 19));
-        upload.setOnClickListener(v -> Toast.makeText(this, "選擇照片功能開發中", Toast.LENGTH_SHORT).show());
-        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44));
-        ulp.gravity = Gravity.CENTER_HORIZONTAL;
-        ulp.topMargin = Ui.dp(this, 10);
-        content.addView(upload, ulp);
+        TextView later = text("照片頭像可以之後在「我的 → 編輯個人資料」上傳。", 12, false, R.color.text_secondary);
+        later.setGravity(Gravity.CENTER_HORIZONTAL);
+        content.addView(later, match(10));
 
         TextInputLayout nickname = Fields.outlined(this, "暱稱", InputType.TYPE_CLASS_TEXT, false);
         nickname.setId(R.id.field_nickname);
@@ -323,7 +333,28 @@ public class OnboardingActivity extends BaseActivity {
         tlp.topMargin = Ui.dp(this, 12);
         col.addView(tag, tlp);
         content.addView(col);
-        addNext("開始點亮地圖", () -> LoginActivity.goToMain(this), false);
+        addNext("開始點亮地圖", this::saveAndEnter, false);
+    }
+
+    /** 已登入：把選擇存到後端再進地圖；存失敗也照樣進地圖 / Save choices when signed in, then open the map either way */
+    private void saveAndEnter() {
+        if (!Session.isSignedIn()) {
+            LoginActivity.goToMain(this);
+            return;
+        }
+        Map<String, Object> changes = new HashMap<>();
+        if (!name.isEmpty()) {
+            changes.put("displayName", name);
+        }
+        changes.put("favoriteSports", new ArrayList<>(sports));
+        changes.put("onboardingCompleted", true);
+        Api.call(ApiClient.create(ProfileApi.class).updateMe(changes), this, me -> {
+            Session.updateNames(me.username, me.displayName);
+            LoginActivity.goToMain(this);
+        }, e -> {
+            Toast.makeText(this, "設定沒有存到後端，可以之後在「我的」修改：" + e.message, Toast.LENGTH_LONG).show();
+            LoginActivity.goToMain(this);
+        });
     }
 
     // ===== 共用 / Helpers =====

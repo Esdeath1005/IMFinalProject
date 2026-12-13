@@ -44,6 +44,14 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
 
+    // Google 登入（工作包 A）/ Google sign-in (work package A)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // 兩步驟驗證的 QR Code（工作包 A）/ QR code for two-step verification (work package A)
+    implementation("com.google.zxing:core:3.5.3")
+
     // 定位（GPS 打卡）/ Location (GPS check-in)
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
@@ -62,4 +70,16 @@ dependencies {
         exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")
     }
     testImplementation("androidx.test:core:1.6.1")
+}
+
+// 單元測試（Robolectric 冒煙測試）固定用 JDK 21 跑：Android Studio 內建的 JDK 25 太新，
+// Robolectric 讀不懂（Unsupported class file major version 69）。電腦沒有 JDK 21 會自動下載一次。
+// Unit tests (Robolectric smoke tests) always run on JDK 21: Android Studio's bundled JDK 25 is too new for
+// Robolectric ("Unsupported class file major version 69"). JDK 21 is downloaded once if missing.
+tasks.withType<Test>().configureEach {
+    javaLauncher.set(
+        project.extensions.getByType<JavaToolchainService>().launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        }
+    )
 }

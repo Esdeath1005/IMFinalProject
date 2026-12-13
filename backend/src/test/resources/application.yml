@@ -6,7 +6,13 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      # 用 create 不用 create-drop：每個測試 context 啟動時照樣重建資料表，但關閉時不刪表。
+      # 多數測試共用 jdbc:h2:mem:sportmap，SocialApiTest 的 @DirtiesContext 關掉 context 時若刪表，
+      # 之後共用同一個資料庫的測試（StatsApiTest、TripApiTest…）會找不到資料表。
+      # create, not create-drop: each test context still rebuilds the tables at start-up but no longer drops them on
+      # close. Most tests share jdbc:h2:mem:sportmap, and dropping on SocialApiTest's @DirtiesContext close left the
+      # later tests on that database (StatsApiTest, TripApiTest, …) without tables.
+      ddl-auto: create
     open-in-view: false
 
 # 測試時關掉每分鐘的逾時檢查，改在測試裡直接呼叫 / Tests call the overdue check directly instead of the scheduler

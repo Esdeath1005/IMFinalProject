@@ -29,7 +29,8 @@ android/   Android App（用 Android Studio 打開）
 5. 用瀏覽器確認：
    - http://localhost:8080/api/health → 顯示 `{"status":"ok"}`
    - http://localhost:8080/api/places → 顯示 39 個地點（本島 19 縣市）
-   - http://localhost:8080/admin → 管理後台首頁
+   - http://localhost:8080/admin → 管理後台首頁（數據總覽）
+   - http://localhost:8080/admin/places → 地點管理（搜尋、新增、編輯、上架／下架）
 
 **天氣（中央氣象署授權碼，選用）：** 沒設定也能跑，天氣會顯示「示範資料」。要真的天氣：到 https://opendata.cwa.gov.tw 註冊會員 → 登入後「取得授權碼」，再把它設成**環境變數** `CWA_API_KEY`（Windows：搜尋「編輯您帳戶的環境變數」→ 使用者變數 → 新增；設完要重開命令列視窗）。**授權碼不要寫進任何檔案、不要上傳 GitHub、不要貼在群組。** 確認：http://localhost:8080/api/weather?placeId=1 顯示 `"demo": false`。
 
@@ -70,6 +71,8 @@ android/   Android App（用 Android Studio 打開）
 **共用的部分**（改之前先在群組說）：
 - Android：`common/`（網路連線、資料模型）、`MainActivity.java`、`res/values/`（顏色、尺寸、主題只有組長能改）
 - 後端：`common/`、`pom.xml`、`application.yml`
+
+**地點有上架狀態**（2026-12-13 起，第 2 份已同意由第 6 份加）：`places` 表的 `status` 是上架中（`LISTED`）、待審核（`PENDING`）或已下架（`HIDDEN`），空值當成上架中。管理員在後台下架的地點，`GET /api/places` 和縣市統計就不會回傳，所以 App 地圖上看不到；用 id 查單一地點（`GET /api/places/{id}`）還查得到，舊行程和打卡不受影響。地點不會被刪除。要查地點的人：只想要 App 上看得到的，就用 `PlaceRepository.search`。
 
 **資料表、欄位不能用 MySQL 保留字命名**（例如 `rank`、`group`、`order`、`key`）。測試用的 H2 不會擋，但大家電腦上的 MySQL 會建表失敗。`MySqlReservedWordsTest` 會自動檢查；遇到時在 Java 欄位加 `@Column(name = "別的名字")`，例如百岳表的 `peak_rank`。
 

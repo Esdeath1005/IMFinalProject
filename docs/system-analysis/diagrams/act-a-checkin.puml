@@ -1,0 +1,40 @@
+@startuml
+!include _style.iuml
+|會員|
+start
+:點「打卡」;
+|App|
+:顯示三種打卡方式;
+repeat
+  |會員|
+  :選擇打卡方式;
+  |App|
+  if (方式？) then (GPS)
+    :取得定位;
+  elseif () then (照片)
+    :讀取照片 EXIF;
+  else (手動)
+    :填寫日期備註;
+  endif
+  :送出打卡請求;
+  |後端|
+  :UC12 防作弊檢查;
+repeat while (通過？) is (否，改用其他方式)
+-> 通過或手動補登;
+if (打卡方式為手動？) then (是)
+  :標記「補登」;
+else (否)
+  :標記「已驗證」;
+endif
+:儲存打卡（第 N 次造訪）;
+:點亮地點 pin;
+:UC13 重算統計\n判斷成就與集章;
+|App|
+:顯示結果與徽章;
+|會員|
+if (撰寫日誌？) then (是)
+  :UC14 寫日誌;
+else (否)
+endif
+stop
+@enduml

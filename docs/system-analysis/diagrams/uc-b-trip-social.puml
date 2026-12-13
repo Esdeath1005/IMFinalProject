@@ -1,0 +1,37 @@
+@startuml
+!include _style.iuml
+left to right direction
+actor "會員\nMember" as Member
+actor "時間（排程）\nTimer" as Timer
+actor "緊急聯絡人\nEmergency Contact" as Contact
+actor "中央氣象署\n開放資料 API" as CWA <<外部系統>>
+
+rectangle "運動地圖系統" {
+  usecase "UC17 規劃行程" as UC17
+  usecase "UC07 查詢天氣" as UC07
+  usecase "UC18 出發並分享行程" as UC18
+  usecase "UC19 回報平安" as UC19
+  usecase "UC20 通知緊急聯絡人" as UC20
+  usecase "UC21 瀏覽好友動態與互動" as UC21
+  usecase "UC26 檢舉不當內容" as UC26
+  usecase "UC22 查看好友排行榜" as UC22
+  usecase "UC23 發起與參加揪團" as UC23
+  usecase "UC24 參加團體挑戰" as UC24
+  usecase "UC25 瀏覽與收藏賽事" as UC25
+}
+
+Member -- UC17
+Member -- UC18
+Member -- UC19
+Member -- UC21
+Member -- UC22
+Member -- UC23
+Member -- UC24
+Member -- UC25
+UC17 ..> UC07 : <<include>>
+UC07 -- CWA
+UC18 <.. UC20 : <<extend>>\n[逾時 30 分鐘未回報]
+UC20 -- Contact
+UC20 -- Timer
+UC21 <.. UC26 : <<extend>>\n[發現不當內容]
+@enduml

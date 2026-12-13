@@ -1,0 +1,50 @@
+@startuml
+!include _style.iuml
+skinparam nodesep 25
+enum CheckInMethod <<enumeration>> {
+  GPS
+  PHOTO
+  MANUAL
+  IMPORT
+}
+enum ReviewStatus <<enumeration>> {
+  NONE
+  FLAGGED
+  APPROVED
+  REJECTED
+}
+enum SportType <<enumeration>> {
+  HIKE
+  WATER
+  RUN
+  BIKE
+}
+enum PlaceStatus <<enumeration>> {
+  PENDING
+  LIVE
+  REMOVED
+}
+enum Role <<enumeration>> {
+  MEMBER
+  ADMIN
+}
+enum Rarity <<enumeration>> {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+enum TripStatus <<enumeration>> {
+  PLANNED
+  ACTIVE
+  OVERDUE
+  NOTIFIED
+  SAFE
+}
+CheckInMethod -[hidden]right- ReviewStatus
+ReviewStatus -[hidden]right- SportType
+SportType -[hidden]right- PlaceStatus
+PlaceStatus -[hidden]right- Role
+Role -[hidden]right- Rarity
+Rarity -[hidden]right- TripStatus
+@enduml

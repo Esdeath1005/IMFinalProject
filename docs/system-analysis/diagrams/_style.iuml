@@ -1,0 +1,60 @@
+' 共用樣式 / Shared style for every diagram
+skinparam defaultFontName "Noto Sans CJK TC"
+skinparam defaultFontSize 15
+skinparam defaultFontColor #1E2A20
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam roundCorner 10
+skinparam ArrowColor #3E4A40
+skinparam ArrowFontColor #2F5D3A
+skinparam ArrowFontSize 14
+skinparam ArrowThickness 1.1
+skinparam actor {
+  BorderColor #1F3B26
+  BackgroundColor #FFFFFF
+}
+skinparam usecase {
+  BackgroundColor #EEF3EA
+  BorderColor #2F5D3A
+}
+skinparam rectangle {
+  BorderColor #1F3B26
+  BackgroundColor #FFFFFF
+  FontStyle bold
+}
+skinparam class {
+  BackgroundColor #F7F9F4
+  BorderColor #2F5D3A
+  HeaderBackgroundColor #DDE7D2
+  AttributeFontSize 15
+}
+skinparam stereotypeCBackgroundColor #DDE7D2
+skinparam package {
+  BackgroundColor #F7F9F4
+  BorderColor #2F5D3A
+}
+skinparam activity {
+  BackgroundColor #F7F9F4
+  BorderColor #2F5D3A
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #2F5D3A
+}
+skinparam swimlane {
+  BorderColor #8FA88A
+  TitleFontStyle bold
+}
+skinparam sequence {
+  ParticipantBackgroundColor #F7F9F4
+  ParticipantBorderColor #2F5D3A
+  ActorBorderColor #1F3B26
+  ActorBackgroundColor #FFFFFF
+  LifeLineBorderColor #8FA88A
+  GroupBorderColor #8FA88A
+  GroupBackgroundColor #EEF3EA
+  BoxBorderColor #8FA88A
+}
+skinparam note {
+  BackgroundColor #FBF8EF
+  BorderColor #C9BFA4
+}
+hide circle

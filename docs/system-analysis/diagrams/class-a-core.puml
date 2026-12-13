@@ -1,0 +1,112 @@
+@startuml
+!include _style.iuml
+skinparam nodesep 30
+skinparam ranksep 40
+
+class User {
+  id: Long
+  email: String
+  passwordHash: String
+  nickname: String
+  role: Role
+  emailVerified: boolean
+}
+class PrivacySetting {
+  shareFootprint: boolean
+  showOnLeaderboard: boolean
+  cloudSync: boolean
+}
+class Place {
+  id: Long
+  name: String
+  county: String
+  sportType: SportType
+  latitude: double
+  longitude: double
+  seasonMonths: String
+  status: PlaceStatus
+}
+class CheckIn {
+  id: Long
+  method: CheckInMethod
+  verified: boolean
+  distanceM: int
+  accuracyM: int
+  visitNo: int
+  checkedAt: DateTime
+  reviewStatus: ReviewStatus
+  flagReason: String
+  reviewedAt: DateTime
+  + isRankable(): boolean
+}
+class CheckInPhoto {
+  url: String
+  exifLat: double
+  exifLon: double
+  exifTime: DateTime
+  edited: boolean
+  usedForVerify: boolean
+}
+class Stamp {
+  county: String
+  earnedAt: DateTime
+}
+class Journal {
+  title: String
+  content: String
+  distanceKm: double
+  climbM: int
+}
+class Achievement {
+  id: Long
+  name: String
+  rarity: Rarity
+  ruleType: String
+  threshold: int
+  seasonal: boolean
+}
+class UserAchievement {
+  progress: int
+  unlockedAt: DateTime
+}
+class Title {
+  name: String
+  requirement: String
+}
+class Trip {
+  id: Long
+  startAt: DateTime
+  distanceKm: double
+  climbM: int
+  expectedReturn: DateTime
+  status: TripStatus
+  + walkingMinutes(): int
+  + markOverdue()
+}
+class EmergencyContact {
+  name: String
+  phone: String
+  email: String
+}
+class Notification {
+  type: String
+  message: String
+  read: boolean
+}
+
+User "1" *-- "1" PrivacySetting
+User "1" -- "0..*" CheckIn : 打卡 >
+Place "1" -- "0..*" CheckIn : 被造訪 >
+CheckIn "1" *-- "0..*" CheckInPhoto
+CheckIn "1" -- "0..1" Journal
+User "1" -- "0..*" UserAchievement
+Achievement "1" -- "0..*" UserAchievement
+User "0..*" -- "0..1" Title : 目前稱號 >
+User "1" -- "0..*" Trip : 規劃 >
+Trip "0..*" -- "1" Place : 目的地 >
+User "1" *-- "0..*" EmergencyContact
+Trip "0..*" -- "1..*" EmergencyContact : 逾時通知 >
+User "1" -- "0..*" Notification
+User "1" -- "0..*" Stamp : 集章 >
+Stamp "0..1" -- "1" CheckIn : 首次打卡 >
+@enduml

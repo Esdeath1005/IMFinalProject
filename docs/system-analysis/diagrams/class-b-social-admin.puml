@@ -1,0 +1,103 @@
+@startuml
+!include _style.iuml
+skinparam nodesep 40
+skinparam ranksep 50
+
+class User {
+  id: Long
+  nickname: String
+  role: Role
+}
+class Place {
+  id: Long
+  name: String
+}
+class CheckIn {
+  id: Long
+  verified: boolean
+}
+class Friendship {
+  status: String
+  since: DateTime
+}
+class Post {
+  id: Long
+  content: String
+  createdAt: DateTime
+}
+class Comment {
+  content: String
+  createdAt: DateTime
+}
+class Like {
+  createdAt: DateTime
+}
+class Group {
+  id: Long
+  title: String
+  meetAt: DateTime
+  capacity: int
+}
+class GroupMember {
+  joinedAt: DateTime
+}
+class Challenge {
+  id: Long
+  title: String
+  goalKm: double
+  startDate: Date
+  endDate: Date
+}
+class ChallengeEntry {
+  progressKm: double
+}
+class Event {
+  id: Long
+  name: String
+  date: Date
+  sportType: SportType
+  county: String
+}
+class EventBookmark {
+  finished: boolean
+}
+class Report {
+  targetType: String
+  reason: String
+  status: String
+  handledAt: DateTime
+}
+class Integration {
+  provider: String
+  accessTokenEnc: String
+  lastSyncAt: DateTime
+}
+class ImportedActivity {
+  externalId: String
+  startedAt: DateTime
+  distanceKm: double
+  track: GPX
+}
+
+User "1" -- "0..*" Friendship : 發出 >
+Friendship "0..*" -- "1" User : 好友 >
+User "1" -- "0..*" Post
+Post "0..*" -- "0..1" CheckIn : 分享 >
+Post "1" *-- "0..*" Comment
+Post "1" *-- "0..*" Like
+User "1" -- "0..*" Comment : 留言 >
+User "1" -- "0..*" Like : 按讚 >
+User "1" -- "0..*" Group : 發起 >
+Group "1" *-- "0..*" GroupMember
+GroupMember "0..*" -- "1" User
+Group "0..*" -- "1" Place : 集合地點 >
+Challenge "1" *-- "0..*" ChallengeEntry
+ChallengeEntry "0..*" -- "1" User
+User "1" -- "0..*" EventBookmark
+Event "1" -- "0..*" EventBookmark
+User "1" -- "0..*" Report : 檢舉 >
+Report "0..*" -- "0..1" Post : 對象 >
+User "1" *-- "0..*" Integration
+Integration "1" *-- "0..*" ImportedActivity
+ImportedActivity "0..1" -- "0..1" CheckIn : 比對成功產生 >
+@enduml

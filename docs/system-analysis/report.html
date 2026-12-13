@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>運動地圖｜系統分析與套件設計</title>
+<!--
+  系統分析作業報告原始檔 / Source of the system-analysis assignment report.
+  圖檔在 diagrams/（.puml 用 PlantUML 產生 .svg），PDF 用 build.js 輸出。
+  Diagrams live in diagrams/ (.puml rendered to .svg by PlantUML); build.js prints this page to PDF.
+-->
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm 17mm; }
+  @page wide { size: A4 landscape; margin: 14mm 14mm 18mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans CJK TC", "WenQuanYi Zen Hei", sans-serif; color: #1E2A20; font-size: 10.5pt; line-height: 1.6; margin: 0; }
+  section { break-before: page; }
+  section.first { break-before: auto; }
+  section.wide { page: wide; }
+  h1 { font-size: 22pt; margin: 0 0 2pt; }
+  h2 { font-size: 15pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 1.5pt solid #2F5D3A; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; color: #1F3B26; }
+  p { margin: 4pt 0 6pt; }
+  .group { font-size: 13pt; color: #2F5D3A; border-bottom: 1pt solid #8FA88A; padding-bottom: 6pt; margin-bottom: 26pt; }
+  .subtitle { color: #5E6658; font-size: 11pt; margin-bottom: 22pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 6pt; font-size: 9.5pt; page-break-inside: auto; }
+  tr { break-inside: avoid; }
+  th, td { border: 0.75pt solid #3E4A40; padding: 3pt 6pt; vertical-align: top; text-align: left; }
+  th { background: #DDE7D2; font-weight: 700; }
+  td.c, th.c { text-align: center; }
+  .crud td, .crud th { padding: 0.4pt 3pt; font-size: 8pt; line-height: 1.25; text-align: center; }
+  .crud td:first-child, .crud th:first-child { text-align: left; white-space: nowrap; }
+  .crud td.n { color: #A3A39B; }
+  .crude td, .crude th { text-align: center; }
+  .crude td:first-child, .crude th:first-child { text-align: left; }
+  figure { margin: 8pt 0 4pt; text-align: center; break-inside: avoid; }
+  figure img { width: 100%; max-height: 218mm; object-fit: contain; }
+  section.wide figure img { max-height: 132mm; }
+  figure.small img { max-height: 45mm; }
+  section.wide figure.tall img { max-height: 139mm; }
+  figcaption { font-size: 9.5pt; color: #5E6658; margin-top: 4pt; }
+  .note { font-size: 9.5pt; color: #3E4A40; }
+  .fill { color: #A85F32; }
+  ul { margin: 2pt 0 6pt; padding-left: 18pt; }
+  li { margin: 1pt 0; }
+  .toc { columns: 2; column-gap: 24pt; font-size: 10pt; }
+  table.tight td, table.tight th { padding: 1.5pt 5pt; font-size: 9pt; line-height: 1.4; }
+  .crudea td, .crudea th { padding: 2pt 2pt; font-size: 8pt; text-align: center; line-height: 1.3; }
+  .crudea td:first-child, .crudea th:first-child { text-align: left; white-space: nowrap; }
+  .crude td:first-child { white-space: nowrap; }
+  td.same { background: #EEF3EA; }
+  td.ex, .key.ex { background: #2F5D3A; color: #FFFDF8; font-weight: 700; }
+  td.diag { background: #D9D9D2; }
+  .key { padding: 0 3pt; }
+  .key.same { background: #EEF3EA; }
+  code { font-family: "Noto Sans Mono CJK TC", monospace; font-size: 9pt; background: #F4F0E6; padding: 0 2pt; }
+</style>
+</head>
+<body>
+
+<!-- ===== 封面 / Cover ===== -->
+<section class="first">
+  <div class="group">第六組</div>
+  <h1>系統分析與套件設計</h1>
+  <div class="subtitle">運動地圖 Sport Map — 台灣戶外運動成就地圖 App</div>
+
+  <h3>組員與貢獻度</h3>
+  <table>
+    <tr><th style="width:34%">姓名</th><th style="width:33%">學號</th><th>貢獻度</th></tr>
+    <tr><td>楊承勳</td><td>413630541</td><td>20%</td></tr>
+    <tr><td>張景翔</td><td>413630608</td><td>20%</td></tr>
+    <tr><td>劉耕百</td><td>413630632</td><td>20%</td></tr>
+    <tr><td>汪宥安</td><td>413630871</td><td>20%</td></tr>
+    <tr><td>張煥騏</td><td>413631598</td><td>20%</td></tr>
+  </table>
+
+  <h3>報告內容</h3>
+  <ol class="toc">
+    <li>系統範圍與業務規則</li>
+    <li>使用案例圖 A：會員與打卡</li>
+    <li>使用案例圖 B：行程安全與社群</li>
+    <li>使用案例圖 C：串接與管理</li>
+    <li>使用案例清單</li>
+    <li>活動圖 A：打卡流程</li>
+    <li>活動圖 B：行程安全分享</li>
+    <li>領域類別圖 A：會員、地點、打卡、遊戲化、行程</li>
+    <li>領域類別圖 B：社群、賽事、串接與管理</li>
+    <li>循序圖 A：GPS 打卡</li>
+    <li>循序圖 B：行程逾時通知</li>
+    <li>循序圖 C：好友排行榜</li>
+    <li>物件職責</li>
+    <li>CRUD Matrix</li>
+    <li>CRUDE 互動矩陣與分包推導</li>
+    <li>Package Diagram：五層架構</li>
+    <li>套件職責與設計依據</li>
+    <li>對照現有程式與限制</li>
+  </ol>
+</section>
+
+<!-- ===== 一、範圍與業務規則 ===== -->
+<section>
+  <h2>一、系統範圍與業務規則</h2>
+  <p>運動地圖把登山、水上、路跑、自行車四種戶外運動放在同一張台灣地圖上。會員到現場打卡後，地點的灰色 pin 會被點亮，系統再把打卡紀錄整理成足跡、統計、成就與好友排行。系統重點是「收藏與回顧」，<b>不做</b>即時導航、訂票付款與路線軌跡錄製。系統由 Android App、Spring Boot 後端（含管理後台網頁）與 MySQL 資料庫組成。</p>
+
+  <h3>參與者（Actor）</h3>
+  <table>
+    <tr><th style="width:26%">參與者</th><th style="width:16%">類型</th><th>說明</th></tr>
+    <tr><td>訪客 Guest</td><td>主要</td><td>未登入的使用者，只能瀏覽地圖與地點。</td></tr>
+    <tr><td>會員 Member</td><td>主要</td><td>已註冊並登入；繼承訪客的所有功能，另可打卡、規劃行程、使用社群。</td></tr>
+    <tr><td>管理員 Admin</td><td>主要</td><td>在管理後台網頁維護會員、地點、賽事、檢舉與打卡異常。</td></tr>
+    <tr><td>緊急聯絡人</td><td>次要</td><td>不使用 App，只在行程逾時時收到通知。</td></tr>
+    <tr><td>時間（排程）</td><td>次要</td><td>每分鐘觸發行程逾時檢查。</td></tr>
+    <tr><td>中央氣象署 API、Strava／Garmin</td><td>外部系統</td><td>提供天氣資料；提供會員授權匯入的運動紀錄。</td></tr>
+  </table>
+
+  <h3>業務規則</h3>
+  <table>
+    <tr><th style="width:9%">編號</th><th>規則</th></tr>
+    <tr><td>BR01</td><td>註冊需輸入 Email 驗證碼才能啟用帳號；密碼以 BCrypt 雜湊儲存，不存明碼。</td></tr>
+    <tr><td>BR02</td><td>訪客只能瀏覽地圖與地點詳情；打卡、行程、社群功能需登入。</td></tr>
+    <tr><td>BR03</td><td>GPS 打卡須距離地點 200 公尺內，且定位精準度與移動速度合理，才標記「已驗證」。</td></tr>
+    <tr><td>BR04</td><td>照片補登讀取 EXIF 拍攝位置與時間；位置在 200 公尺內且照片未經編輯，視同已驗證。</td></tr>
+    <tr><td>BR05</td><td>手動打卡標記「補登」：地點仍會點亮，但不列入排行榜與稀有徽章。</td></tr>
+    <tr><td>BR06</td><td>同一地點可以多次造訪，每次都是一筆獨立的打卡紀錄（第 N 次造訪）。</td></tr>
+    <tr><td>BR07</td><td>每次打卡後重新計算統計，並判斷成就、集章、稱號是否解鎖；季節限定成就只在指定月份採計。</td></tr>
+    <tr><td>BR08</td><td>排行榜只計算好友間「已驗證」的打卡。</td></tr>
+    <tr><td>BR09</td><td>行程預計返回時間＝距離 ÷ 2 km/h，每爬升 300 公尺再加 30 分鐘；行程清單與行進中畫面共用同一公式。</td></tr>
+    <tr><td>BR10</td><td>超過預計返回時間即進入逾時並開始 30 分鐘倒數；倒數結束仍未回報平安，就通知緊急聯絡人。</td></tr>
+    <tr><td>BR11</td><td>從 Strava／Garmin 匯入的活動，軌跡經過地點 200 公尺內才轉成打卡，並同樣經過防作弊檢查。</td></tr>
+    <tr><td>BR12</td><td>系統自動標記可疑打卡（reviewStatus = FLAGGED），須經管理員審核：通過才列入排行榜，駁回改為「補登」，地點仍保留在會員地圖上。下架地點不刪除既有打卡，所有紀錄保留供稽核。</td></tr>
+  </table>
+</section>
+
+<!-- ===== 二、UC A ===== -->
+<section>
+  <h2>二、使用案例圖 A：會員與打卡</h2>
+  <p>會員繼承訪客（一般化）。打卡分成三種具體方式，共同的父案例 UC08 為抽象案例，三種方式都必須包含防作弊驗證與成就更新。</p>
+  <figure><img src="diagrams/uc-a-member-checkin.svg"><figcaption>圖 1　會員與打卡使用案例</figcaption></figure>
+  <p class="note">UC09–UC11 一般化為 UC08；UC12、UC13 為抽出的必要子功能（«include»）。UC07 查詢天氣由 UC06 包含，資料來自中央氣象署開放資料。UC34 讀取 UC13、UC20 等產生的通知。</p>
+</section>
+
+<!-- ===== 三、UC B ===== -->
+<section>
+  <h2>三、使用案例圖 B：行程安全與社群</h2>
+  <figure><img src="diagrams/uc-b-trip-social.svg"><figcaption>圖 2　行程安全與社群使用案例</figcaption></figure>
+  <p class="note">UC20 由「時間（排程）」觸發，在逾時 30 分鐘未回報的條件下擴充 UC18。UC26 檢舉只在會員發現不當內容時發生，所以是 UC21 的擴充。UC07 與圖 1 為同一個使用案例。</p>
+</section>
+
+<!-- ===== 四、UC C ===== -->
+<section>
+  <h2>四、使用案例圖 C：串接與管理</h2>
+  <figure><img src="diagrams/uc-c-admin.svg"><figcaption>圖 3　串接與管理使用案例</figcaption></figure>
+  <p class="note">匯入的外部活動必須包含 UC12 防作弊驗證（BR11），避免繞過打卡規則。管理員透過同一個 UC03 登入，再依角色（role = ADMIN）進入管理後台。全站團體挑戰由管理員在 UC30 建立。</p>
+</section>
+
+<!-- ===== 五、UC 清單 ===== -->
+<section>
+  <h2>五、使用案例清單</h2>
+  <p>下表把每個使用案例對應到功能架構圖的 28 項功能（#）與互動原型畫面編號，方便對照。</p>
+  <table class="tight">
+    <tr><th style="width:30%">使用案例</th><th style="width:15%">參與者</th><th style="width:20%">功能</th><th>畫面</th></tr>
+    <tr><td>UC01 註冊帳號</td><td>訪客</td><td>#1</td><td>21 歡迎介紹、22 註冊＋Email 驗證</td></tr>
+    <tr><td>UC02 驗證 Email</td><td>（被包含）</td><td>#1</td><td>22 註冊＋Email 驗證</td></tr>
+    <tr><td>UC03 登入</td><td>訪客、管理員</td><td>#1</td><td>23 登入／忘記密碼、25 訪客模式</td></tr>
+    <tr><td>UC04 管理個人資料與隱私</td><td>會員</td><td>#2 #4</td><td>16 編輯個人資料、19 隱私與雲端同步、24 新手設定</td></tr>
+    <tr><td>UC05 瀏覽地圖與篩選地點</td><td>訪客</td><td>#5</td><td>1 地圖首頁</td></tr>
+    <tr><td>UC06 查看地點詳情</td><td>訪客</td><td>#6 #20</td><td>2 地點詳情</td></tr>
+    <tr><td>UC07 查詢天氣</td><td>中央氣象署</td><td>#23</td><td>2 地點詳情、27 規劃行程</td></tr>
+    <tr><td>UC08 打卡地點（抽象）</td><td>—</td><td>#8 #9 #10</td><td>3 打卡流程</td></tr>
+    <tr><td>UC09 GPS 定位打卡</td><td>會員</td><td>#8</td><td>3 打卡流程</td></tr>
+    <tr><td>UC10 照片定位補登</td><td>會員</td><td>#10</td><td>3 打卡流程</td></tr>
+    <tr><td>UC11 手動補登</td><td>會員</td><td>#9</td><td>3 打卡流程</td></tr>
+    <tr><td>UC12 驗證打卡（防作弊）</td><td>（被包含）</td><td>#8 #10</td><td>3 打卡流程（驗證步驟）</td></tr>
+    <tr><td>UC13 更新統計與成就</td><td>（被包含）</td><td>#14–#18 #3</td><td>3 打卡流程（完成頁）</td></tr>
+    <tr><td>UC14 瀏覽足跡與撰寫日誌</td><td>會員</td><td>#7 #12</td><td>5 足跡、6 日誌、8 年度回顧</td></tr>
+    <tr><td>UC15 查看統計儀表板</td><td>會員</td><td>#14</td><td>7 統計儀表板</td></tr>
+    <tr><td>UC16 查看成就與設定稱號</td><td>會員</td><td>#13 #15–#18</td><td>4 成就／集章冊／稱號、15 我的</td></tr>
+    <tr><td>UC17 規劃行程</td><td>會員</td><td>#21 #23</td><td>26 我的行程、27 規劃行程</td></tr>
+    <tr><td>UC18 出發並分享行程</td><td>會員</td><td>#22</td><td>28 行進中</td></tr>
+    <tr><td>UC19 回報平安</td><td>會員</td><td>#22</td><td>28 行進中</td></tr>
+    <tr><td>UC20 通知緊急聯絡人</td><td>時間、緊急聯絡人</td><td>#22 #3</td><td>28 行進中、17 通知中心</td></tr>
+    <tr><td>UC21 瀏覽好友動態與互動</td><td>會員</td><td>#25</td><td>9 社群動態</td></tr>
+    <tr><td>UC22 查看好友排行榜</td><td>會員</td><td>#25</td><td>10 好友排行榜</td></tr>
+    <tr><td>UC23 發起與參加揪團</td><td>會員</td><td>#26</td><td>11 揪團列表、12 揪團詳情、13 發起揪團</td></tr>
+    <tr><td>UC24 參加團體挑戰</td><td>會員</td><td>#27</td><td>14 團體挑戰</td></tr>
+    <tr><td>UC25 瀏覽與收藏賽事</td><td>會員</td><td>#24</td><td>29 賽事日曆、30 賽事詳情</td></tr>
+    <tr><td>UC26 檢舉不當內容</td><td>會員</td><td>#28</td><td>9 社群動態</td></tr>
+    <tr><td>UC27 串接 Strava／Garmin 並匯入活動</td><td>會員、Strava／Garmin</td><td>#11 #28</td><td>18 Strava／Garmin 串接</td></tr>
+    <tr><td>UC28 匯出 GPX</td><td>會員</td><td>#11</td><td>19 隱私與雲端同步</td></tr>
+    <tr><td>UC29–UC33 管理會員、維護地點、賽事與全站挑戰、處理檢舉、審查打卡異常、查看全站統計</td><td>管理員</td><td>#28</td><td>20 管理後台（網頁）</td></tr>
+    <tr><td>UC34 查看通知中心</td><td>會員</td><td>#3</td><td>17 通知中心</td></tr>
+  </table>
+  <p class="note">#19 自然探索任務目前還沒有畫面與需求細節，本次分析暫不納入。</p>
+</section>
+
+<!-- ===== 六、活動圖 A ===== -->
+<section>
+  <h2>六、活動圖 A：打卡流程</h2>
+  <figure><img src="diagrams/act-a-checkin.svg"><figcaption>圖 4　UC08–UC14 打卡流程（泳道：會員／App／後端）</figcaption></figure>
+  <p class="note">UC12 防作弊檢查包含：距離 ≤ 200 m、定位精準度、移動速度、照片未經編輯（BR03、BR04）。GPS 或照片檢查不通過時回到「選擇打卡方式」，會員可以改用其他方式；手動補登一定能完成，但會標記「補登」（BR05）。一次打卡以「儲存打卡並重算成就」完成。</p>
+</section>
+
+<!-- ===== 七、活動圖 B ===== -->
+<section>
+  <h2>七、活動圖 B：行程安全分享</h2>
+  <figure><img src="diagrams/act-b-trip.svg"><figcaption>圖 5　UC17–UC20 行程狀態流程（泳道：會員／系統／緊急聯絡人）</figcaption></figure>
+  <p class="note">行程狀態依序為 PLANNED → ACTIVE → OVERDUE → NOTIFIED → SAFE，任何狀態下回報平安都會直接變成 SAFE。預計返回時間公式見 BR09，倒數規則見 BR10。</p>
+</section>
+
+<!-- ===== 八、類別圖 A ===== -->
+<section>
+  <h2>八、領域類別圖 A：會員、地點、打卡、遊戲化、行程</h2>
+  <figure><img src="diagrams/class-a-core.svg"><figcaption>圖 6　核心領域模型（列舉型別見圖 6b）</figcaption></figure>
+</section>
+
+<section>
+  <h2>八、領域類別圖 A（續）</h2>
+  <figure class="small"><img src="diagrams/class-a-enums.svg"><figcaption>圖 6b　列舉型別</figcaption></figure>
+  <ul class="note">
+    <li><b>CheckIn</b> 是整個系統的核心資料：同一會員對同一地點可有多筆（BR06），統計、成就、排行榜都由它計算。<code>isRankable()</code> 只在 <code>verified = true</code> 且審核狀態不是 FLAGGED 時回傳 true（BR05、BR08、BR12）。</li>
+    <li><b>審核欄位：</b><code>reviewStatus</code>、<code>flagReason</code>、<code>reviewedAt</code> 記錄可疑打卡的標記原因與管理員審核結果（UC32）。</li>
+    <li><b>CheckInPhoto</b>：一次造訪可有多張照片（0..*），<code>usedForVerify = true</code> 的那一張（最多一張）用來做 EXIF 驗證（UC10）。</li>
+    <li><b>Stamp</b>：在某縣市第一次打卡就蓋上該縣市的章（集章冊 #17），記錄縣市、取得時間與觸發它的那次打卡。</li>
+    <li><b>UserAchievement</b> 為會員與成就之間的關聯類別，記錄進度與解鎖時間。</li>
+    <li>列舉型別 SportType 的值與現有程式 <code>place/SportType</code> 相同；Rarity 對應原型的普通、稀有、史詩、傳說。</li>
+  </ul>
+</section>
+
+<!-- ===== 九、類別圖 B ===== -->
+<section>
+  <h2>九、領域類別圖 B：社群、賽事、串接與管理</h2>
+  <figure><img src="diagrams/class-b-social-admin.svg"><figcaption>圖 7　社群與管理領域模型（User、Place、CheckIn 與圖 6 為同一類別，此處只列關鍵欄位）</figcaption></figure>
+  <p class="note">Friendship 連接兩位會員；Comment、Like 都連到作者（User）；GroupMember、ChallengeEntry、EventBookmark 為關聯類別。ImportedActivity 比對成功後產生一筆 CheckIn（method = IMPORT），所以匯入資料與一般打卡共用同一套統計與排行規則。管理員是 role = ADMIN 的 User，不另建類別。</p>
+</section>
+
+<!-- ===== 十、循序圖 A ===== -->
+<section class="wide">
+  <h2>十、循序圖 A：GPS 打卡</h2>
+  <figure class="tall"><img src="diagrams/seq-a-checkin.svg"><figcaption>圖 8　UC09、UC12、UC13 主成功情境與驗證失敗分支</figcaption></figure>
+  <p class="note">CheckInService 先由 PlaceRepository 取得地點、由 CheckInRepository 取得上一次打卡（用來判斷移動速度），再交給 AntiCheatPolicy 判斷；通過後才儲存並交給 GamificationService 判斷成就。</p>
+</section>
+
+<!-- ===== 十一、循序圖 B ===== -->
+<section class="wide">
+  <h2>十一、循序圖 B：行程逾時通知</h2>
+  <figure><img src="diagrams/seq-b-overdue.svg"><figcaption>圖 9　UC18、UC20 逾時與通知</figcaption></figure>
+  <p class="note">狀態轉換寫在 Trip 物件本身（markOverdue、markNotified），TripService 只負責找出行程與協調通知；寄信交給基礎設施層的 MailSender。</p>
+</section>
+
+<!-- ===== 十二、循序圖 C ===== -->
+<section class="wide">
+  <h2>十二、循序圖 C：好友排行榜</h2>
+  <figure><img src="diagrams/seq-c-leaderboard.svg"><figcaption>圖 10　UC22 查詢排行榜</figcaption></figure>
+  <p class="note">排行榜是本系統「資訊分析」的代表：資料由打卡紀錄即時彙總，查詢條件固定加上 <code>verified = true</code>（BR08），補登不會影響排名。</p>
+</section>
+
+<!-- ===== 十三、物件職責 ===== -->
+<section>
+  <h2>十三、物件職責</h2>
+  <p>物件全部取自第十～十二節三張循序圖的生命線（CheckInRepository 在圖 8、圖 10 都出現，只算一次），共 18 個。先依分析模型分成邊界（Boundary）、控制（Control）、實體（Entity）三類，再加上資料存取與技術服務兩類。編號的數字就是所屬套件（第十六節的 P1–P5），字母是套件內的序號，例如 2b 是 P2 的第二個物件。</p>
+  <table class="tight">
+    <tr><th class="c" style="width:7%">編號</th><th style="width:24%">物件</th><th style="width:13%">類型</th><th>職責</th><th style="width:11%">循序圖</th></tr>
+    <tr><td class="c">1a</td><td>CheckInActivity</td><td>邊界</td><td>接收打卡操作、顯示驗證結果與新徽章</td><td>圖 8</td></tr>
+    <tr><td class="c">1b</td><td>LeaderboardFragment</td><td>邊界</td><td>切換運動與期間、顯示排名</td><td>圖 10</td></tr>
+    <tr><td class="c">2a</td><td>CheckInController</td><td>控制</td><td>接收 POST /api/checkins，回傳打卡結果</td><td>圖 8</td></tr>
+    <tr><td class="c">2b</td><td>CheckInService</td><td>控制</td><td>協調打卡：取地點與上一次打卡、驗證、儲存、觸發成就</td><td>圖 8</td></tr>
+    <tr><td class="c">2c</td><td>GamificationService</td><td>控制</td><td>判斷成就、集章、稱號是否解鎖</td><td>圖 8</td></tr>
+    <tr><td class="c">2d</td><td>LeaderboardController</td><td>控制</td><td>接收 GET /api/leaderboard</td><td>圖 10</td></tr>
+    <tr><td class="c">2e</td><td>SocialService</td><td>控制</td><td>取得好友、彙總已驗證打卡、排序</td><td>圖 10</td></tr>
+    <tr><td class="c">2f</td><td>TripService</td><td>控制</td><td>每分鐘檢查行程、要求行程改狀態、觸發通知</td><td>圖 9</td></tr>
+    <tr><td class="c">2g</td><td>NotificationService</td><td>控制</td><td>依行程找出緊急聯絡人並交給寄送服務</td><td>圖 9</td></tr>
+    <tr><td class="c">3a</td><td>AntiCheatPolicy</td><td>實體（規則）</td><td>距離、定位精準度、移動速度檢查（BR03）</td><td>圖 8</td></tr>
+    <tr><td class="c">3b</td><td>Trip</td><td>實體</td><td>保存行程並轉換自身狀態（BR09、BR10）</td><td>圖 9</td></tr>
+    <tr><td class="c">4a</td><td>CheckInRepository</td><td>資料存取</td><td>查詢、儲存打卡；彙總已驗證打卡</td><td>圖 8、10</td></tr>
+    <tr><td class="c">4b</td><td>TripRepository</td><td>資料存取</td><td>查詢與儲存行程</td><td>圖 9</td></tr>
+    <tr><td class="c">4c</td><td>FriendshipRepository</td><td>資料存取</td><td>查詢好友關係</td><td>圖 10</td></tr>
+    <tr><td class="c">4d</td><td>PlaceRepository</td><td>資料存取</td><td>依 id 查詢地點</td><td>圖 8</td></tr>
+    <tr><td class="c">5a</td><td>LocationProvider</td><td>技術服務</td><td>取得 GPS 位置與精準度</td><td>圖 8</td></tr>
+    <tr><td class="c">5b</td><td>MailSender</td><td>技術服務</td><td>寄送 Email／簡訊給緊急聯絡人</td><td>圖 9</td></tr>
+    <tr><td class="c">5c</td><td>MySQL</td><td>技術服務</td><td>保存資料表、執行 SQL</td><td>圖 10</td></tr>
+  </table>
+  <p class="note">類型與套件的對應：邊界 → P1、控制 → P2、實體與規則 → P3、資料存取 → P4、技術服務 → P5。目前 1a、1b 已有畫面，5c MySQL 已在使用，4d 的同類範例 <code>place/PlaceRepository</code> 已完成，其餘為目標設計。</p>
+  <h3>未出現在循序圖的類別歸屬</h3>
+  <table class="tight">
+    <tr><th style="width:42%">類別</th><th>負責的使用案例</th><th class="c" style="width:10%">套件</th></tr>
+    <tr><td>AuthService（＋AuthController）</td><td>UC01–UC03 註冊、驗證 Email、登入</td><td class="c">P2</td></tr>
+    <tr><td>StatsService</td><td>UC15 統計儀表板</td><td class="c">P2</td></tr>
+    <tr><td>IntegrationService</td><td>UC27–UC28 匯入外部活動、匯出 GPX</td><td class="c">P2</td></tr>
+    <tr><td>AdminService（＋AdminController）</td><td>UC29–UC33 管理後台</td><td class="c">P2</td></tr>
+    <tr><td>管理後台頁面（Thymeleaf）、其他 Activity／Fragment</td><td>各使用案例的畫面</td><td class="c">P1</td></tr>
+    <tr><td>User、Place、CheckIn、Stamp、Friendship 等實體</td><td>圖 6、圖 7 類別圖</td><td class="c">P3</td></tr>
+    <tr><td>UserRepository 等其他 Repository</td><td>各實體的存取</td><td class="c">P4</td></tr>
+    <tr><td>ApiClient、ExifReader、WeatherClient、StravaClient</td><td>App 連線、UC10、UC07、UC27</td><td class="c">P5</td></tr>
+  </table>
+  <p class="note">這些類別的職責和上表同類物件相同（例如 AuthService 與 CheckInService 都是控制類別），所以依同一規則歸入套件。</p>
+</section>
+
+<!-- ===== 十四、CRUD Matrix ===== -->
+<section class="wide">
+  <h2>十四、CRUD Matrix（使用案例 × 實體）</h2>
+  <table class="crud">
+    <tr><th>使用案例</th><th>User</th><th>Place</th><th>CheckIn</th><th>Journal</th><th>成就與集章</th><th>Trip</th><th>Post</th><th>Group</th><th>Challenge</th><th>Event</th><th>Report</th><th>Notification</th><th>ImportedActivity</th></tr>
+    <tr><td>01 註冊帳號</td><td>C</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>02 驗證 Email</td><td>R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>03 登入</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>04 個人資料與隱私</td><td>R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>05 瀏覽地圖</td><td class="n">—</td><td>R</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>06 地點詳情</td><td class="n">—</td><td>R</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>07 查詢天氣</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>08–11 打卡（三種方式）</td><td>R</td><td>R</td><td>C</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>12 驗證打卡</td><td class="n">—</td><td>R</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>13 更新統計與成就</td><td class="n">—</td><td>R</td><td>R</td><td class="n">—</td><td>C/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td></tr>
+    <tr><td>14 足跡與日誌</td><td class="n">—</td><td>R</td><td>R</td><td>C/R/U/D</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>15 統計儀表板</td><td class="n">—</td><td>R</td><td>R</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>16 成就與稱號</td><td>U</td><td class="n">—</td><td>R</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>17 規劃行程</td><td>R</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>18 出發並分享</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td></tr>
+    <tr><td>19 回報平安</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>20 通知緊急聯絡人</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td></tr>
+    <tr><td>21 好友動態與互動</td><td>R</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C/R/U/D</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td></tr>
+    <tr><td>22 好友排行榜</td><td>R</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>23 揪團</td><td>R</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C/R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td></tr>
+    <tr><td>24 團體挑戰</td><td>R</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C/R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>25 瀏覽與收藏賽事</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C/R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>26 檢舉內容</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>27 匯入外部活動</td><td>R/U</td><td>R</td><td>C</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C/R</td></tr>
+    <tr><td>28 匯出 GPX</td><td class="n">—</td><td class="n">—</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>R</td></tr>
+    <tr><td>29 管理會員</td><td>R/U/D</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>30 維護地點、賽事與全站挑戰</td><td class="n">—</td><td>C/R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>C/R/U</td><td>C/R/U/D</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>31 處理檢舉</td><td>U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>U/D</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>R/U</td><td>C</td><td class="n">—</td></tr>
+    <tr><td>32 審查打卡異常</td><td>R</td><td>R</td><td>R/U</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>33 全站統計</td><td>R</td><td>R</td><td>R</td><td class="n">—</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td class="n">—</td><td>R</td></tr>
+    <tr><td>34 查看通知中心</td><td>R</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>R/U</td><td class="n">—</td></tr>
+  </table>
+  <p class="note">C 建立、R 讀取、U 更新、D 刪除；— 無存取。列出成功與條件分支可能用到的資料，不代表每次都會執行。<b>完整性檢查：</b>每一欄都至少有一個 C 和一個 R（已用程式逐欄檢查）。Challenge 由管理員在 UC30 建立全站挑戰；關聯類別 GroupMember、ChallengeEntry、EventBookmark 分別算在 Group、Challenge、Event 欄，在 UC23 參加揪團、UC24 加入挑戰、UC25 收藏賽事時建立（C）。「成就與集章」欄包含 UserAchievement 與 Stamp；Notification 在 UC34 讀取並標為已讀。UC12 驗證時打卡尚未存檔，所以只讀取上一次打卡（R），建立由 UC08–11 負責。Place 與 CheckIn 刻意沒有 D：下架地點改狀態，可疑打卡由 UC32 更新審核狀態，紀錄都保留（BR12）。User 欄包含 PrivacySetting、EmergencyContact、Integration 等附屬資料。</p>
+</section>
+
+<!-- ===== 十五、CRUDE ===== -->
+<section class="wide">
+  <h2>十五、CRUDE 互動矩陣</h2>
+  <h3>A｜物件直接執行關係（列物件呼叫欄物件）</h3>
+  <table class="crudea">
+    <tr><th>列呼叫欄</th><th class="c">1a</th><th class="c">1b</th><th class="c">2a</th><th class="c">2b</th><th class="c">2c</th><th class="c">2d</th><th class="c">2e</th><th class="c">2f</th><th class="c">2g</th><th class="c">3a</th><th class="c">3b</th><th class="c">4a</th><th class="c">4b</th><th class="c">4c</th><th class="c">4d</th><th class="c">5a</th><th class="c">5b</th><th class="c">5c</th></tr>
+    <tr><td><b>1a</b> CheckInActivity</td><td class="diag"></td><td class="same"></td><td class="ex">E</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="ex">E</td><td></td><td></td></tr>
+    <tr><td><b>1b</b> LeaderboardFragment</td><td class="same"></td><td class="diag"></td><td></td><td></td><td></td><td class="ex">E</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>2a</b> CheckInController</td><td></td><td></td><td class="diag"></td><td class="same">E</td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>2b</b> CheckInService</td><td></td><td></td><td class="same"></td><td class="diag"></td><td class="same">E</td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="ex">E</td><td></td><td class="ex">E</td><td></td><td></td><td class="ex">E</td><td></td><td></td><td></td></tr>
+    <tr><td><b>2c</b> GamificationService</td><td></td><td></td><td class="same"></td><td class="same"></td><td class="diag"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>2d</b> LeaderboardController</td><td></td><td></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="diag"></td><td class="same">E</td><td class="same"></td><td class="same"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>2e</b> SocialService</td><td></td><td></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="diag"></td><td class="same"></td><td class="same"></td><td></td><td></td><td class="ex">E</td><td></td><td class="ex">E</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>2f</b> TripService</td><td></td><td></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="diag"></td><td class="same">E</td><td></td><td class="ex">E</td><td></td><td class="ex">E</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>2g</b> NotificationService</td><td></td><td></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="diag"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="ex">E</td><td></td></tr>
+    <tr><td><b>3a</b> AntiCheatPolicy</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="diag"></td><td class="same"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>3b</b> Trip</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="same"></td><td class="diag"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>4a</b> CheckInRepository</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="diag"></td><td class="same"></td><td class="same"></td><td class="same"></td><td></td><td></td><td class="ex">E</td></tr>
+    <tr><td><b>4b</b> TripRepository</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="same"></td><td class="diag"></td><td class="same"></td><td class="same"></td><td></td><td></td><td></td></tr>
+    <tr><td><b>4c</b> FriendshipRepository</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="same"></td><td class="same"></td><td class="diag"></td><td class="same"></td><td></td><td></td><td class="ex">E</td></tr>
+    <tr><td><b>4d</b> PlaceRepository</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="same"></td><td class="same"></td><td class="same"></td><td class="diag"></td><td></td><td></td><td></td></tr>
+    <tr><td><b>5a</b> LocationProvider</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="diag"></td><td class="same"></td><td class="same"></td></tr>
+    <tr><td><b>5b</b> MailSender</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="same"></td><td class="diag"></td><td class="same"></td></tr>
+    <tr><td><b>5c</b> MySQL</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="same"></td><td class="same"></td><td class="diag"></td></tr>
+  </table>
+  <p class="note">E = Execute，只記第十～十二節循序圖上的直接呼叫（不含自我呼叫與回傳），共 17 個 E。<span class="key same">淺綠底</span>為同一套件內（4 個），<span class="key ex">深綠底</span>為跨套件呼叫（13 個），跨套件的 E 就是套件依賴的來源。3a、3b 與 5a–5c 的整列都沒有 E：領域物件與技術服務只被呼叫、不呼叫別人；4a、4c 只呼叫 5c。整張表沒有任何由下層往上層的呼叫。</p>
+</section>
+
+<section class="wide">
+  <h2>十五、CRUDE 互動矩陣（續）</h2>
+  <h3>B｜物件直接資料存取（只記三張循序圖上看得到的存取）</h3>
+  <table class="crude tight">
+    <tr><th>物件</th><th class="c">CheckIn</th><th class="c">Place</th><th class="c">UserAchievement</th><th class="c">Trip</th><th class="c">EmergencyContact</th><th class="c">Friendship</th><th>循序圖依據（步驟）</th></tr>
+    <tr><td><b>1a</b> CheckInActivity</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+    <tr><td><b>1b</b> LeaderboardFragment</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+    <tr><td><b>2a</b> CheckInController</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+    <tr><td><b>2b</b> CheckInService</td><td>CR</td><td>R</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">圖 8：7 place、9 上一次打卡（R）；13 save 的新打卡（C）</td></tr>
+    <tr><td><b>2c</b> GamificationService</td><td>R</td><td>—</td><td>C</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">圖 8：15 onCheckIn(checkIn)；17 新解鎖徽章</td></tr>
+    <tr><td><b>2d</b> LeaderboardController</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+    <tr><td><b>2e</b> SocialService</td><td>R</td><td>—</td><td>—</td><td>—</td><td>—</td><td>R</td><td style="text-align:left">圖 10：7 friendIds；11 每人統計</td></tr>
+    <tr><td><b>2f</b> TripService</td><td>—</td><td>—</td><td>—</td><td>R</td><td>—</td><td>—</td><td style="text-align:left">圖 9：3 trips（依狀態與返回時間判斷）</td></tr>
+    <tr><td><b>2g</b> NotificationService</td><td>—</td><td>—</td><td>—</td><td>R</td><td>R</td><td>—</td><td style="text-align:left">圖 9：7 notifyContacts(trip)；8 send(contact…)</td></tr>
+    <tr><td><b>3a</b> AntiCheatPolicy</td><td>R</td><td>R</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">圖 8：10 verify(place, request, last)</td></tr>
+    <tr><td><b>3b</b> Trip</td><td>—</td><td>—</td><td>—</td><td>RU</td><td>—</td><td>—</td><td style="text-align:left">圖 9：4 markOverdue()、5 改狀態、6 markNotified()</td></tr>
+    <tr><td><b>4a</b> CheckInRepository</td><td class="ex">CR</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">圖 8：8–9、13–14；圖 10：8–11</td></tr>
+    <tr><td><b>4b</b> TripRepository</td><td>—</td><td>—</td><td>—</td><td class="ex">RU</td><td>—</td><td>—</td><td style="text-align:left">圖 9：2–3、11</td></tr>
+    <tr><td><b>4c</b> FriendshipRepository</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="ex">R</td><td style="text-align:left">圖 10：4–7</td></tr>
+    <tr><td><b>4d</b> PlaceRepository</td><td>—</td><td class="ex">R</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">圖 8：6–7</td></tr>
+    <tr><td><b>5a</b> LocationProvider</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+    <tr><td><b>5b</b> MailSender</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+    <tr><td><b>5c</b> MySQL</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="text-align:left">—</td></tr>
+  </table>
+  <p class="note">1a、1b、2a、2d 只接觸 JSON／DTO，5a–5c 只處理位置、訊息與資料列，都不直接存取實體。會員 id 來自登入 token，不需讀取 User，所以本表沒有 User 欄。<span class="key ex">深綠底</span>為 P4 物件存取 P3 實體，是依賴 D4 的來源（Repository 以實體型別為存取單位，屬型別依賴而非 E）。</p>
+</section>
+
+<section>
+  <h2>十五、CRUDE 互動矩陣（續）</h2>
+  <h3>C｜分包推導</h3>
+  <table class="tight">
+    <tr><th class="c" style="width:7%">步驟</th><th style="width:16%">做法</th><th>內容</th><th style="width:27%">結果</th></tr>
+    <tr><td class="c">1</td><td>取出物件</td><td>列出圖 8–10 的所有生命線，去除重複</td><td>18 個物件（第十三節）</td></tr>
+    <tr><td class="c">2</td><td>歸類編號</td><td>依邊界、控制、實體、資料存取、技術服務分類，以套件編號 1–5 開頭</td><td>5 組候選套件 P1–P5</td></tr>
+    <tr><td class="c">3</td><td>填 CRUDE A</td><td>只記直接呼叫，標出同套件與跨套件的 E</td><td>17 個 E：同套件 4 個、跨套件 13 個</td></tr>
+    <tr><td class="c">4</td><td>填 CRUDE B</td><td>記錄每個物件直接存取哪些實體，並寫出循序圖步驟</td><td>P4 物件存取 P3 實體 4 格</td></tr>
+    <tr><td class="c">5</td><td>合併成依賴</td><td>把跨套件的 E 依「來源套件 → 目標套件」合併，再加上 B 表的 P4 → P3，最後檢查方向</td><td>D1–D7 七條依賴，全部由上往下、無循環</td></tr>
+  </table>
+  <p class="note">第十三節「未出現在循序圖的類別」依同一規則歸入套件，不會產生新的依賴方向：例如 AuthService 呼叫 UserRepository 仍是 P2 → P4，IntegrationService 呼叫 StravaClient 仍是 P2 → P5。</p>
+</section>
+
+<!-- ===== 十六、Package Diagram ===== -->
+<section>
+  <h2>十六、Package Diagram：五層架構</h2>
+  <figure><img src="diagrams/package-5layer.svg"><figcaption>圖 11　五個套件與七條依賴（虛線箭頭由依賴方指向被依賴方，箭頭旁為依據的物件呼叫）</figcaption></figure>
+  <p class="note">每個套件列出的編號物件與第十三節完全一致；灰字為第十三節「未出現在循序圖的類別」，歸屬方式相同。依賴的推導步驟見第十五節 C 表。</p>
+</section>
+
+<!-- ===== 十七、套件職責與依據 ===== -->
+<section>
+  <h2>十七、套件職責與設計依據</h2>
+  <table class="tight">
+    <tr><th style="width:19%">Package／Layer</th><th style="width:27%">主要職責</th><th style="width:29%">包含物件與類別</th><th>程式位置</th></tr>
+    <tr><td>P1 Presentation／表現層</td><td>接收操作、顯示資料與驗證標籤；不放業務規則</td><td>1a CheckInActivity、1b LeaderboardFragment；其他 Activity／Fragment、管理後台頁面</td><td>App <code>checkin/</code>、<code>social/</code> 等資料夾；後台 Thymeleaf 頁面</td></tr>
+    <tr><td>P2 Application／應用層</td><td>每個使用案例的流程協調、權限檢查、交易邊界</td><td>2a–2g；AuthService、StatsService、IntegrationService、AdminService 與其 Controller</td><td>後端 <code>&lt;功能&gt;/*Controller</code>、<code>*Service</code>（例：<code>place/PlaceController</code>、<code>admin/AdminController</code>）</td></tr>
+    <tr><td>P3 Domain／領域層</td><td>核心資料與業務規則：防作弊、行程狀態與步行時間、只計已驗證、審核狀態</td><td>3a AntiCheatPolicy、3b Trip；User、Place、CheckIn、Stamp 等實體</td><td>後端 <code>&lt;功能&gt;/</code> 的 Entity（例：<code>place/Place</code>）與規則類別</td></tr>
+    <tr><td>P4 Persistence／資料存取層</td><td>以實體為單位查詢、儲存、還原物件</td><td>4a–4d；UserRepository 等</td><td>後端 <code>*Repository</code>（例：<code>place/PlaceRepository</code>）</td></tr>
+    <tr><td>P5 Infrastructure／基礎設施層</td><td>資料庫、裝置感測、寄信、外部 API 等技術細節</td><td>5a LocationProvider、5b MailSender、5c MySQL；ApiClient、ExifReader、WeatherClient、StravaClient</td><td>MySQL、<code>common/network/ApiClient</code>、外部 API client</td></tr>
+  </table>
+
+  <h3>依賴關係與推導</h3>
+  <table class="tight">
+    <tr><th style="width:21%">依賴</th><th style="width:25%">來源（CRUDE 格）</th><th>循序圖訊息</th></tr>
+    <tr><td>D1 Presentation → Application</td><td>A：1a→2a、1b→2d</td><td>圖 8 步驟 4 <code>POST /api/checkins</code>；圖 10 步驟 2 <code>GET /api/leaderboard</code></td></tr>
+    <tr><td>D2 Application → Domain</td><td>A：2b→3a、2f→3b</td><td>圖 8 步驟 10 <code>verify()</code>；圖 9 步驟 4 <code>markOverdue()</code>、步驟 6 <code>markNotified()</code></td></tr>
+    <tr><td>D3 Application → Persistence</td><td>A：2b→4a、2b→4d、2e→4a、2e→4c、2f→4b</td><td>圖 8 步驟 6 <code>findById()</code>、步驟 8 <code>findLatest()</code>、步驟 13 <code>save()</code>；圖 9 步驟 2 <code>findActiveOrOverdue()</code>、步驟 11 <code>save()</code>；圖 10 步驟 4 <code>findFriendIds()</code>、步驟 8 <code>sumByUsers()</code></td></tr>
+    <tr><td>D4 Persistence → Domain</td><td>B：4a–CheckIn、4b–Trip、4c–Friendship、4d–Place</td><td>圖 8 步驟 7 回傳 place、步驟 14 回傳 checkIn；圖 9 步驟 3 回傳 trips；現有 <code>PlaceRepository extends JpaRepository&lt;Place, Long&gt;</code></td></tr>
+    <tr><td>D5 Persistence → Infrastructure</td><td>A：4a→5c、4c→5c</td><td>圖 10 步驟 5、步驟 9 <code>SELECT</code></td></tr>
+    <tr><td>D6 Application → Infrastructure</td><td>A：2g→5b</td><td>圖 9 步驟 8 <code>send()</code></td></tr>
+    <tr><td>D7 Presentation → Infrastructure</td><td>A：1a→5a</td><td>圖 8 步驟 2 <code>getCurrentLocation()</code></td></tr>
+  </table>
+
+  <h3>設計原則</h3>
+  <ul class="note">
+    <li><b>依賴無循環：</b>CRUDE A 中 P3 與 P5 的物件都不呼叫別人，P4 只呼叫 P5，所以七條依賴都由上往下；Domain 不依賴任何套件，是最穩定的一層。</li>
+    <li><b>高內聚：</b>同類責任集中在同一層，例如防作弊規則只在 3a AntiCheatPolicy，App 與後台都不重寫；行程狀態轉換只在 3b Trip。</li>
+    <li><b>低耦合：</b>業務規則不知道資料存在哪裡。現有測試用記憶體資料庫 H2 取代 MySQL，只換 P5，其他層不必修改。</li>
+    <li><b>配合分工：</b>實際程式以功能資料夾（工作包 A–K）切開、每個資料夾內再依本圖分層，組員各自負責的功能可以獨立開發，共用部分只有 <code>common/</code>。</li>
+  </ul>
+</section>
+
+<!-- ===== 十八、對照現有程式 ===== -->
+<section>
+  <h2>十八、對照現有程式與限制</h2>
+  <table>
+    <tr><th style="width:24%">分析內容</th><th>現有程式依據</th></tr>
+    <tr><td>地點（端到端範例）</td><td><code>place/Place</code>、<code>PlaceRepository</code>、<code>PlaceController</code>（<code>GET /api/places?sport=</code>）、App <code>map/MapFragment</code></td></tr>
+    <tr><td>打卡三種方式與驗證步驟</td><td><code>checkin/CheckInActivity</code>：GPS「需在 200 公尺內」、照片 EXIF、手動補登不列入排行榜</td></tr>
+    <tr><td>步行時間公式與行程狀態</td><td><code>trip/TripPlanActivity.walkingMinutes</code>；<code>trip/TripLiveActivity</code> 的 ACTIVE → OVERDUE → NOTIFIED → SAFE</td></tr>
+    <tr><td>統計圖表</td><td><code>stats/StatsFragment</code>、<code>StackedBarChartView</code>、<code>LineChartView</code></td></tr>
+    <tr><td>社群、排行榜、揪團</td><td><code>social/FeedFragment</code>、<code>LeaderboardFragment</code>、<code>GroupsFragment</code>、<code>ChallengeFragment</code></td></tr>
+    <tr><td>管理後台</td><td><code>admin/AdminController</code>（首頁骨架）</td></tr>
+  </table>
+  <p class="note">目前 30 個 App 畫面已完成並使用示範資料；後端只有地點功能完整串接，其餘 Service、Repository 與資料表為本報告的目標設計，將由各工作包依此實作。步行時間公式目前在 App 端，實作行程 API 時會移到後端 Domain 層，讓 App 與後端只有一套公式。#19 自然探索任務尚未設計，不在本次範圍。好友圈團體挑戰的建立畫面也還沒有設計，目前只有管理員在後台建立全站挑戰（UC30）。</p>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,41 @@
+@startuml
+!include _style.iuml
+hide footbox
+autonumber
+actor "會員" as M
+participant "ui :\nCheckInActivity" as UI
+participant "gps :\nLocationProvider" as GPS
+participant "api :\nCheckInController" as API
+participant "svc :\nCheckInService" as SVC
+participant "places :\nPlaceRepository" as PR
+participant "policy :\nAntiCheatPolicy" as POL
+participant "repo :\nCheckInRepository" as REPO
+participant "game :\nGamificationService" as GAME
+
+M -> UI : 選擇 GPS 打卡
+UI -> GPS : getCurrentLocation()
+GPS --> UI : lat, lon, accuracy
+UI -> API : POST /api/checkins
+API -> SVC : checkIn(userId, request)
+SVC -> PR : findById(placeId)
+PR --> SVC : place
+SVC -> REPO : findLatest(userId)
+REPO --> SVC : 上一次打卡
+SVC -> POL : verify(place, request, last)
+POL -> POL : 距離、精準度、移動速度
+POL --> SVC : 驗證結果
+alt 距離 ≤ 200 m 且檢查通過
+  SVC -> REPO : save(checkIn, verified=true)
+  REPO --> SVC : checkIn（第 N 次造訪）
+  SVC -> GAME : onCheckIn(checkIn)
+  GAME -> GAME : 判斷成就／集章／稱號
+  GAME --> SVC : 新解鎖徽章
+  SVC --> API : CheckInResult
+  API --> UI : 201 Created
+  UI --> M : 顯示「已驗證・列入排行榜」與新徽章
+else 檢查不通過
+  SVC --> API : 失敗原因
+  API --> UI : 422 距離太遠
+  UI --> M : 建議改用照片補登
+end
+@enduml

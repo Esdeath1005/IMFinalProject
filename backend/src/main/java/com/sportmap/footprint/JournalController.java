@@ -1,5 +1,6 @@
 package com.sportmap.footprint;
 
+import com.sportmap.common.CurrentUser;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
@@ -62,7 +63,7 @@ public class JournalController {
     // 登入完成前固定是示範使用者 / Fixed to the demo user until login exists
     private CheckIn ownCheckIn(Long checkInId) {
         return checkInRepository.findById(checkInId)
-                .filter(c -> c.getUserId() == CheckInService.DEMO_USER_ID)
+                .filter(c -> c.getUserId() == CurrentUser.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到這次打卡 / Check-in not found"));
     }
 

@@ -28,10 +28,6 @@ import com.sportmap.place.PlaceRepository;
 @Service
 public class CheckInService {
 
-    // 登入功能（第 1 份）完成前，所有打卡都記在示範使用者 1
-    // Until login (share 1) is ready, every check-in belongs to demo user 1
-    public static final long DEMO_USER_ID = 1L;
-
     public static final int MAX_DISTANCE_M = 200;        // 與地點的最大距離 / Max distance to the place
     public static final double MAX_ACCURACY_M = 100;     // GPS 精準度上限 / Worst accepted GPS accuracy
     public static final double MAX_SPEED_KMH = 300;      // 兩次打卡間的合理速度上限 / Max plausible speed between check-ins

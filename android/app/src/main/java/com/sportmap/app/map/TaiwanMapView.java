@@ -73,8 +73,14 @@ public class TaiwanMapView extends View {
     private float offsetX;
     private float offsetY;
 
-    private final int pinWidth;
-    private final int pinHeight;
+    // 超過這個數量就縮小 pin / Shrink pins above this many places
+    private static final int CROWDED = 16;
+    private final int basePinWidth;
+    private final int basePinHeight;
+    private float pinWidth;
+    private float pinHeight;
+    // 畫 pin 的順序（places 的索引）/ Order to draw pins in (indexes into places)
+    private final List<Integer> drawOrder = new ArrayList<>();
     private final Drawable litPin;
     private final Drawable unvisitedPin;
 
@@ -96,8 +102,10 @@ public class TaiwanMapView extends View {
         ridgePaint.setColor(0xFFB7C9AE);
         ridgePaint.setPathEffect(new DashPathEffect(new float[]{Ui.dp(context, 3), Ui.dp(context, 5)}, 0));
 
-        pinWidth = Ui.dp(context, 32);
-        pinHeight = Ui.dp(context, 36);
+        basePinWidth = Ui.dp(context, 32);
+        basePinHeight = Ui.dp(context, 36);
+        pinWidth = basePinWidth;
+        pinHeight = basePinHeight;
         litPin = tintedPin(context, R.color.forest);
         unvisitedPin = tintedPin(context, R.color.pin_unvisited);
     }
@@ -124,6 +132,18 @@ public class TaiwanMapView extends View {
         if (selected != null && !places.contains(selected)) {
             selected = null;
         }
+        // 地點多時 pin 縮小到 70%，才不會疊成一團 / Shrink pins to 70% when there are many places so they do not pile up
+        float size = places.size() > CROWDED ? 0.7f : 1f;
+        pinWidth = basePinWidth * size;
+        pinHeight = basePinHeight * size;
+        // 由北往南畫，南邊（畫面下方）的 pin 蓋在北邊的上面 / Draw north to south so lower pins overlap the ones above
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < places.size(); i++) {
+            order.add(i);
+        }
+        order.sort((a, b) -> Double.compare(places.get(b).latitude, places.get(a).latitude));
+        drawOrder.clear();
+        drawOrder.addAll(order);
         setContentDescription("台灣地圖，共 " + places.size() + " 個地點");
         invalidate();
     }
@@ -155,7 +175,7 @@ public class TaiwanMapView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         float padX = Ui.dp(getContext(), 16);
-        float padTop = pinHeight + Ui.dp(getContext(), 4);    // 北邊留 pin 的高度 / room for pins at the north end
+        float padTop = basePinHeight + Ui.dp(getContext(), 4);    // 北邊留 pin 的高度 / room for pins at the north end
         float availW = w - padX * 2;
         float availH = h - padTop - getPaddingBottom() - Ui.dp(getContext(), 8);
         double lonSpan = MAX_LON - MIN_LON;
@@ -197,7 +217,7 @@ public class TaiwanMapView extends View {
         canvas.drawPath(ridgePath, ridgePaint);
 
         // 先畫沒選中的，再畫選中的（放大 1.3 倍，在最上層）/ Unselected pins first, then the selected one enlarged on top
-        for (int i = 0; i < places.size(); i++) {
+        for (int i : drawOrder) {
             if (places.get(i) != selected) {
                 drawPin(canvas, places.get(i), litFlags.get(i), 1f);
             }

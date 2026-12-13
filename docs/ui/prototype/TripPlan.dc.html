@@ -19,18 +19,26 @@
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><p style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">規劃行程</p></header>
 <div class="scroll" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 86px; padding: 6px 20px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
-<h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">地點與路線</h2>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px"><h2 style="margin: 0; font-size: 15px; font-weight: 700">地點與路線</h2><button type="button" onClick="{{openSheet}}" aria-label="{{changeAria}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #8FA88A; background: none; color: #2F5D3A; font-size: 13px">更換地點</button></div>
 <div style="display: flex; gap: 12px; align-items: center">
 <svg width="80" height="56" viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" rx="10" fill="#EAF0E2"/><path d="M10 46c10-6 14-18 26-18s14-10 22-16 10-4 12-6" fill="none" stroke="#1F3B26" stroke-width="2.5" stroke-linecap="round"/><circle cx="10" cy="46" r="4" fill="#FFFDF8" stroke="#1F3B26" stroke-width="2"/><circle cx="70" cy="6" r="4" fill="#A85F32"/></svg>
-<div style="flex: 1"><p style="margin: 0; font-size: 16px; font-weight: 700">松雪樓 → 合歡山主峰</p><p style="margin: 2px 0 0; font-size: 12px; color: #5E6658">原路來回 · 南投縣仁愛鄉</p></div>
+<div style="flex: 1"><p style="margin: 0; font-size: 16px; font-weight: 700">{{routeName}}</p><p style="margin: 2px 0 0; font-size: 12px; color: #5E6658">{{routeSub}}</p></div>
 </div>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; text-align: center">
-<div style="background: #F4F0E6; border-radius: 10px; padding: 8px"><p style="margin: 0; font-size: 11px; color: #5E6658">來回距離</p><p style="margin: 2px 0 0; font-size: 15px; font-weight: 700">4.4 km</p></div>
-<div style="background: #F4F0E6; border-radius: 10px; padding: 8px"><p style="margin: 0; font-size: 11px; color: #5E6658">爬升</p><p style="margin: 2px 0 0; font-size: 15px; font-weight: 700">+312 m</p></div>
-<div style="background: #F4F0E6; border-radius: 10px; padding: 8px"><p style="margin: 0; font-size: 11px; color: #5E6658">預估時間</p><p style="margin: 2px 0 0; font-size: 15px; font-weight: 700">2 時 45 分</p></div>
+<sc-if value="{{isWater}}" hint-placeholder-val="{{ false }}">
+<label style="display: block; margin-top: 12px; font-size: 13px; color: #5E6658">活動時間（分鐘）<input type="number" min="1" value="{{duration}}" onChange="{{onDuration}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 6px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label>
+</sc-if>
+<sc-if value="{{needInputs}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 10px; margin-top: 12px">
+<sc-if value="{{needDist}}" hint-placeholder-val="{{ false }}"><label style="flex: 1; font-size: 13px; color: #5E6658">{{distLabel}}<input type="number" min="0" step="0.1" value="{{distInput}}" onChange="{{onDist}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 6px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label></sc-if>
+<sc-if value="{{needClimb}}" hint-placeholder-val="{{ false }}"><label style="flex: 1; font-size: 13px; color: #5E6658">爬升（m）<input type="number" min="0" value="{{climbInput}}" onChange="{{onClimb}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 6px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label></sc-if>
 </div>
-<p style="margin: 8px 0 0; font-size: 12px; color: #5E6658">預估方式：平地每小時 2 km，每爬升 300 m 多加 30 分鐘。</p>
-<button type="button" style="margin-top: 8px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed #8FA88A; background: none; color: #2F5D3A; font-size: 13px">＋ 加入下一個地點（例如 石門山）</button>
+<p style="margin: 6px 0 0; font-size: 12px; color: #5E6658">{{missingNote}}</p>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat({{statCols}}, minmax(0, 1fr)); gap: 8px; margin-top: 12px; text-align: center">
+<sc-for list="{{stats}}" as="st" hint-placeholder-count="3"><div style="background: #F4F0E6; border-radius: 10px; padding: 8px"><p style="margin: 0; font-size: 11px; color: #5E6658">{{st.label}}</p><p style="margin: 2px 0 0; font-size: 15px; font-weight: 700">{{st.value}}</p></div></sc-for>
+</div>
+<p style="margin: 8px 0 0; font-size: 12px; color: #5E6658">{{how}}</p>
+<sc-if value="{{isHike}}" hint-placeholder-val="{{ true }}"><button type="button" style="margin-top: 8px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed #8FA88A; background: none; color: #2F5D3A; font-size: 13px">＋ 加入下一個地點（例如 石門山）</button></sc-if>
 </section>
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
 <h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">時間</h2>
@@ -42,19 +50,19 @@
 <div role="group" aria-label="休息時間" style="display: flex; gap: 6px">
 <sc-for list="{{buffers}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="flex: 1; height: 36px; border-radius: 18px; font-size: 13px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button></sc-for>
 </div>
-<div style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #DDE7D2; color: #1F3B26; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px">預計下山時間</span><b aria-live="polite" style="font-size: 20px">{{returnTime}}</b></div>
+<div style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #DDE7D2; color: #1F3B26; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px">{{returnLabel}}</span><b aria-live="polite" style="font-size: 20px">{{returnTime}}</b></div>
 </section>
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
-<h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">天氣預報 · 合歡山 12/19</h2>
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; text-align: center">
+<h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">天氣預報 · {{placeName}} 12/19</h2>
+<div style="display: grid; grid-template-columns: repeat({{hourCols}}, minmax(0, 1fr)); gap: 4px; text-align: center">
 <sc-for list="{{hours}}" as="h" hint-placeholder-count="6">
 <div style="padding: 8px 0; border-radius: 10px; background: {{h.bg}}"><p style="margin: 0; font-size: 11px; color: #5E6658">{{h.t}}</p>
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{h.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin: 4px 0"><path d="{{h.icon}}"/></svg>
 <p style="margin: 0; font-size: 14px; font-weight: 700">{{h.temp}}</p></div>
 </sc-for>
 </div>
-<p style="margin: 10px 0 0; font-size: 13px; color: #1E2A20">降雨 10% · 風速 15 km/h · 日出 06:28</p>
-<p style="margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #F2E1D3; color: #7A4020; font-size: 13px; line-height: 1.5">清晨低於 0°C，步道可能結冰，已在裝備清單加入「冰爪」。</p>
+<p style="margin: 10px 0 0; font-size: 13px; color: #1E2A20; line-height: 1.5">{{weatherSource}}</p>
+<sc-if value="{{freezing}}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #F2E1D3; color: #7A4020; font-size: 13px; line-height: 1.5">{{iceWarning}}</p></sc-if>
 </section>
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
 <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">裝備清單</h2><span style="font-size: 13px; color: #5E6658">{{gearDone}} / {{gearTotal}}</span></div>
@@ -78,42 +86,145 @@
 </section>
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
 <h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 700">緊急聯絡人</h2>
-<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 20px; background: #E9E3D3; display: flex; align-items: center; justify-content: center; font-weight: 700">媽</span>
-<span style="flex: 1"><span style="display: block; font-size: 15px">媽媽</span><span style="display: block; font-size: 12px; color: #5E6658">0912-***-678 · 簡訊＋App 通知</span></span>
-<button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E2DAC6; background: none; color: #1E2A20; font-size: 13px">更換</button></div>
-<p style="margin: 10px 0 0; font-size: 12px; color: #5E6658; line-height: 1.6">出發後會傳位置連結給緊急聯絡人。過了預計下山時間會先提醒你，30 分鐘內沒回應才通知對方。</p>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 20px; background: {{contact.bg}}; color: {{contact.fg}}; display: flex; align-items: center; justify-content: center; font-weight: 700">{{contact.initial}}</span>
+<span style="flex: 1"><span style="display: block; font-size: 15px">{{contact.name}}</span><span style="display: block; font-size: 12px; color: #5E6658">{{contact.sub}}</span></span>
+<button type="button" onClick="{{openContact}}" aria-label="更換緊急聯絡人，目前是 {{contact.name}}" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E2DAC6; background: none; color: #1E2A20; font-size: 13px">更換</button></div>
+<p style="margin: 10px 0 0; font-size: 12px; color: #5E6658; line-height: 1.6">過了預計下山時間會先提醒你，30 分鐘內沒回應才通知聯絡人。聯絡人是 App 好友會收到 App 通知；不管是不是好友，管理後台都會留紀錄。按「更換」可以選好友或輸入姓名電話。</p>
 </section>
 </div>
 <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #F4F0E6; border-top: 1px solid #E2DAC6; display: flex; gap: 10px">
 <button type="button" onClick="{{save}}" style="flex: 1; height: 50px; border-radius: 25px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px">{{saveLabel}}</button>
 <a href="TripLive.dc.html" style="flex: 2; height: 50px; border-radius: 25px; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">出發並開啟安全分享</a>
 </div>
+<sc-if value="{{contactOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5">
+<button type="button" onClick="{{closeContact}}" aria-label="關閉選單" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
+<div role="dialog" aria-label="緊急聯絡人" style="position: absolute; left: 0; right: 0; bottom: 0; background: #F4F0E6; border-radius: 20px 20px 0 0; padding: 10px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C8BFA9; margin-bottom: 6px"></span>
+<p style="margin: 0 0 6px; font-size: 18px; font-weight: 700">緊急聯絡人</p>
+<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}">
+<label style="font-size: 13px; color: #5E6658">姓名<input type="text" value="{{typedName}}" onChange="{{onTypedName}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label>
+<label style="margin-top: 8px; font-size: 13px; color: #5E6658">手機<input type="tel" value="{{typedPhone}}" onChange="{{onTypedPhone}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label>
+<sc-if value="{{typedProblem}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; font-size: 13px; color: #7A4020">姓名和手機都要填</p></sc-if>
+<div style="display: flex; gap: 10px; margin-top: 12px"><button type="button" onClick="{{cancelTyping}}" style="flex: 1; height: 44px; border-radius: 22px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px">返回</button><button type="button" onClick="{{confirmTyped}}" style="flex: 1; height: 44px; border-radius: 22px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700">確定</button></div>
+</sc-if>
+<sc-if value="{{picking}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{contactChoices}}" as="cc" hint-placeholder-count="7"><button type="button" onClick="{{cc.pick}}" style="min-height: 52px; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid #E2DAC6; background: none; text-align: left; color: #1E2A20; font-size: 15px"><span style="width: 36px; height: 36px; border-radius: 18px; flex: none; background: {{cc.bg}}; color: #FFFDF8; font-weight: 700; display: flex; align-items: center; justify-content: center">{{cc.initial}}</span><span style="flex: 1">{{cc.name}}<span style="display: block; font-size: 12px; color: #5E6658">App 好友 · 逾時會收到 App 通知</span></span></button></sc-for>
+<button type="button" onClick="{{startTyping}}" style="min-height: 52px; display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; color: #2F5D3A; font-size: 15px; font-weight: 700"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 18px; flex: none; border: 1px dashed #8FA88A; display: flex; align-items: center; justify-content: center">＋</span>輸入其他人的姓名和電話…</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5">
+<button type="button" onClick="{{closeSheet}}" aria-label="關閉選單" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
+<div role="dialog" aria-label="選擇地點" style="position: absolute; left: 0; right: 0; bottom: 0; height: 640px; background: #F4F0E6; border-radius: 20px 20px 0 0; padding: 10px 20px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C8BFA9"></span>
+<p style="margin: 0; font-size: 18px; font-weight: 700">選擇地點</p>
+<label style="font-size: 13px; color: #5E6658">搜尋山名、地點或縣市<input type="search" value="{{query}}" onChange="{{onQuery}}" placeholder="例如 玉山、南投、日月潭" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"/></label>
+<div role="group" aria-label="運動篩選" style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{sportChips}}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</button></sc-for>
+</div>
+<div class="scroll" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+<sc-for list="{{choices}}" as="p" hint-placeholder-count="8"><button type="button" onClick="{{p.pick}}" style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 0; border: 0; border-bottom: 1px solid #E2DAC6; background: none; text-align: left; color: #1E2A20"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 5px; flex: none; background: {{p.color}}"></span><span style="flex: 1"><span style="display: block; font-size: 15px; font-weight: {{p.weight}}">{{p.name}}</span><span style="display: block; font-size: 12px; color: #5E6658">{{p.sub}}</span></span></button></sc-for>
+<sc-if value="{{noChoices}}" hint-placeholder-val="{{ false }}"><p style="margin: 16px 0 0; font-size: 14px; color: #5E6658">找不到符合的地點</p></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { buffer: 30, gear: { 0: true, 1: true, 2: true, 5: true, 6: true }, friends: { 0: true, 1: true }, saved: false }; }
+  constructor(p) { super(p); this.state = { buffer: 30, gear: { 0: true, 1: true, 2: true, 5: true, 6: true }, friends: { 0: true, 1: true }, saved: false,
+    placeId: 1, sheet: false, query: '', sport: null, dist: '', climb: '', duration: 90,
+    contact: { name: '媽媽', phone: '0912-345-678', friend: false }, contactSheet: false, typing: false, typedName: '', typedPhone: '', typedProblem: false }; }
   renderVals() {
     const s = this.state;
-    const start = 5 * 60, walk = 165;
-    const end = start + walk + s.buffer;
-    const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    // 地點：id、名稱、縣市、鄉鎮、運動、海拔、距離（登山單程）、爬升、百岳編號，與 App 的 DemoData 相同
+    // Places: id, name, county, township, sport, elevation, distance (one way for hikes), climb, 100-peaks rank; same as the app's DemoData
+    const PL = [[1,"合歡山主峰","南投縣","仁愛鄉","HIKE",3417,2.2,312,37],[2,"玉山主峰","南投縣","信義鄉","HIKE",3952,10.9,1340,1],[3,"雪山主峰","台中市","和平區","HIKE",3886,10.9,1750,2],[4,"七星山","台北市","北投區","HIKE",1120,2.4,320,null],[5,"小琉球浮潛","屏東縣","琉球鄉","WATER",null,null,null,null],[6,"墾丁南灣","屏東縣","恆春鎮","WATER",null,null,null,null],[7,"龜山島海泳","宜蘭縣","頭城鎮","WATER",null,1.5,null,null],[8,"大佳河濱路跑","台北市","中山區","RUN",null,5.0,null,null],[9,"台南古都馬拉松","台南市","東區","RUN",null,42.2,null,null],[10,"日月潭環湖","南投縣","魚池鄉","BIKE",null,30.0,null,null],[11,"太魯閣峽谷","花蓮縣","秀林鄉","BIKE",null,19.0,null,null],[12,"花東縱谷","台東縣","池上鄉","BIKE",null,40.0,null,null],[13,"和平島海水浴池","基隆市","中正區","WATER",null,null,null,null],[14,"基隆山","新北市","瑞芳區","HIKE",588,null,null,null],[15,"福隆海水浴場","新北市","貢寮區","WATER",null,null,null,null],[16,"淡水金色水岸自行車道","新北市","淡水區","BIKE",null,null,null,null],[17,"拉拉山巨木步道","桃園市","復興區","HIKE",null,null,null,null],[18,"石門水庫環湖","桃園市","龍潭區","BIKE",null,null,null,null],[19,"十七公里海岸線","新竹市","香山區","BIKE",null,17.0,null,null],[20,"五指山","新竹縣","竹東鎮","HIKE",1062,null,null,null],[21,"大霸尖山","新竹縣","尖石鄉","HIKE",3492,null,null,28],[22,"火炎山","苗栗縣","三義鄉","HIKE",null,null,null,null],[23,"通霄海水浴場","苗栗縣","通霄鎮","WATER",null,null,null,null],[24,"大坑頭嵙山","台中市","北屯區","HIKE",859,null,null,null],[25,"東豐自行車綠廊","台中市","豐原區","BIKE",null,12.0,null,null],[26,"王功漁港自行車道","彰化縣","芳苑鄉","BIKE",null,null,null,null],[27,"田中馬拉松","彰化縣","田中鎮","RUN",null,42.2,null,null],[28,"華山觀光步道","雲林縣","古坑鄉","HIKE",null,null,null,null],[29,"蘭潭環湖路跑","嘉義市","東區","RUN",null,null,null,null],[30,"阿里山大塔山","嘉義縣","阿里山鄉","HIKE",2663,null,null,null],[31,"漁光島海灘","台南市","安平區","WATER",null,null,null,null],[32,"柴山","高雄市","鼓山區","HIKE",356,null,null,null],[33,"旗津海岸自行車道","高雄市","旗津區","BIKE",null,null,null,null],[34,"愛河河畔路跑","高雄市","前金區","RUN",null,null,null,null],[35,"抹茶山聖母步道","宜蘭縣","礁溪鄉","HIKE",null,null,null,null],[36,"冬山河自行車道","宜蘭縣","冬山鄉","BIKE",null,null,null,null],[37,"秀姑巒溪泛舟","花蓮縣","瑞穗鄉","WATER",null,24.0,null,null],[38,"砂卡礑步道","花蓮縣","秀林鄉","HIKE",null,4.1,null,null],[39,"杉原灣浮潛","台東縣","卑南鄉","WATER",null,null,null,null]];
+    const SP = { HIKE: ['登山', '#2E8540'], WATER: ['水上', '#2F6DA8'], RUN: ['路跑', '#D07A34'], BIKE: ['自行車', '#8E5BB5'] };
+    const [id, name, county, town, sport, , kmOne, climbData, baiyue] = PL.find(p => p[0] === s.placeId);
+    const hike = sport === 'HIKE', water = sport === 'WATER';
+    const num = v => { const n = parseFloat(v); return isNaN(n) || n < 0 ? 0 : n; };
+    const km = water ? 0 : (kmOne != null ? (hike ? kmOne * 2 : kmOne) : num(s.dist));
+    const climb = hike ? (climbData != null ? climbData : Math.round(num(s.climb))) : 0;
+    // 預估：登山 2 km/h＋每 300 m 爬升 30 分；路跑 8 km/h；自行車 15 km/h；水上自己填 / Estimate per sport, same as the app
+    const minutes = hike ? Math.round(km / 2 * 60 + climb / 300 * 30) : sport === 'RUN' ? Math.round(km / 8 * 60) : sport === 'BIKE' ? Math.round(km / 15 * 60) : Math.round(num(s.duration));
+    const start = 5 * 60, end = start + minutes + s.buffer;
+    const hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const dur = m => Math.floor(m / 60) + ' 時 ' + (m % 60) + ' 分';
+    const fmtKm = k => (Number.isInteger(k) ? k : k.toFixed(1)) + ' km';
+    const needDist = !water && kmOne == null, needClimb = hike && climbData == null;
+    const stats = water ? [{ label: '活動時間', value: dur(minutes) }]
+      : hike ? [{ label: '來回距離', value: fmtKm(km) }, { label: '爬升', value: '+' + climb + ' m' }, { label: '預估時間', value: dur(minutes) }]
+      : [{ label: '距離', value: fmtKm(km) }, { label: '預估時間', value: dur(minutes) }];
     const SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2', MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', CLOUD = 'M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z';
-    const H = [['05', MOON, -2], ['06', MOON, -1], ['07', SUN, 0], ['08', SUN, 3], ['09', CLOUD, 5], ['10', CLOUD, 7]];
+    // 天氣（示範）：合歡山用登山預報（12 小時一段），其他用鄉鎮預報（逐時）/ Weather (demo): mountain forecast for Hehuan, township forecast elsewhere
+    const mountain = id === 1;
+    const W = mountain ? [['夜間', MOON, -2, -5], ['白天', CLOUD, 6, 2], ['夜間', MOON, 1, -2]]
+      : [['05 時', MOON, 14, 14], ['06 時', SUN, 14, 14], ['07 時', SUN, 15, 15], ['08 時', SUN, 17, 17], ['09 時', CLOUD, 19, 19], ['10 時', CLOUD, 20, 20]];
+    const lowest = Math.min(...W.map(w => w[3]));
     const G = [['頭燈＋備用電池', false], ['保暖層（羽絨衣）', true], ['手套、毛帽', true], ['冰爪', true], ['雨衣', false], ['水 1.5 L', false], ['行動糧', false], ['行動電源', false]];
     const F = [['小美', '#2F6DA8'], ['大熊', '#A85F32'], ['阿哲', '#8E5BB5'], ['小安', '#5E6658']];
+    // 可以當緊急聯絡人的 App 好友（示範資料）/ App friends who can be the emergency contact (demo data)
+    const CF = [['阿哲', '#8E5BB5'], ['小美', '#2F6DA8'], ['大熊', '#A85F32'], ['小安', '#5E6658'], ['阿凱', '#2E8540'], ['Mia', '#D07A34'], ['老王', '#1F3B26']];
+    const c = s.contact;
+    const mask = p => p && p.length >= 7 ? p.slice(0, 4) + '-***-' + p.slice(-3) : (p || '沒有電話');
+    const q = s.query.trim().replace(/臺/g, '台');
+    const choices = PL.filter(p => (!s.sport || p[4] === s.sport) && (!q || (p[1] + p[2] + p[3]).replace(/臺/g, '台').includes(q)));
     return {
+      placeName: name,
+      routeName: hike ? (id === 1 ? '松雪樓' : '登山口') + ' → ' + name : name,
+      routeSub: (hike ? '原路來回' : water ? '水上活動' : '完整路線') + ' · ' + county + town,
+      changeAria: '更換地點，目前是 ' + name,
+      isHike: hike, isWater: water,
+      needDist, needClimb, needInputs: needDist || needClimb,
+      distLabel: hike ? '來回距離（km）' : '距離（km）', distInput: s.dist, climbInput: s.climb, duration: s.duration,
+      missingNote: '這個地點還沒有' + (needDist && needClimb ? '距離和爬升' : needDist ? '距離' : '爬升') + '資料，請自己填。',
+      onDist: e => this.setState({ dist: e.target.value }), onClimb: e => this.setState({ climb: e.target.value }), onDuration: e => this.setState({ duration: e.target.value }),
+      stats, statCols: stats.length,
+      how: hike ? '預估方式：平地每小時 2 km，每爬升 300 m 多加 30 分鐘。' : sport === 'RUN' ? '預估方式：路跑每小時 8 km。' : sport === 'BIKE' ? '預估方式：自行車每小時 15 km。' : '水上活動依海況差很多，請自己填預計活動時間。',
       buffers: [0, 30, 60].map(b => { const on = s.buffer === b;
         return { label: b ? '+' + b + ' 分' : '不休息', on: String(on), bg: on ? '#2F5D3A' : '#FFFDF8', fg: on ? '#FFFDF8' : '#1E2A20', border: on ? '#2F5D3A' : '#E2DAC6', pick: () => this.setState({ buffer: b }) }; }),
+      returnLabel: hike ? '預計下山時間' : '預計結束時間',
       returnTime: hhmm(end),
-      hours: H.map(([t, icon, temp]) => ({ t: t + ' 時', icon, temp: temp + '°', ink: temp <= 0 ? '#2F6DA8' : '#A85F32', bg: temp <= 0 ? '#E6EDF2' : '#F4F0E6' })),
-      gear: G.map(([name, suggested], i) => { const on = !!s.gear[i];
-        return { name, suggested, onStr: String(on), box: on ? '#2F5D3A' : '#C8BFA9', fill: on ? '#2F5D3A' : 'transparent', strike: on ? 'line-through' : 'none', fg: on ? '#5E6658' : '#1E2A20',
+      hours: W.map(([t, icon, temp, min]) => ({ t, icon, temp: temp + '°', ink: min <= 0 ? '#2F6DA8' : '#A85F32', bg: min <= 0 ? '#E6EDF2' : '#F4F0E6' })),
+      hourCols: W.length,
+      weatherSource: (mountain ? '降雨 20% · 資料來源：中央氣象署 登山預報（育樂區 合歡山）' : '降雨 10% · 資料來源：中央氣象署 鄉鎮預報（' + county + town + '）') + ' · 示範資料',
+      freezing: lowest <= 0, iceWarning: '最低 ' + lowest + '°C，步道可能結冰，建議帶「冰爪」。',
+      gear: G.map(([gname, suggested], i) => { const on = !!s.gear[i];
+        return { name: gname, suggested, onStr: String(on), box: on ? '#2F5D3A' : '#C8BFA9', fill: on ? '#2F5D3A' : 'transparent', strike: on ? 'line-through' : 'none', fg: on ? '#5E6658' : '#1E2A20',
           toggle: () => this.setState({ gear: { ...s.gear, [i]: !on } }) }; }),
       gearDone: G.filter((_, i) => s.gear[i]).length, gearTotal: G.length,
-      friends: F.map(([name, bg], i) => { const on = !!s.friends[i];
-        return { name, bg, initial: name.slice(0, 1), onStr: String(on), ring: on ? '#1F3B26' : 'transparent', opacity: on ? 1 : 0.5, toggle: () => this.setState({ friends: { ...s.friends, [i]: !on } }) }; }),
+      friends: F.map(([fname, bg], i) => { const on = !!s.friends[i];
+        return { name: fname, bg, initial: fname.slice(0, 1), onStr: String(on), ring: on ? '#1F3B26' : 'transparent', opacity: on ? 1 : 0.5, toggle: () => this.setState({ friends: { ...s.friends, [i]: !on } }) }; }),
       saveLabel: s.saved ? '已儲存' : '儲存行程', save: () => this.setState({ saved: true }),
+      // 選地點的選單 / The place picker
+      sheetOpen: s.sheet, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      query: s.query, onQuery: e => this.setState({ query: e.target.value }),
+      sportChips: [null, 'HIKE', 'WATER', 'RUN', 'BIKE'].map(k => { const on = s.sport === k;
+        return { label: k ? SP[k][0] : '全部', on: String(on), bg: on ? '#1F3B26' : '#FFFDF8', fg: on ? '#FFFDF8' : '#1E2A20', border: on ? '#1F3B26' : '#E2DAC6', pick: () => this.setState({ sport: k }) }; }),
+      choices: choices.map(p => ({ name: p[1], color: SP[p[4]][1], weight: p[0] === id ? 700 : 400,
+        sub: p[2] + p[3] + ' · ' + SP[p[4]][0] + (p[8] ? ' · 百岳 #' + p[8] : '') + (p[0] === id ? ' · 目前選擇' : ''),
+        pick: () => this.setState({ placeId: p[0], sheet: false, saved: false, dist: '', climb: '' }) })),
+      noChoices: choices.length === 0,
+      // 緊急聯絡人：選 App 好友或自己輸入 / Emergency contact: an app friend or a typed name and phone
+      contact: { name: c.name, initial: c.name.slice(0, 1), bg: c.friend ? (CF.find(f => f[0] === c.name) || ['', '#5E6658'])[1] : '#E9E3D3', fg: c.friend ? '#FFFDF8' : '#1E2A20',
+        sub: c.friend ? 'App 好友 · 逾時會收到 App 通知' : mask(c.phone) + ' · 不是 App 好友，逾時紀錄在後台' },
+      contactOpen: s.contactSheet, typing: s.typing, picking: !s.typing,
+      openContact: () => this.setState({ contactSheet: true, typing: false, typedProblem: false }),
+      closeContact: () => this.setState({ contactSheet: false }),
+      contactChoices: CF.map(([cname, bg]) => ({ name: cname, initial: cname.slice(0, 1), bg,
+        pick: () => this.setState({ contact: { name: cname, phone: '', friend: true }, contactSheet: false }) })),
+      startTyping: () => this.setState({ typing: true, typedName: '', typedPhone: '', typedProblem: false }),
+      cancelTyping: () => this.setState({ typing: false }),
+      typedName: s.typedName, typedPhone: s.typedPhone, typedProblem: s.typedProblem,
+      onTypedName: e => this.setState({ typedName: e.target.value }), onTypedPhone: e => this.setState({ typedPhone: e.target.value }),
+      confirmTyped: () => { const n = s.typedName.trim(), p = s.typedPhone.trim();
+        if (!n || !p) { this.setState({ typedProblem: true }); return; }
+        this.setState({ contact: { name: n.slice(0, 20), phone: p.slice(0, 20), friend: false }, contactSheet: false, typing: false }); },
     };
   }
 }

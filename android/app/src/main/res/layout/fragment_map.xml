@@ -54,9 +54,10 @@
                     android:textAppearance="@style/TextAppearance.SportMap.Secondary" />
 
                 <TextView
+                    android:id="@+id/text_county_count"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="6 / 22"
+                    android:text="0 / 19"
                     android:textColor="@color/forest"
                     android:textSize="18sp"
                     android:textStyle="bold" />

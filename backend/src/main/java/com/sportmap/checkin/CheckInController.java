@@ -1,5 +1,6 @@
 package com.sportmap.checkin;
 
+import com.sportmap.common.CurrentUser;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,12 +45,12 @@ public class CheckInController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CheckInView create(@Valid @RequestBody CheckInRequest request) {
-        return CheckInView.of(checkInService.create(CheckInService.DEMO_USER_ID, request));
+        return CheckInView.of(checkInService.create(CurrentUser.id(), request));
     }
 
     @GetMapping
     public List<CheckInView> list(@RequestParam(required = false) Integer year) {
-        List<CheckIn> checkIns = checkInService.list(CheckInService.DEMO_USER_ID, year);
+        List<CheckIn> checkIns = checkInService.list(CurrentUser.id(), year);
         // 一次查出這些打卡的日誌標題 / Look up all their journal titles in one query
         Map<Long, String> titles = new HashMap<>();
         for (Journal j : journalRepository.findByCheckIn_IdIn(checkIns.stream().map(CheckIn::getId).toList())) {
@@ -60,7 +61,7 @@ public class CheckInController {
 
     @GetMapping("/lit-places")
     public List<Long> litPlaces() {
-        return checkInService.litPlaceIds(CheckInService.DEMO_USER_ID);
+        return checkInService.litPlaceIds(CurrentUser.id());
     }
 
     // 防作弊沒通過：回 422 和原因，App 直接顯示 reason

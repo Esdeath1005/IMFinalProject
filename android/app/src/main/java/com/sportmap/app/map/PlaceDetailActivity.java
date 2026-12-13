@@ -9,20 +9,40 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.sportmap.app.R;
 import com.sportmap.app.checkin.CheckInActivity;
+import com.sportmap.app.common.demo.DemoData;
+import com.sportmap.app.common.model.Place;
+import com.sportmap.app.common.network.ApiClient;
+import com.sportmap.app.common.network.PlaceApi;
 import com.sportmap.app.common.ui.BaseActivity;
 import com.sportmap.app.common.ui.Sports;
 import com.sportmap.app.common.ui.Ui;
 
+import java.util.Locale;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 /**
- * 畫面 2 地點詳情（工作包 C）。地點名稱、縣市、運動由地圖傳入，其餘目前是示範資料。
- * Screen 2: place detail (work package C). Name, county and sport come from the map; the rest is demo data.
+ * 畫面 2 地點詳情（工作包 C）。
+ * 先用地圖傳來的資料和示範資料立刻顯示，再向後端 GET /api/places/{id} 拿海拔、距離、難度並更新畫面；
+ * 連不到後端就維持示範資料。今日天氣來自 GET /api/weather（中央氣象署鄉鎮預報；沒有授權碼時維持示範值）。
+ * 造訪紀錄、徽章目前還是示範資料（造訪紀錄等工作包 D，徽章等工作包 G）。
+ *
+ * Screen 2: place detail (work package C).
+ * Shows the map's data and demo details at once, then loads elevation, distance and difficulty from
+ * GET /api/places/{id}; keeps the demo details if the backend is unreachable. Today's weather comes from
+ * GET /api/weather (CWA township forecast; the demo value stays without a key). Visits and badges are still
+ * demo data (visits wait for package D, badges for G).
  */
 public class PlaceDetailActivity extends BaseActivity {
 
+    public static final String EXTRA_ID = "id";
     public static final String EXTRA_NAME = "name";
     public static final String EXTRA_COUNTY = "county";
     public static final String EXTRA_SPORT = "sport";
@@ -35,12 +55,29 @@ public class PlaceDetailActivity extends BaseActivity {
 
         Intent intent = getIntent();
         String name = valueOr(intent.getStringExtra(EXTRA_NAME), "合歡山主峰");
-        String county = valueOr(intent.getStringExtra(EXTRA_COUNTY), "南投縣");
-        String sport = valueOr(intent.getStringExtra(EXTRA_SPORT), "HIKE");
+        // 只給名稱時（例如從日誌打開），用名稱找地點，不要預設成第 1 個地點
+        // With only a name (e.g. from a journal), find the place by name instead of defaulting to place 1
+        Place byName = intent.hasExtra(EXTRA_ID) ? null : findByName(name);
+        String county = valueOr(intent.getStringExtra(EXTRA_COUNTY), byName != null ? byName.county : "南投縣");
+        String sport = valueOr(intent.getStringExtra(EXTRA_SPORT), byName != null ? byName.sportType : "HIKE");
         boolean lit = intent.getBooleanExtra(EXTRA_LIT, true);
 
-        ((TextView) findViewById(R.id.text_name)).setText(name);
-        ((TextView) findViewById(R.id.text_subtitle)).setText(county + " · " + Sports.label(sport));
+        long id = intent.hasExtra(EXTRA_ID) ? intent.getLongExtra(EXTRA_ID, 1) : (byName != null ? byName.id : -1);
+
+        // 先用地圖傳來的資料，加上同 id 的示範資料 / Start with the map's data plus the demo details for this id
+        Place start = DemoData.place(id);
+        if (start == null || !name.equals(start.name)) {
+            start = new Place();
+            start.id = id;
+        }
+        start.name = name;
+        start.county = county;
+        start.sportType = sport;
+        showDetails(start);
+        if (id > 0) {
+            loadDetails(id);
+            loadWeather(id);
+        }
         TextView litTag = findViewById(R.id.text_lit_tag);
         if (lit) {
             // 與原型相同：深綠底、白字、打勾 / Same as the prototype: dark green, white text, check mark
@@ -55,12 +92,6 @@ public class PlaceDetailActivity extends BaseActivity {
             litTag.setBackgroundResource(R.drawable.bg_tag_sand);
             litTag.setTextColor(Ui.color(this, R.color.text_primary));
         }
-
-        // 示範資料 / Demo data
-        addStat("海拔", "3,417 m");
-        addStat("步道", "2.2 km");
-        addStat("難度", "入門");
-        addStat("今日天氣", "4°C 晴");
 
         if (lit) {
             ((TextView) findViewById(R.id.text_visits_title)).setText("造訪紀錄 · 3 次");
@@ -77,8 +108,102 @@ public class PlaceDetailActivity extends BaseActivity {
 
         findViewById(R.id.btn_check_in).setOnClickListener(v ->
                 startActivity(new Intent(this, CheckInActivity.class).putExtra(CheckInActivity.EXTRA_PLACE_NAME, name)));
+        // 規劃這個地點的行程 / Plan a trip to this place
         findViewById(R.id.btn_plan_trip).setOnClickListener(v ->
-                startActivity(new Intent(this, com.sportmap.app.trip.TripPlanActivity.class)));
+                startActivity(new Intent(this, com.sportmap.app.trip.TripPlanActivity.class)
+                        .putExtra(com.sportmap.app.trip.TripPlanActivity.EXTRA_PLACE_ID, id)));
+    }
+
+    // 示範值；後端有真的預報才換 / Demo value until the backend has a real forecast
+    private String todayWeather = "4°C 晴";
+    private Place shownPlace;
+
+    // 接下來 24 小時的第一筆預報 / The first entry of the next 24 hours
+    private void loadWeather(long id) {
+        ApiClient.create(com.sportmap.app.trip.WeatherApi.class).forecast(id, null)
+                .enqueue(new Callback<com.sportmap.app.trip.Weather>() {
+                    @Override
+                    public void onResponse(@NonNull Call<com.sportmap.app.trip.Weather> call,
+                                           @NonNull Response<com.sportmap.app.trip.Weather> response) {
+                        com.sportmap.app.trip.Weather w = response.body();
+                        if (isFinishing() || w == null || w.demo || w.hours.isEmpty()) {
+                            return;   // 示範資料就保留原本的示範值 / Keep the demo value for demo data
+                        }
+                        com.sportmap.app.trip.Weather.Hour now = w.hours.get(0);
+                        todayWeather = (now.temperature != null ? now.temperature + "°C " : "")
+                                + (now.weather != null ? now.weather : "");
+                        showDetails(shownPlace);
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<com.sportmap.app.trip.Weather> call, @NonNull Throwable t) {
+                        // 連不到後端：保留示範值 / Backend unreachable: keep the demo value
+                    }
+                });
+    }
+
+    // 向後端拿這個地點的詳細資料 / Load this place's details from the backend
+    private void loadDetails(long id) {
+        ApiClient.create(PlaceApi.class).getPlace(id).enqueue(new Callback<Place>() {
+            @Override
+            public void onResponse(@NonNull Call<Place> call, @NonNull Response<Place> response) {
+                if (!isFinishing() && response.isSuccessful() && response.body() != null) {
+                    showDetails(response.body());
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<Place> call, @NonNull Throwable t) {
+                // 連不到後端：保留示範資料，地圖頁已經提示過 / Backend unreachable: keep the demo details; the map already said so
+            }
+        });
+    }
+
+    // 標題與「海拔、步道、難度、天氣」四格 / Title and the elevation, route, difficulty and weather boxes
+    private void showDetails(Place p) {
+        shownPlace = p;
+        ((TextView) findViewById(R.id.text_name)).setText(p.name);
+        StringBuilder subtitle = new StringBuilder(p.county);
+        if (p.township != null) {
+            subtitle.append(" · ").append(p.township);
+        }
+        subtitle.append(" · ").append(Sports.label(p.sportType));
+        if (p.baiyueRank != null) {
+            subtitle.append(" · 百岳 #").append(p.baiyueRank);
+        }
+        ((TextView) findViewById(R.id.text_subtitle)).setText(subtitle);
+
+        ((LinearLayout) findViewById(R.id.row_stats)).removeAllViews();
+        if (p.elevationM != null) {
+            addStat("海拔", String.format(Locale.US, "%,d m", p.elevationM));
+        }
+        if (p.distanceKm != null) {
+            addStat("HIKE".equals(p.sportType) ? "步道" : "路線", formatKm(p.distanceKm));
+        }
+        if (p.difficulty != null) {
+            addStat("難度", p.difficulty);
+        }
+        // 天氣：後端有中央氣象署資料就換掉示範值 / Weather: replaced by the CWA forecast when the backend has it
+        addStat("今日天氣", todayWeather);
+    }
+
+    // 30.0 顯示成「30 km」，2.2 顯示成「2.2 km」/ Show 30.0 as "30 km" and 2.2 as "2.2 km"
+    static String formatKm(double km) {
+        if (km == Math.rint(km)) {
+            return String.format(Locale.US, "%d km", (long) km);
+        }
+        return String.format(Locale.US, "%.1f km", km);
+    }
+
+    /** 依名稱找示範地點，找不到回 null / Find a demo place by name, or null */
+    @Nullable
+    static Place findByName(String name) {
+        for (Place p : DemoData.places()) {
+            if (p.name.equals(name)) {
+                return p;
+            }
+        }
+        return null;
     }
 
     private static String valueOr(String value, String fallback) {

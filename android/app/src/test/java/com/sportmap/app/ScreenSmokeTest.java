@@ -2,6 +2,9 @@ package com.sportmap.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
 import android.view.View;
@@ -91,6 +94,14 @@ public class ScreenSmokeTest {
     }
 
     @Test
+    public void countyProgressCountsLitCounties() {
+        // 示範點亮的 5 個地點分布在南投、台北、花蓮 3 個縣市；地點涵蓋本島 19 縣市
+        // The 5 demo lit places are in 3 counties; the places cover all 19 main-island counties
+        assertEquals(39, DemoData.places().size());
+        assertEquals("3 / 19", com.sportmap.app.map.MapFragment.countyProgress(DemoData.places()));
+    }
+
+    @Test
     public void achievementTabsOpen() {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_achievements);
@@ -111,6 +122,48 @@ public class ScreenSmokeTest {
                 .putExtra(PlaceDetailActivity.EXTRA_LIT, false);
         PlaceDetailActivity activity = Robolectric.buildActivity(PlaceDetailActivity.class, intent).setup().get();
         assertNotNull(activity.findViewById(R.id.text_name));
+    }
+
+    @Test
+    public void placeDetailShowsDetailsForThePlace() {
+        // 連不到後端時，用同 id 的示範資料 / Without a backend, the demo details for the same id are shown
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), PlaceDetailActivity.class)
+                .putExtra(PlaceDetailActivity.EXTRA_ID, 2L)
+                .putExtra(PlaceDetailActivity.EXTRA_NAME, "玉山主峰")
+                .putExtra(PlaceDetailActivity.EXTRA_COUNTY, "南投縣")
+                .putExtra(PlaceDetailActivity.EXTRA_SPORT, "HIKE");
+        PlaceDetailActivity activity = Robolectric.buildActivity(PlaceDetailActivity.class, intent).setup().get();
+        assertEquals("南投縣 · 信義鄉 · 登山 · 百岳 #1", ((TextView) activity.findViewById(R.id.text_subtitle)).getText().toString());
+        String stats = allText(activity.findViewById(R.id.row_stats));
+        assertTrue(stats, stats.contains("3,952 m"));
+        assertTrue(stats, stats.contains("10.9 km"));
+        assertTrue(stats, stats.contains("進階"));
+
+        // 水上地點沒有海拔 / A water place has no elevation box
+        Intent water = new Intent(ApplicationProvider.getApplicationContext(), PlaceDetailActivity.class)
+                .putExtra(PlaceDetailActivity.EXTRA_ID, 5L)
+                .putExtra(PlaceDetailActivity.EXTRA_NAME, "小琉球浮潛")
+                .putExtra(PlaceDetailActivity.EXTRA_COUNTY, "屏東縣")
+                .putExtra(PlaceDetailActivity.EXTRA_SPORT, "WATER");
+        PlaceDetailActivity waterActivity = Robolectric.buildActivity(PlaceDetailActivity.class, water).setup().get();
+        String waterStats = allText(waterActivity.findViewById(R.id.row_stats));
+        assertFalse(waterStats, waterStats.contains("海拔"));
+        assertTrue(waterStats, waterStats.contains("入門"));
+    }
+
+    // 把一個畫面區塊裡所有文字串起來 / Join every text inside a view tree
+    private static String allText(View view) {
+        if (view instanceof TextView) {
+            return ((TextView) view).getText() + " ";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                sb.append(allText(group.getChildAt(i)));
+            }
+        }
+        return sb.toString();
     }
 
     @Test
@@ -432,6 +485,345 @@ public class ScreenSmokeTest {
         ((ChipGroup) activity.findViewById(R.id.chips_rest)).getChildAt(2).performClick();   // +60 分 / +60 min
         assertEquals("08:43", ((TextView) activity.findViewById(R.id.text_return_time)).getText().toString());
         assertEquals("已準備 5 / 8", ((TextView) activity.findViewById(R.id.text_gear_count)).getText().toString());
+    }
+
+    @Test
+    public void tripListShowsUpcomingAndDoneTrips() {
+        // 連不到後端時顯示示範行程：1 個即將出發＋1 個賽事、2 個已完成
+        // Without a backend the demo trips show: 1 upcoming + 1 event, 2 done
+        TripsActivity activity = Robolectric.buildActivity(TripsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        String upcoming = allText(activity.findViewById(R.id.list_upcoming_trips));
+        assertTrue(upcoming, upcoming.contains("合歡山主峰 雪季二訪"));
+        assertTrue(upcoming, upcoming.contains("12/19 週六 05:00 出發 · 預計 08:13 下山"));
+        assertTrue(upcoming, upcoming.contains("和小美、大熊"));
+        assertTrue(upcoming, upcoming.contains("裝備 5/8"));
+        String done = allText(activity.findViewById(R.id.list_done_trips));
+        assertTrue(done, done.contains("10/04 · 2 時 30 分"));
+        assertTrue(done, done.contains("11/15 · 1 時 40 分"));
+    }
+
+    @Test
+    public void tripEstimateDependsOnSport() {
+        assertEquals(163, TripPlanActivity.estimateMinutes("HIKE", 4.4, 312, 0));
+        assertEquals(75, TripPlanActivity.estimateMinutes("RUN", 10, 0, 0));
+        assertEquals(120, TripPlanActivity.estimateMinutes("BIKE", 30, 500, 0));   // 自行車不算爬升 / Cycling ignores climb
+        assertEquals(90, TripPlanActivity.estimateMinutes("WATER", 0, 0, 90));
+    }
+
+    @Test
+    public void tripPlanForWaterAsksForActivityTime() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), TripPlanActivity.class)
+                .putExtra(TripPlanActivity.EXTRA_PLACE_ID, 5L);   // 小琉球浮潛 / Xiaoliuqiu snorkelling
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class, intent).setup().get();
+        assertEquals("小琉球浮潛", ((TextView) activity.findViewById(R.id.text_route_name)).getText().toString());
+        assertEquals("1 時 30 分", ((TextView) activity.findViewById(R.id.text_estimate)).getText().toString());
+        // 05:00 出發＋90 分＋休息 30 分 / 05:00 start + 90 min + 30 min rest
+        assertEquals("07:00", ((TextView) activity.findViewById(R.id.text_return_time)).getText().toString());
+        ((android.widget.EditText) activity.findViewById(R.id.input_duration)).setText("120");
+        assertEquals("07:30", ((TextView) activity.findViewById(R.id.text_return_time)).getText().toString());
+        assertNull(activity.findViewById(R.id.input_climb));
+    }
+
+    @Test
+    public void tripPlanAsksForMissingDistanceAndClimb() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), TripPlanActivity.class)
+                .putExtra(TripPlanActivity.EXTRA_PLACE_ID, 14L);   // 基隆山：沒有距離、爬升資料 / No distance or climb data
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class, intent).setup().get();
+        assertEquals("登山口 → 基隆山", ((TextView) activity.findViewById(R.id.text_route_name)).getText().toString());
+        ((android.widget.EditText) activity.findViewById(R.id.input_distance)).setText("3");
+        ((android.widget.EditText) activity.findViewById(R.id.input_climb)).setText("300");
+        // 3 km ÷ 2 km/h = 90 分＋爬升 300 m 30 分 / 90 min walking + 30 min for 300 m climb
+        assertEquals("2 時 0 分", ((TextView) activity.findViewById(R.id.text_estimate)).getText().toString());
+        assertEquals("07:30", ((TextView) activity.findViewById(R.id.text_return_time)).getText().toString());
+    }
+
+    @Test
+    public void longPressingATripAsksBeforeDeleting() {
+        TripsActivity activity = Robolectric.buildActivity(TripsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        LinearLayout upcoming = activity.findViewById(R.id.list_upcoming_trips);
+        upcoming.getChildAt(0).performLongClick();
+        ShadowLooper.idleMainLooper();
+        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull(dialog);
+        assertTrue(dialog.isShowing());
+        // 取消就不會刪 / Cancelling deletes nothing
+        ((androidx.appcompat.app.AlertDialog) dialog).getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertFalse(dialog.isShowing());
+        assertTrue(allText(upcoming).contains("合歡山主峰 雪季二訪"));
+    }
+
+    @Test
+    public void tripLiveFollowsTheBackendTrip() {
+        // 用沒有 id 的方式打開（不會呼叫後端），再套用一個後端回傳的行程
+        // Open without an id (no backend calls), then apply a trip as the backend would return it
+        TripLiveActivity activity = Robolectric.buildActivity(TripLiveActivity.class).setup().get();
+        com.sportmap.app.trip.Trip t = new com.sportmap.app.trip.Trip();
+        t.placeName = "日月潭環湖";
+        t.sportType = "BIKE";
+        t.startAt = "2026-12-27T08:00:00";
+        t.returnAt = "2026-12-27T10:30:00";
+        t.contactName = "小美";
+        t.status = "ACTIVE";
+        t.secondsUntilReturn = 3600 + 20 * 60;
+        activity.apply(t);
+        assertEquals("行進中 · 日月潭環湖", ((TextView) activity.findViewById(R.id.text_live_title)).getText().toString());
+        assertEquals("預計 10:30 結束，還有 1 時 20 分", ((TextView) activity.findViewById(R.id.text_live_return)).getText().toString());
+
+        // 後端說已逾時、再 10 分鐘通知 / The backend says overdue, contact notified in 10 minutes
+        t.status = "OVERDUE";
+        t.secondsUntilReturn = -60;
+        t.secondsUntilNotify = 600L;
+        activity.apply(t);
+        assertEquals(TripLiveActivity.Mode.OVERDUE, activity.getMode());
+        assertEquals("10:00", ((TextView) activity.findViewById(R.id.text_countdown)).getText().toString());
+
+        t.status = "NOTIFIED";
+        activity.apply(t);
+        assertEquals("已通知 小美", ((TextView) activity.findViewById(R.id.text_notified)).getText().toString());
+        t.status = "DONE";
+        activity.apply(t);
+        assertEquals(TripLiveActivity.Mode.SAFE, activity.getMode());
+        assertEquals("行程結束，平安結束", ((TextView) activity.findViewById(R.id.text_trip_done)).getText().toString());
+    }
+
+    @Test
+    public void tripPlanContactCanBeAFriend() {
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        assertEquals("媽媽", ((TextView) activity.findViewById(R.id.text_contact_name)).getText().toString());
+        activity.findViewById(R.id.btn_change_contact).performClick();
+        ShadowLooper.idleMainLooper();
+        androidx.appcompat.app.AlertDialog dialog = (androidx.appcompat.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull(dialog);
+        // 第一個選項是第一位好友「阿哲」/ The first option is the first friend
+        dialog.getListView().performItemClick(null, 0, 0);
+        ShadowLooper.idleMainLooper();
+        assertEquals("阿哲", ((TextView) activity.findViewById(R.id.text_contact_name)).getText().toString());
+    }
+
+    @Test
+    public void weatherPicksHoursAroundTheStartAndIcons() {
+        com.sportmap.app.trip.Weather w = TripPlanActivity.offlineWeather();   // 05～10 時 / 05:00-10:00
+        // 06:00 出發也只有 6 筆可選，所以從 05 時開始 / Only 6 entries, so a 06:00 start still shows from 05:00
+        assertEquals(5, TripPlanActivity.pickHours(w.hours, "2026-12-19T06:00:00").get(0).hour());
+        com.sportmap.app.trip.Weather.Hour night = w.hours.get(0);
+        assertEquals(R.drawable.ic_moon, TripPlanActivity.weatherIcon(night));   // 05 時晴天 / Clear at 05:00
+        night.weather = "多雲短暫雨";
+        assertEquals(R.drawable.ic_cloud, TripPlanActivity.weatherIcon(night));
+        assertEquals(R.drawable.ic_sun, TripPlanActivity.weatherIcon(w.hours.get(3)));   // 08 時晴 / Clear at 08:00
+        assertEquals("05 時", TripPlanActivity.hourLabel(w.hours.get(0), 1));
+        // 登山預報 12 小時一段 / Mountain forecast in 12-hour periods
+        com.sportmap.app.trip.Weather.Hour evening = new com.sportmap.app.trip.Weather.Hour();
+        evening.time = "2026-12-18T18:00:00";
+        assertEquals("夜間", TripPlanActivity.hourLabel(evening, 12));
+        evening.time = "2026-12-19T06:00:00";
+        assertEquals("白天", TripPlanActivity.hourLabel(evening, 12));
+    }
+
+    @Test
+    public void placeFilterMatchesNameCountyAndSport() {
+        List<Place> all = DemoData.places();
+        assertEquals("合歡山主峰", TripPlanActivity.filterPlaces(all, "合歡", null).get(0).name);
+        // 臺／台都可以 / Both 臺 and 台 match
+        assertEquals(TripPlanActivity.filterPlaces(all, "台中", null).size(), TripPlanActivity.filterPlaces(all, "臺中", null).size());
+        // 縣市＋運動 / County plus sport
+        for (Place p : TripPlanActivity.filterPlaces(all, "南投", "HIKE")) {
+            assertEquals("HIKE", p.sportType);
+            assertEquals("南投縣", p.county);
+        }
+        assertEquals(39, TripPlanActivity.filterPlaces(all, " ", null).size());
+        assertTrue(TripPlanActivity.filterPlaces(all, "不存在的山", null).isEmpty());
+    }
+
+    @Test
+    public void tripPlanCanSwitchToAnotherPlace() {
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        activity.findViewById(R.id.btn_change_place).performClick();
+        // 選單馬上打開，先用示範地點 / The picker opens at once with the demo places
+        ShadowLooper.idleMainLooper();
+        android.app.Dialog sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue(sheet instanceof com.google.android.material.bottomsheet.BottomSheetDialog);
+        ((android.widget.EditText) sheet.findViewById(R.id.input_place_search)).setText("日月潭");
+        LinearLayout choices = sheet.findViewById(R.id.list_place_choices);
+        assertEquals(1, choices.getChildCount());
+        choices.getChildAt(0).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("日月潭環湖", ((TextView) activity.findViewById(R.id.text_route_name)).getText().toString());
+        // 自行車 30 km → 2 時 0 分 / Cycling 30 km takes 2 h 0 min
+        assertEquals("2 時 0 分", ((TextView) activity.findViewById(R.id.text_estimate)).getText().toString());
+    }
+
+    @Test
+    public void plannedTripOpensWithItsDetails() {
+        // 點「即將出發」的行程，打開規劃行程並帶 id / Tapping an upcoming trip opens the plan screen with its id
+        TripsActivity list = Robolectric.buildActivity(TripsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        ((LinearLayout) list.findViewById(R.id.list_upcoming_trips)).getChildAt(0).performClick();
+        Intent opened = org.robolectric.Shadows.shadowOf(list).getNextStartedActivity();
+        assertEquals(TripPlanActivity.class.getName(), opened.getComponent().getClassName());
+        assertEquals(3L, opened.getLongExtra(TripPlanActivity.EXTRA_TRIP_ID, -1));
+
+        // 套用一個已儲存的日月潭行程 / Apply a saved Sun Moon Lake trip
+        TripPlanActivity plan = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        com.sportmap.app.trip.Trip t = new com.sportmap.app.trip.Trip();
+        t.id = 42;
+        t.placeId = 10;
+        t.placeName = "日月潭環湖";
+        t.sportType = "BIKE";
+        t.startAt = "2026-12-19T12:00:00";
+        t.returnAt = "2026-12-19T15:00:00";
+        t.distanceKm = 30;
+        t.restMinutes = 60;
+        t.companions = "小美、大熊";
+        t.gearItems = "0,3,5";
+        t.gearPacked = 3;
+        t.contactName = "阿哲";
+        t.contactUserId = 2L;
+        plan.applyTrip(t);
+        String page = allText(plan.findViewById(R.id.page_content));
+        assertTrue(page, page.contains("日月潭環湖"));
+        assertTrue(page, page.contains("2026/12/19"));
+        assertTrue(page, page.contains("12:00"));
+        // 30 km 自行車 120 分＋休息 60 分 → 15:00 / 120 min by bike plus 60 min rest
+        assertEquals("15:00", ((TextView) plan.findViewById(R.id.text_return_time)).getText().toString());
+        assertEquals("已準備 3 / 8", ((TextView) plan.findViewById(R.id.text_gear_count)).getText().toString());
+        assertEquals("阿哲", ((TextView) plan.findViewById(R.id.text_contact_name)).getText().toString());
+        assertEquals("儲存變更", ((TextView) plan.findViewById(R.id.btn_save_trip)).getText().toString());
+    }
+
+    @Test
+    public void tripCardWeatherSummary() {
+        com.sportmap.app.trip.Weather w = new com.sportmap.app.trip.Weather();
+        w.periodHours = 12;
+        String[][] periods = {{"2026-12-18T18:00:00", "晴", "1", "-3", "0"}, {"2026-12-19T06:00:00", "多雲時晴", "8", "2", "30"}};
+        for (String[] p : periods) {
+            com.sportmap.app.trip.Weather.Hour h = new com.sportmap.app.trip.Weather.Hour();
+            h.time = p[0];
+            h.weather = p[1];
+            h.temperature = Integer.parseInt(p[2]);
+            h.minTemperature = Integer.parseInt(p[3]);
+            h.rainChance = Integer.parseInt(p[4]);
+            w.hours.add(h);
+        }
+        // 05:00 出發看前一晚那段；溫度範圍用最低溫到最高 / A 05:00 start reads the overnight period; low to high
+        assertEquals("晴 -3～8°C · 降雨 30%", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00"));
+        assertEquals("多雲時晴 -3～8°C · 降雨 30%", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T09:00:00"));
+        // 前一晚那段是「前一天 18 時」，不能跟當天 18 時搞混 / The overnight period is the previous day's 18:00
+        assertEquals(1, TripPlanActivity.coveringIndex(w.hours, "2026-12-19T20:00:00"));
+        w.demo = true;
+        assertTrue(com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00").endsWith("· 示範資料"));
+        // 太遠沒有預報 / Too far ahead: no forecast
+        w.hours.clear();
+        assertEquals("出發前 1 週內提供預報", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00"));
+        w.periodHours = 1;
+        assertEquals("出發前 3 天內提供預報", com.sportmap.app.trip.TripListFragment.weatherSummary(w, "2026-12-19T05:00:00"));
+    }
+
+    @Test
+    public void gearFromTripUsesItemsOrCount() {
+        boolean[] items = TripPlanActivity.gearFromTrip("0,3,5", 3, 8);
+        assertTrue(items[0] && items[3] && items[5]);
+        assertFalse(items[1]);
+        // 舊資料只有數量：勾前 2 項 / Older data has only a count: the first 2
+        boolean[] firstTwo = TripPlanActivity.gearFromTrip(null, 2, 8);
+        assertTrue(firstTwo[0] && firstTwo[1]);
+        assertFalse(firstTwo[2]);
+    }
+
+    @Test
+    public void placeDetailFromAJournalShowsThatPlace() {
+        // 日誌只傳地點名稱，不能變成合歡山 / A journal passes only the name; it must not turn into 合歡山
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), PlaceDetailActivity.class)
+                .putExtra(PlaceDetailActivity.EXTRA_NAME, "七星山");
+        PlaceDetailActivity activity = Robolectric.buildActivity(PlaceDetailActivity.class, intent).setup().get();
+        assertEquals("七星山", ((TextView) activity.findViewById(R.id.text_name)).getText().toString());
+        assertEquals("台北市 · 北投區 · 登山", ((TextView) activity.findViewById(R.id.text_subtitle)).getText().toString());
+    }
+
+    @Test
+    public void mapRetriesTheBackendAfterDemoData() {
+        assertFalse(com.sportmap.app.map.MapFragment.reuseCache(null, false));
+        assertFalse(com.sportmap.app.map.MapFragment.reuseCache(DemoData.places(), true));   // 上次是示範資料 / Last time was demo data
+        assertTrue(com.sportmap.app.map.MapFragment.reuseCache(DemoData.places(), false));
+    }
+
+    @Test
+    public void tripLiveStopsPollingInTheBackground() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), TripLiveActivity.class)
+                .putExtra(TripLiveActivity.EXTRA_TRIP_ID, 7L);
+        org.robolectric.android.controller.ActivityController<TripLiveActivity> controller =
+                Robolectric.buildActivity(TripLiveActivity.class, intent).setup();
+        assertTrue(controller.get().isPolling());
+        controller.pause().stop();
+        assertFalse(controller.get().isPolling());
+        controller.start().resume();
+        assertTrue(controller.get().isPolling());
+    }
+
+    @Test
+    public void iceWarningUsesTheMinimum() {
+        // 平均 1°C、最低 -3°C 的夜晚要提醒結冰 / A night averaging 1°C with a low of -3°C must warn about ice
+        com.sportmap.app.trip.Weather.Hour night = new com.sportmap.app.trip.Weather.Hour();
+        night.time = "2026-12-18T18:00:00";
+        night.temperature = 1;
+        night.minTemperature = -3;
+        com.sportmap.app.trip.Weather.Hour day = new com.sportmap.app.trip.Weather.Hour();
+        day.time = "2026-12-19T06:00:00";
+        day.temperature = 8;
+        assertEquals(Integer.valueOf(-3), TripPlanActivity.lowestTemperature(java.util.Arrays.asList(night, day)));
+        // 沒有最低溫就用溫度 / Without a minimum, the temperature is used
+        assertEquals(Integer.valueOf(8), TripPlanActivity.lowestTemperature(java.util.Collections.singletonList(day)));
+    }
+
+    @Test
+    public void tripPlanWeatherCardFollowsPlaceAndDate() {
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        assertNotNull(activity.findViewById(R.id.weather_body));
+        String card = allText(activity.findViewById(R.id.page_content));
+        assertTrue(card, card.contains("天氣預報 · 合歡山主峰 12/19"));
+        findEditTextWithText(activity.getWindow().getDecorView(), "2026/12/19").setText("2026/12/26");
+        card = allText(activity.findViewById(R.id.page_content));
+        assertTrue(card, card.contains("天氣預報 · 合歡山主峰 12/26"));
+    }
+
+    @Test
+    public void tripPlanParsesDateAndTime() {
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 19, 5, 0), TripPlanActivity.parseStart("2026/12/19", "05:00"));
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 3, 6, 30), TripPlanActivity.parseStart(" 2027/1/3 ", "6:30"));
+        assertEquals(null, TripPlanActivity.parseStart("12/19", "05:00"));
+        assertEquals(null, TripPlanActivity.parseStart("2026/12/19", "25:00"));
+    }
+
+    @Test
+    public void tripPlanReturnTimeFollowsStartTime() {
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        TextView back = activity.findViewById(R.id.text_return_time);
+        android.widget.EditText time = findEditTextWithText(activity.getWindow().getDecorView(), "05:00");
+        time.setText("06:00");
+        assertEquals("09:13", back.getText().toString());
+        time.setText("abc");
+        assertEquals("--:--", back.getText().toString());
+        // 時間不對時按儲存不會送出，也不會閃退 / Saving with a bad time sends nothing and does not crash
+        activity.findViewById(R.id.btn_save_trip).performClick();
+        assertEquals("儲存行程", ((TextView) activity.findViewById(R.id.btn_save_trip)).getText().toString());
+    }
+
+    private static android.widget.EditText findEditTextWithText(View view, String text) {
+        if (view instanceof android.widget.EditText && text.equals(((android.widget.EditText) view).getText().toString())) {
+            return (android.widget.EditText) view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.EditText found = findEditTextWithText(group.getChildAt(i), text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.sportmap.footprint;
 
+import com.sportmap.common.CurrentUser;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -55,7 +56,7 @@ class JournalApiTest {
         checkInRepository.deleteAll();
         long hehuan = placeRepository.findAll().stream()
                 .filter(p -> p.getName().equals("合歡山主峰")).findFirst().orElseThrow().getId();
-        checkInId = checkInService.create(CheckInService.DEMO_USER_ID, new CheckInRequest(hehuan,
+        checkInId = checkInService.create(CurrentUser.id(), new CheckInRequest(hehuan,
                 CheckInMethod.PHOTO, 24.1405, 121.2703, null, LocalDateTime.of(2026, 1, 18, 6, 42))).getId();
     }
 

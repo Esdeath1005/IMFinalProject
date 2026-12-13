@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.sportmap.app.R;
 import com.sportmap.app.common.demo.DemoData;
+import com.sportmap.app.common.model.Place;
 import com.sportmap.app.common.network.PlaceApi;
 
 import org.junit.After;
@@ -37,6 +38,7 @@ import java.lang.reflect.Proxy;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 import okhttp3.MediaType;
 import okhttp3.ResponseBody;
@@ -63,7 +65,7 @@ public class CheckInActivityTest {
     @Before
     public void setUp() {
         grant(true);
-        CheckInActivity.placeApi = () -> call(Response.success(DemoData.places()));
+        CheckInActivity.placeApi = places(Response.success(DemoData.places()));
         position(24.1403, 121.2702, 8);
         CheckInApi.Result ok = new CheckInApi.Result();
         ok.verified = true;
@@ -144,7 +146,7 @@ public class CheckInActivityTest {
         assertEquals(View.GONE, activity.findViewById(R.id.step_done).getVisibility());
         assertTrue(next().isEnabled());
 
-        CheckInActivity.placeApi = () -> call(null);
+        CheckInActivity.placeApi = places(null);
         open(0);
         assertTrue(text(R.id.text_verify_note).contains("連不到後端"));
     }
@@ -305,5 +307,20 @@ public class CheckInActivityTest {
                     return null;
                 });
         return self[0];
+    }
+
+    // 假的地點 API：列表回傳指定結果，單一地點用不到 / Fake place API: the list returns the given result; single place is unused
+    private PlaceApi places(Response<List<Place>> response) {
+        return new PlaceApi() {
+            @Override
+            public Call<List<Place>> listPlaces() {
+                return call(response);
+            }
+
+            @Override
+            public Call<Place> getPlace(long id) {
+                return call(null);
+            }
+        };
     }
 }

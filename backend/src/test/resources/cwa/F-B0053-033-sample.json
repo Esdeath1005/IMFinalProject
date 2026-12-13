@@ -1,0 +1,138 @@
+{
+ "cwaopendata": {
+  "Dataid": "B0053-033",
+  "Dataset": {
+   "DatasetInfo": {
+    "DatasetDescription": "臺灣各育樂區未來1週逐12小時天氣預報（測試用樣本：合歡山的結構取自 2026-12-12 的真實資料；天氣現象、降雨機率的欄位依同樣格式補上）"
+   },
+   "Locations": {
+    "Location": [
+     {
+      "LocationName": "合歡山",
+      "Geocode": "10008000",
+      "Latitude": "24.14218818",
+      "Longitude": "121.2793154",
+      "ParameterSet": {
+       "Parameter": {
+        "ParameterName": "id",
+        "ParameterValue": "D028"
+       }
+      },
+      "WeatherElement": [
+       {
+        "ElementName": "平均溫度",
+        "Time": [
+         {
+          "StartTime": "2026-12-18T18:00:00+08:00",
+          "EndTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": {
+           "Temperature": "-2"
+          }
+         },
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T18:00:00+08:00",
+          "ElementValue": {
+           "Temperature": "6"
+          }
+         },
+         {
+          "StartTime": "2026-12-19T18:00:00+08:00",
+          "EndTime": "2026-12-20T06:00:00+08:00",
+          "ElementValue": {
+           "Temperature": "1"
+          }
+         },
+         {
+          "StartTime": "2026-12-20T06:00:00+08:00",
+          "EndTime": "2026-12-20T18:00:00+08:00",
+          "ElementValue": {
+           "Temperature": "8"
+          }
+         }
+        ]
+       },
+       {
+        "ElementName": "最低溫度",
+        "Time": [
+         {
+          "StartTime": "2026-12-18T18:00:00+08:00",
+          "EndTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": {
+           "MinTemperature": "-5"
+          }
+         },
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T18:00:00+08:00",
+          "ElementValue": {
+           "MinTemperature": "2"
+          }
+         }
+        ]
+       },
+       {
+        "ElementName": "最高溫度",
+        "Time": [
+         {
+          "StartTime": "2026-12-18T18:00:00+08:00",
+          "EndTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": {
+           "MaxTemperature": "3"
+          }
+         }
+        ]
+       },
+       {
+        "ElementName": "天氣現象",
+        "Time": [
+         {
+          "StartTime": "2026-12-18T18:00:00+08:00",
+          "EndTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": {
+           "Weather": "晴",
+           "WeatherCode": "01"
+          }
+         },
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T18:00:00+08:00",
+          "ElementValue": {
+           "Weather": "多雲",
+           "WeatherCode": "04"
+          }
+         }
+        ]
+       },
+       {
+        "ElementName": "12小時降雨機率",
+        "Time": [
+         {
+          "StartTime": "2026-12-18T18:00:00+08:00",
+          "EndTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": {
+           "ProbabilityOfPrecipitation": "0"
+          }
+         },
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T18:00:00+08:00",
+          "ElementValue": {
+           "ProbabilityOfPrecipitation": "20"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "LocationName": "阿里山",
+      "Latitude": "23.5103",
+      "Longitude": "120.8027",
+      "WeatherElement": []
+     }
+    ]
+   }
+  }
+ }
+}

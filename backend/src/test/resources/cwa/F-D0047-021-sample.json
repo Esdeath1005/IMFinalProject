@@ -1,0 +1,235 @@
+{
+ "success": "true",
+ "records": {
+  "Locations": [
+   {
+    "DatasetDescription": "臺灣各縣市鄉鎮未來3天天氣預報（測試用樣本，格式依氣象署 API 文件的欄位名稱整理）",
+    "LocationsName": "南投縣",
+    "Location": [
+     {
+      "LocationName": "仁愛鄉",
+      "WeatherElement": [
+       {
+        "ElementName": "溫度",
+        "Time": [
+         {
+          "DataTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "-1"
+           }
+          ]
+         },
+         {
+          "DataTime": "2026-12-19T09:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "4"
+           }
+          ]
+         },
+         {
+          "DataTime": "2026-12-19T12:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "8"
+           }
+          ]
+         },
+         {
+          "DataTime": "2026-12-20T00:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "-3"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "ElementName": "天氣現象",
+        "Time": [
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T09:00:00+08:00",
+          "ElementValue": [
+           {
+            "Weather": "晴",
+            "WeatherCode": "01"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T09:00:00+08:00",
+          "EndTime": "2026-12-19T12:00:00+08:00",
+          "ElementValue": [
+           {
+            "Weather": "多雲",
+            "WeatherCode": "04"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T12:00:00+08:00",
+          "EndTime": "2026-12-19T15:00:00+08:00",
+          "ElementValue": [
+           {
+            "Weather": "多雲短暫雨",
+            "WeatherCode": "08"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "ElementName": "3小時降雨機率",
+        "Time": [
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T09:00:00+08:00",
+          "ElementValue": [
+           {
+            "ProbabilityOfPrecipitation": "10"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T09:00:00+08:00",
+          "EndTime": "2026-12-19T12:00:00+08:00",
+          "ElementValue": [
+           {
+            "ProbabilityOfPrecipitation": "-"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T12:00:00+08:00",
+          "EndTime": "2026-12-19T15:00:00+08:00",
+          "ElementValue": [
+           {
+            "ProbabilityOfPrecipitation": "60"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "LocationName": "埔里鎮",
+      "WeatherElement": []
+     },
+     {
+      "LocationName": "信義鄉",
+      "WeatherElement": [
+       {
+        "ElementName": "溫度",
+        "Time": [
+         {
+          "DataTime": "2026-12-19T06:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "-1"
+           }
+          ]
+         },
+         {
+          "DataTime": "2026-12-19T09:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "4"
+           }
+          ]
+         },
+         {
+          "DataTime": "2026-12-19T12:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "8"
+           }
+          ]
+         },
+         {
+          "DataTime": "2026-12-20T00:00:00+08:00",
+          "ElementValue": [
+           {
+            "Temperature": "-3"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "ElementName": "天氣現象",
+        "Time": [
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T09:00:00+08:00",
+          "ElementValue": [
+           {
+            "Weather": "晴",
+            "WeatherCode": "01"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T09:00:00+08:00",
+          "EndTime": "2026-12-19T12:00:00+08:00",
+          "ElementValue": [
+           {
+            "Weather": "多雲",
+            "WeatherCode": "04"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T12:00:00+08:00",
+          "EndTime": "2026-12-19T15:00:00+08:00",
+          "ElementValue": [
+           {
+            "Weather": "多雲短暫雨",
+            "WeatherCode": "08"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "ElementName": "3小時降雨機率",
+        "Time": [
+         {
+          "StartTime": "2026-12-19T06:00:00+08:00",
+          "EndTime": "2026-12-19T09:00:00+08:00",
+          "ElementValue": [
+           {
+            "ProbabilityOfPrecipitation": "10"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T09:00:00+08:00",
+          "EndTime": "2026-12-19T12:00:00+08:00",
+          "ElementValue": [
+           {
+            "ProbabilityOfPrecipitation": "-"
+           }
+          ]
+         },
+         {
+          "StartTime": "2026-12-19T12:00:00+08:00",
+          "EndTime": "2026-12-19T15:00:00+08:00",
+          "ElementValue": [
+           {
+            "ProbabilityOfPrecipitation": "60"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

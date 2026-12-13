@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>行程安全紀錄 · 運動地圖 管理後台</title>
+<!-- 顏色依 docs/ui/STYLE_GUIDE.md；狀態色只用在對應狀態並搭配文字 / Colors follow the style guide; status colors always come with a label -->
+<style>
+  body { margin: 0; font-family: "Noto Sans TC", sans-serif; background: #F4F0E6; color: #1E2A20; display: flex; min-height: 100vh; }
+  aside { width: 220px; background: #1F3B26; color: #FFFDF8; padding: 24px 16px; box-sizing: border-box; }
+  aside a { color: #FFFDF8; display: block; margin-top: 14px; font-size: 14px; text-decoration: none; opacity: 0.85; }
+  aside a.on { opacity: 1; font-weight: 700; }
+  main { flex: 1; padding: 28px 32px; }
+  table { width: 100%; border-collapse: collapse; background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 14px; font-size: 14px; border-bottom: 1px solid #EEE8DA; vertical-align: top; }
+  th { font-size: 13px; color: #5E6658; font-weight: 500; }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+  .OVERDUE { background: #F2E1D3; color: #7A4020; }
+  .NOTIFIED, .SOS { background: #7A2E1E; color: #FFFDF8; }
+  .SAFE { background: #DDE7D2; color: #1F3B26; }
+  .muted { color: #5E6658; font-size: 13px; }
+</style>
+</head>
+<body>
+<aside>
+  <p style="margin: 0; font-size: 18px; font-weight: 700">運動地圖</p>
+  <p style="margin: 2px 0 0; font-size: 12px; opacity: 0.85">管理後台</p>
+  <a href="/admin">數據總覽</a>
+  <a class="on" href="/admin/trip-alerts">行程安全紀錄</a>
+</aside>
+<main>
+  <h1 style="margin: 0 0 6px; font-size: 28px">行程安全紀錄</h1>
+  <p class="muted" style="margin: 0 0 20px">逾時提醒、通知緊急聯絡人、求救與回報平安，最新的在最上面。共 <span th:text="${#lists.size(alerts)}">0</span> 筆。</p>
+  <table>
+    <tr><th>時間</th><th>事件</th><th>行程</th><th>通知對象</th><th>送達方式</th><th>內容</th></tr>
+    <tr th:each="a : ${alerts}">
+      <td th:text="${#temporals.format(a.createdAt, 'yyyy/MM/dd HH:mm')}">2026/12/19 08:44</td>
+      <td><span class="tag" th:classappend="${a.type}" th:text="${labels[a.type]}">逾時提醒</span></td>
+      <td th:text="${titles[a.tripId] ?: '（已刪除）'}">合歡山主峰</td>
+      <td><span th:text="${a.recipientName ?: '（沒有設定）'}">媽媽</span><br><span class="muted" th:text="${a.recipientPhone}">0912-345-678</span></td>
+      <td th:text="${a.channel}">App 通知</td>
+      <td th:text="${a.message}">…</td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(alerts)}"><td colspan="6" class="muted">還沒有任何安全事件。在 App 行進中畫面按「示範：模擬超過預計下山時間」就會出現。</td></tr>
+  </table>
+</main>
+</body>
+</html>

@@ -41,6 +41,27 @@ public class Place {
     @Column(nullable = false)
     private double longitude;
 
+    // 鄉鎮市區，例如「仁愛鄉」/ Township or district
+    @Column(length = 20)
+    private String township;
+
+    // 海拔（公尺），只有登山有，其他是 null / Elevation in meters; hiking only, otherwise null
+    private Integer elevationM;
+
+    // 路線長度（公里）：登山是登山口到山頂的單程，其他運動是整條路線；沒有固定路線的是 null
+    // Route length in km: one way from trailhead to summit for hiking, the whole course for other sports; null if none
+    private Double distanceKm;
+
+    // 累積爬升（公尺），只填有把握的登山路線，其他是 null / Total climb in meters; only for hikes we are sure about
+    private Integer climbM;
+
+    // 百岳編號（baiyue_peaks.rank），不是百岳就是 null / 100-peaks rank, or null if not one of them
+    private Integer baiyueRank;
+
+    // 難度：入門、中級、進階 / Difficulty: 入門 (easy), 中級 (medium), 進階 (hard)
+    @Column(length = 10)
+    private String difficulty;
+
     // JPA 需要無參數建構子 / JPA requires a no-arg constructor
     protected Place() {
     }
@@ -59,4 +80,27 @@ public class Place {
     public SportType getSportType() { return sportType; }
     public double getLatitude() { return latitude; }
     public double getLongitude() { return longitude; }
+    public String getTownship() { return township; }
+    public Integer getElevationM() { return elevationM; }
+    public Double getDistanceKm() { return distanceKm; }
+    public String getDifficulty() { return difficulty; }
+    public Integer getClimbM() { return climbM; }
+    public Integer getBaiyueRank() { return baiyueRank; }
+
+    /**
+     * 補上還是空的詳細資料，已經有值的欄位不動（管理員改過的資料不會被蓋掉）。回傳是否有改到。
+     * Fill in detail fields that are still empty; fields that already have a value stay as they are
+     * (so admin edits are not overwritten). Returns whether anything changed.
+     */
+    public boolean fillMissing(String township, Integer elevationM, Double distanceKm, Integer climbM, String difficulty,
+                               Integer baiyueRank) {
+        boolean changed = false;
+        if (this.baiyueRank == null && baiyueRank != null) { this.baiyueRank = baiyueRank; changed = true; }
+        if (this.township == null && township != null) { this.township = township; changed = true; }
+        if (this.elevationM == null && elevationM != null) { this.elevationM = elevationM; changed = true; }
+        if (this.distanceKm == null && distanceKm != null) { this.distanceKm = distanceKm; changed = true; }
+        if (this.climbM == null && climbM != null) { this.climbM = climbM; changed = true; }
+        if (this.difficulty == null && difficulty != null) { this.difficulty = difficulty; changed = true; }
+        return changed;
+    }
 }

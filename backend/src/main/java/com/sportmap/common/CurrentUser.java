@@ -3,6 +3,7 @@ package com.sportmap.common;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.sportmap.auth.AdminAccount;
 import com.sportmap.auth.AuthPrincipal;
 
 /**
@@ -27,6 +28,10 @@ public final class CurrentUser {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AuthPrincipal me) {
             return me.userId();
+        }
+        // 後台表單登入的管理員 / An administrator signed in to the back office
+        if (auth != null && auth.getPrincipal() instanceof AdminAccount admin) {
+            return admin.userId();
         }
         return DEMO_USER_ID;
     }

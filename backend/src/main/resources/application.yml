@@ -50,6 +50,13 @@ app:
     jwt-secret: ${JWT_SECRET:sportmap-dev-only-secret-please-set-JWT_SECRET-2026}
     # 登入 token 有效天數 / Days a login token stays valid
     token-days: 30
+    # /api/auth/** 每個 IP 每分鐘最多幾次，超過回 429 RATE_LIMITED / Auth requests per IP per minute before 429
+    rate-limit-per-minute: 20
+  # 後台管理員：兩個都設才會建立（或更新）ADMIN 帳號，不要寫在這裡或上傳 GitHub
+  # Back-office admin: an ADMIN account is created or updated only when both are set; never commit them
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   google:
     # Google Cloud「網頁應用程式」OAuth 用戶端 ID，多個用逗號分隔 / Web OAuth client ID(s), comma separated
     client-ids: ${GOOGLE_CLIENT_ID:}

@@ -49,11 +49,12 @@ public class AuthService {
     private final GoogleTokenVerifier google;
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notifications;
+    private final AuthEvents events;
 
     public AuthService(UserRepository users, UserSessionRepository sessions, LoginHistoryRepository history,
                        LinkedAccountRepository linkedAccounts, VerificationCodeService codes, MailService mail,
                        TokenService tokens, TotpService totp, GoogleTokenVerifier google,
-                       PasswordEncoder passwordEncoder, NotificationService notifications) {
+                       PasswordEncoder passwordEncoder, NotificationService notifications, AuthEvents events) {
         this.users = users;
         this.sessions = sessions;
         this.history = history;
@@ -65,6 +66,7 @@ public class AuthService {
         this.google = google;
         this.passwordEncoder = passwordEncoder;
         this.notifications = notifications;
+        this.events = events;
     }
 
     // ===== 註冊 / Sign-up =====
@@ -91,6 +93,7 @@ public class AuthService {
         user.setDisplayName(displayName.trim());
         user.setPasswordHash(passwordEncoder.encode(password));
         user = users.save(user);
+        events.record(AuthEvent.Type.REGISTER, user);
 
         String code = codes.issue(VerificationCode.Purpose.REGISTER, email, user.getId());
         mail.sendEmail(email, "運動地圖註冊驗證碼：" + code,
@@ -144,6 +147,7 @@ public class AuthService {
         codes.verify(VerificationCode.Purpose.REGISTER, email, code);
         user.setEmailVerified(true);
         users.save(user);
+        events.record(AuthEvent.Type.VERIFY, user);
         notifications.notify(user.getId(), NotificationType.SYSTEM, "歡迎加入運動地圖",
                 "完成新手設定，開始點亮你的第一個地點吧！", "sportmap://onboarding");
         return startSession(user, device, "EMAIL_CODE", true);
@@ -171,9 +175,13 @@ public class AuthService {
 
     @Transactional(noRollbackFor = ApiException.class)
     public LoginResponse login(String account, String password, DeviceInfo device) {
-        User user = findByAccount(account)
-                .filter(u -> u.getStatus() != User.Status.DELETED)
-                .orElseThrow(() -> ApiException.unauthorized("INVALID_CREDENTIALS", "帳號或密碼不正確"));
+        Optional<User> found = findByAccount(account).filter(u -> u.getStatus() != User.Status.DELETED);
+        if (found.isEmpty()) {
+            // 帳號不存在：一樣回 INVALID_CREDENTIALS 但不帶剩餘次數 / Unknown account: same code, no attempts left
+            events.record(AuthEvent.Type.LOGIN_FAIL, null, account == null ? null : account.trim().toLowerCase(Locale.ROOT));
+            throw ApiException.unauthorized("INVALID_CREDENTIALS", "帳號或密碼不正確");
+        }
+        User user = found.get();
 
         checkNotLocked(user);
         if (!user.hasPassword()) {
@@ -319,13 +327,16 @@ public class AuthService {
         boolean restored = false;
         if (user.getStatus() == User.Status.DEACTIVATED || user.getStatus() == User.Status.PENDING_DELETION) {
             boolean wasDeleting = user.getStatus() == User.Status.PENDING_DELETION;
+            if (wasDeleting) {
+                events.record(AuthEvent.Type.DELETE_CANCEL, user);
+            }
             user.setStatus(User.Status.ACTIVE);
             user.setDeactivatedAt(null);
             user.setDeletionScheduledAt(null);
             restored = true;
             notifications.notify(user.getId(), NotificationType.SECURITY,
                     wasDeleting ? "已取消刪除帳號" : "帳號已重新啟用",
-                    wasDeleting ? "你在 30 天內重新登入，帳號刪除申請已取消。" : "歡迎回來！你的帳號已恢復正常。", null);
+                    wasDeleting ? "你在冷靜期內重新登入，帳號刪除申請已取消。" : "歡迎回來！你的帳號已恢復正常。", null);
         }
         user.setFailedLoginCount(0);
         user.setLockedUntil(null);
@@ -340,6 +351,7 @@ public class AuthService {
                 device.ip()));
         history.save(new LoginHistory(user.getId(), device.deviceName(), device.platform(), device.ip(), method,
                 true, null, newDevice));
+        events.record(AuthEvent.Type.LOGIN_SUCCESS, user);
         if (newDevice) {
             notifications.notify(user.getId(), NotificationType.SECURITY, "新裝置登入通知",
                     "你的帳號在 " + TIME.format(Instant.now()) + " 從新裝置「" + device.deviceName() + "」登入（IP "
@@ -398,6 +410,7 @@ public class AuthService {
             s.revoke("LOGOUT");
             sessions.save(s);
         });
+        events.record(AuthEvent.Type.LOGOUT, me.userId());
     }
 
     /**
@@ -452,6 +465,10 @@ public class AuthService {
             s.revoke(reason);
             sessions.save(s);
             count++;
+        }
+        AuthEvent.Type type = AuthEvents.forRevokeReason(reason);
+        if (type != null) {
+            events.record(type, userId);
         }
         return count;
     }
@@ -509,7 +526,9 @@ public class AuthService {
         users.save(user);
         history.save(new LoginHistory(user.getId(), device.deviceName(), device.platform(), device.ip(), method,
                 false, reason, false));
+        events.record(AuthEvent.Type.LOGIN_FAIL, user);
         if (nowLocked) {
+            events.record(AuthEvent.Type.LOCKED, user);
             notifications.notify(user.getId(), NotificationType.SECURITY, "多次登入失敗，帳號暫時鎖定",
                     "有人連續輸錯 " + MAX_FAILED_LOGINS + " 次，帳號已鎖定 15 分鐘（最後一次來自 IP " + device.ip()
                             + "）。如果不是你本人，建議修改密碼並開啟兩步驟驗證。", null);

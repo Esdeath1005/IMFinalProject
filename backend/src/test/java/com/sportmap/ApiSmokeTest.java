@@ -1,5 +1,6 @@
 package com.sportmap;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
@@ -93,7 +94,7 @@ class ApiSmokeTest {
 
     @Test
     void adminPageShowsPlaceCount() throws Exception {
-        mockMvc.perform(get("/admin"))
+        mockMvc.perform(get("/admin").with(user("admin@example.com").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("地點總數")));
     }

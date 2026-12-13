@@ -1,5 +1,6 @@
 package com.sportmap;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,8 @@ import com.sportmap.place.PlaceStatus;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+// 後台要 ADMIN 登入（第 1 份）/ The back office needs an ADMIN login (share 1)
+@WithMockUser(roles = "ADMIN")
 @Transactional
 class AdminPlacesTest {
 
@@ -72,7 +76,7 @@ class AdminPlacesTest {
     @Test
     void hiddenPlaceLeavesTheAppButStaysInTheAdmin() throws Exception {
         long id = hehuan().getId();
-        mockMvc.perform(post("/admin/places/" + id + "/status").param("to", "HIDDEN").param("q", "合歡"))
+        mockMvc.perform(post("/admin/places/" + id + "/status").with(csrf()).param("to", "HIDDEN").param("q", "合歡"))
                 .andExpect(redirectedUrl("/admin/places?q=%E5%90%88%E6%AD%A1"));
 
         assertEquals(PlaceStatus.HIDDEN, places.findById(id).orElseThrow().getStatus());
@@ -85,13 +89,13 @@ class AdminPlacesTest {
                 .andExpect(content().string(containsString("重新上架")));
         assertEquals("下架", actions.findTop10ByOrderByCreatedAtDescIdDesc().get(0).getActionName());
 
-        mockMvc.perform(post("/admin/places/" + id + "/status").param("to", "LISTED"));
+        mockMvc.perform(post("/admin/places/" + id + "/status").with(csrf()).param("to", "LISTED"));
         mockMvc.perform(get("/api/places")).andExpect(jsonPath("$", hasSize(39)));
     }
 
     @Test
     void addPendingPlaceThenApproveIt() throws Exception {
-        mockMvc.perform(post("/admin/places")
+        mockMvc.perform(post("/admin/places").with(csrf())
                         .param("name", "外木山海泳區").param("county", "基隆市").param("township", "中山區")
                         .param("sportType", "WATER").param("status", "PENDING")
                         .param("latitude", "25.16").param("longitude", "121.71"))
@@ -101,14 +105,14 @@ class AdminPlacesTest {
         assertNull(added.getElevationM());
         mockMvc.perform(get("/api/places")).andExpect(jsonPath("$", hasSize(39)));
 
-        mockMvc.perform(post("/admin/places/" + added.getId() + "/status").param("to", "LISTED"));
+        mockMvc.perform(post("/admin/places/" + added.getId() + "/status").with(csrf()).param("to", "LISTED"));
         mockMvc.perform(get("/api/places")).andExpect(jsonPath("$", hasSize(40)));
         assertEquals("審核通過並上架", actions.findTop10ByOrderByCreatedAtDescIdDesc().get(0).getActionName());
     }
 
     @Test
     void wrongInputIsShownWithErrors() throws Exception {
-        mockMvc.perform(post("/admin/places")
+        mockMvc.perform(post("/admin/places").with(csrf())
                         .param("name", "合歡山主峰").param("county", "").param("sportType", "SKI")
                         .param("status", "LISTED").param("latitude", "30").param("longitude", "abc")
                         .param("elevationM", "-5"))
@@ -128,7 +132,7 @@ class AdminPlacesTest {
         mockMvc.perform(get("/admin/places/" + id + "/edit"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"3417\"")));
-        mockMvc.perform(post("/admin/places/" + id)
+        mockMvc.perform(post("/admin/places/" + id).with(csrf())
                         .param("name", "改名測試").param("county", "南投縣").param("township", "仁愛鄉")
                         .param("sportType", "HIKE").param("status", "LISTED")
                         .param("latitude", "24.14").param("longitude", "121.27")
@@ -144,12 +148,12 @@ class AdminPlacesTest {
     @Test
     void unknownPlaceIs404() throws Exception {
         mockMvc.perform(get("/admin/places/9999/edit")).andExpect(status().isNotFound());
-        mockMvc.perform(post("/admin/places/9999/status").param("to", "HIDDEN")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/places/9999/status").with(csrf()).param("to", "HIDDEN")).andExpect(status().isNotFound());
     }
 
     @Test
     void overviewCountsPlacesBySql() throws Exception {
-        mockMvc.perform(post("/admin/places/" + hehuan().getId() + "/status").param("to", "HIDDEN"));
+        mockMvc.perform(post("/admin/places/" + hehuan().getId() + "/status").with(csrf()).param("to", "HIDDEN"));
         mockMvc.perform(get("/admin"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("上架中</p><p class=\"value\">38")))

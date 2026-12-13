@@ -38,6 +38,7 @@ import jakarta.validation.Valid;
  * POST /api/auth/reset-password   用驗證碼設新密碼 / Set a new password with the code
  * POST /api/auth/logout           登出這台裝置（要登入）/ Sign out this device (signed in)
  * POST /api/auth/reauth           敏感操作前確認身分（要登入）/ Confirm identity before a sensitive action (signed in)
+ * POST /api/auth/cancel-deletion  取消刪除帳號並登入（等同 login）/ Cancel a pending deletion and sign in (same as login)
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -67,6 +68,16 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest http) {
+        return auth.login(req.account(), req.password(), device(http, req.deviceName(), req.platform()));
+    }
+
+    /**
+     * 取消刪除帳號：冷靜期內用原帳密登入本來就會自動取消，這支只是讓 App 的意圖更清楚（規格第 4 節）。
+     * Cancels a pending deletion. Logging in during the grace period already cancels it; this endpoint just makes
+     * the app's intent explicit (spec section 4).
+     */
+    @PostMapping("/cancel-deletion")
+    public LoginResponse cancelDeletion(@Valid @RequestBody LoginRequest req, HttpServletRequest http) {
         return auth.login(req.account(), req.password(), device(http, req.deviceName(), req.platform()));
     }
 

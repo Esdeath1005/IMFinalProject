@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理後台登入｜運動地圖</title>
+  <link rel="stylesheet" th:href="@{/admin/admin.css}">
+  <!--
+    後台登入頁（第 1 份提供）。只限 ADMIN 帳號；帳號由環境變數 ADMIN_EMAIL／ADMIN_PASSWORD 建立。
+    Back-office login page (from share 1). ADMIN accounts only; created from ADMIN_EMAIL / ADMIN_PASSWORD.
+    顏色依 docs/ui/STYLE_GUIDE.md，錯誤訊息用補登土色並配文字 / Colors from the style guide; errors in the clay tone with text
+  -->
+  <style>
+    body { align-items: center; justify-content: center; }
+    .login { width: 360px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 16px; }
+    .login h1 { font-size: 24px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; color: #5E6658; }
+    .field input { height: 44px; padding: 0 12px; border: 1px solid #E2DAC6; border-radius: 10px; background: #FFFDF8; font: inherit; font-size: 15px; color: #1E2A20; }
+    .field input:focus { outline: 2px solid #2F5D3A; outline-offset: 1px; }
+    .msg { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    .msg.error { background: #F2E1D3; color: #7A4020; }
+    .msg.info { background: #DDE7D2; color: #1F3B26; }
+  </style>
+</head>
+<body>
+<main style="flex: 0 1 auto">
+  <form class="card login" method="post" th:action="@{/admin/login}">
+    <div>
+      <p class="muted" style="margin: 0">運動地圖</p>
+      <h1>管理後台登入</h1>
+    </div>
+    <p class="msg error" th:if="${param.error}" role="alert">帳號或密碼不正確，或這個帳號不是管理員。</p>
+    <p class="msg info" th:if="${param.logout}" role="status">已登出。</p>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">密碼</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn primary" type="submit" style="justify-content: center">登入</button>
+    <p class="muted" style="margin: 0">只限管理員帳號。一般會員請使用 App 登入。</p>
+  </form>
+</main>
+</body>
+</html>

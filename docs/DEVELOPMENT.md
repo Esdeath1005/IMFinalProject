@@ -43,23 +43,48 @@ android/   Android App（用 Android Studio 打開）
 | `MAIL_USERNAME`、`MAIL_PASSWORD` | Gmail 帳號與「應用程式密碼」，設了才會真的寄驗證信；沒設時驗證碼印在後端畫面 |
 | `GOOGLE_CLIENT_ID` | Google 登入用的「網頁應用程式」用戶端 ID |
 | `JWT_SECRET` | 登入 token 的簽章金鑰（至少 32 字），正式展示前設定 |
+| `ADMIN_EMAIL`、`ADMIN_PASSWORD` | 兩個都設，啟動時會建立（或更新）一個 ADMIN 帳號，用來登入後台 `/admin` |
 
 詳細設定步驟見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md)。
 
-### 登入 token（每一份都要看）
+### 登入與 Token（第 1 份提供，每一份都要看）
 
-加了登入系統後，除了地點、天氣、健康檢查、登入註冊、公開個人頁等少數 API，**其他 `/api/**` 都要帶 token**，沒帶會回 401：
+規格在 [specs/account-system.md](specs/account-system.md)，完整 API 在 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md)。
+
+除了地點、天氣、健康檢查、登入註冊、公開個人頁等少數 API，**其他 `/api/**` 都要帶 token**，沒帶會回 401：
 
 ```
 Authorization: Bearer <登入時拿到的 token>
 ```
 
-- 後端拿目前使用者：`CurrentUser.id()`（已經改成讀登入 token，原本用它的程式不用改），或在 Controller 參數加 `@AuthenticationPrincipal AuthPrincipal me`，用 `me.userId()`。
-- 後端測試呼叫要登入的 API：用 `DemoSignIn.mockMvc(context)` 拿到以示範帳號登入的 MockMvc，例子見 `TripApiTest`。
-- 新的 API 想公開（不用登入），請第 1 份負責人加進 `auth/SecurityConfig`。
-- App 端的 `ApiClient` 已經會自動帶 token；呼叫後端用 `common/network/Api.call(...)`，判斷登入用 `Session.isSignedIn()`。見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md) 第三節。
+- **後端拿目前使用者**：`CurrentUser.id()`（讀登入 token；後台登入的管理員也可以），或在 Controller 參數加 `@AuthenticationPrincipal AuthPrincipal me`，用 `me.userId()`。
+- **後端測試呼叫要登入的 API**：用 `DemoSignIn.mockMvc(context)` 拿到以示範帳號登入的 MockMvc，例子見 `TripApiTest`。
+- **後端測試打後台頁面**：`.with(user("admin@example.com").roles("ADMIN"))`，POST 還要加 `.with(csrf())`（`spring-security-test`），例子見 `AdminPlacesTest`。
+- **新的 API 想公開**（不用登入）：請第 1 份負責人加進 `auth/SecurityConfig`。
+- **App 端**：`ApiClient` 已經會自動帶 token，收到 401 會清掉登入狀態回歡迎頁；呼叫後端用 `common/network/Api.call(...)`，判斷登入用 `Session.isSignedIn()`。見 [AUTH_SETTINGS_API.md](AUTH_SETTINGS_API.md) 第三節。
 - 沒開後端時，用示範帳號登入會進入「離線示範模式」，照樣能看所有畫面。
-- 用示範帳號 `trail@example.com`／`hiking2026` 登入就能拿到 token 測試。
+
+**怎麼拿 token 測試**：用 IntelliJ 開 [`backend/http/auth.http`](../backend/http/auth.http) 依序按執行（登入後 token 自動存成變數），或用 curl：
+
+```
+curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" \
+     -d "{\"account\":\"trail@example.com\",\"password\":\"hiking2026\"}"
+```
+
+回應的 `token` 就是要放進 `Authorization: Bearer` 的值（預設 30 天有效，登出或改密碼後立即失效）。
+
+**錯誤格式**（全站統一）：
+
+```json
+{ "code": "VALIDATION_FAILED", "message": "輸入的資料有誤",
+  "fieldErrors": [{ "field": "email", "message": "Email 格式不正確" }], "details": {} }
+```
+
+App 依 `code` 判斷要顯示什麼，`message` 只是備用。自己的 API 要回錯誤時丟 `common.ApiException`。
+
+**後台登入**：`/admin` 現在要用 ADMIN 帳號登入（設 `ADMIN_EMAIL`／`ADMIN_PASSWORD` 後重開後端），登入頁在 `http://localhost:8080/admin/login`。後台表單會自動帶 CSRF（Thymeleaf 的 `th:action`）；新做的表單請用 `th:action`，不要用純 `action`，否則送出會 403。
+
+**頻率限制**：`/api/auth/**` 每個 IP 每分鐘最多 20 次，超過回 429 `RATE_LIMITED`。測試設定已經放寬，不影響其他份的測試。
 
 ## 2. 執行 App
 

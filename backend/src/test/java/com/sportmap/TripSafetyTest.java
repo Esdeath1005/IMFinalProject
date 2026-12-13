@@ -1,5 +1,6 @@
 package com.sportmap;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
@@ -93,7 +94,7 @@ class TripSafetyTest {
         mockMvc.perform(get("/api/trips/" + id + "/alerts")).andExpect(jsonPath("$[2].type", is("SAFE")));
 
         // 後台看得到 / Visible on the admin page
-        mockMvc.perform(get("/admin/trip-alerts"))
+        mockMvc.perform(get("/admin/trip-alerts").with(user("admin@example.com").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("安全測試 A")))
                 .andExpect(content().string(containsString("通知聯絡人")))

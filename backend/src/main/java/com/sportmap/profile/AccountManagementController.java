@@ -39,7 +39,7 @@ import jakarta.validation.Valid;
  * POST /api/me/subscription/resume           恢復自動續訂 / Resume renewal
  * GET  /api/me/payments                      付款紀錄 / Payment history
  * POST /api/me/deactivate                 🔒 暫時停用帳號 / Deactivate
- * POST /api/me/delete                     🔒 申請刪除帳號（30 天反悔期）/ Request deletion (30-day grace)
+ * POST /api/me/delete                     🔒 申請刪除帳號（7 天冷靜期）/ Request deletion (7-day grace)
  */
 @RestController
 public class AccountManagementController {

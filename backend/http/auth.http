@@ -1,0 +1,137 @@
+### 會員系統：認證 API 範例（第 1 份）/ Account system: auth API examples (share 1)
+# 用 IntelliJ HTTP Client 開這個檔案，由上往下依序執行（展示順序）。
+# Open in the IntelliJ HTTP Client and run top to bottom (demo order).
+# 後端沒設 MAIL_USERNAME 時，驗證碼會印在後端畫面（log），複製到下面的 code 欄位。
+# Without MAIL_USERNAME the codes are printed in the backend log; paste them into the code fields below.
+
+@host = http://localhost:8080
+@email = demo2026@example.com
+@password = hiking2026
+
+### 1. 註冊（寄出驗證碼）/ Register (emails a code)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "displayName": "展示用帳號"
+}
+
+### 2. 重寄驗證碼（60 秒內會回 429 CODE_COOLDOWN）/ Resend (429 CODE_COOLDOWN within 60 s)
+POST {{host}}/api/auth/resend-code
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "purpose": "REGISTER"
+}
+
+### 3. 輸入驗證碼（把 log 看到的 6 位數填進來）→ 直接登入 / Verify the code → signed in
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "123456",
+  "deviceName": "IntelliJ",
+  "platform": "http"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### 4. 用 Email 或 @使用者名稱登入 / Log in with email or @username
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "account": "{{email}}",
+  "password": "{{password}}",
+  "deviceName": "IntelliJ",
+  "platform": "http"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### 5. 帶 token 打需要登入的 API / Call a signed-in API with the token
+GET {{host}}/api/me
+Authorization: Bearer {{token}}
+
+### 6. 沒帶 token → 401 UNAUTHENTICATED（統一錯誤格式）/ No token → 401 in the shared error format
+GET {{host}}/api/me
+
+### 7. 密碼錯誤：回 INVALID_CREDENTIALS＋details.attemptsLeft；連續 5 次 → 423 ACCOUNT_LOCKED（15 分鐘）
+### Wrong password: INVALID_CREDENTIALS with details.attemptsLeft; 5 in a row → 423 ACCOUNT_LOCKED for 15 minutes
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "account": "{{email}}",
+  "password": "wrong-pass1"
+}
+
+### 8. 忘記密碼（不論 Email 是否存在都回成功）/ Forgot password (always succeeds)
+POST {{host}}/api/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### 9. 用驗證碼重設密碼（所有裝置登出，舊 token 立即失效）/ Reset with the code (every device signed out)
+POST {{host}}/api/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "123456",
+  "newPassword": "newpass2026"
+}
+
+### 10. 舊 token 已失效 → 401 / The old token no longer works → 401
+GET {{host}}/api/me
+Authorization: Bearer {{token}}
+
+### 11. 用新密碼登入 / Log in with the new password
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "account": "{{email}}",
+  "password": "newpass2026",
+  "deviceName": "IntelliJ",
+  "platform": "http"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### 12. 登出這台裝置 / Log out this device
+POST {{host}}/api/auth/logout
+Authorization: Bearer {{token}}
+
+### 13. 取消刪除帳號並登入（帳號在 7 天冷靜期內才有作用，否則等同登入）
+### Cancel a pending deletion and sign in (only matters during the 7-day grace period; otherwise same as login)
+POST {{host}}/api/auth/cancel-deletion
+Content-Type: application/json
+
+{
+  "account": "{{email}}",
+  "password": "newpass2026",
+  "deviceName": "IntelliJ",
+  "platform": "http"
+}
+
+### 14. 示範帳號（後端啟動時自動建立）/ Demo account created at start-up
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "account": "trail@example.com",
+  "password": "hiking2026",
+  "deviceName": "IntelliJ",
+  "platform": "http"
+}
+
+# 後台：用瀏覽器開 http://localhost:8080/admin/login，以 ADMIN_EMAIL／ADMIN_PASSWORD 登入。
+# Back office: open http://localhost:8080/admin/login in a browser and sign in with ADMIN_EMAIL / ADMIN_PASSWORD.
+# 一分鐘內打超過 20 次 /api/auth/** 會回 429 RATE_LIMITED。/ More than 20 auth calls a minute → 429 RATE_LIMITED.

@@ -21,10 +21,10 @@ import java.util.Map;
 /**
  * 設定 → 帳號管理（工作包 B）：
  * - 暫時停用：個人頁、足跡、排行榜名次對別人隱藏，所有裝置登出；再登入就恢復
- * - 永久刪除：先確認密碼、再輸入自己的 @ID 二次確認；30 天反悔期，期間登入就自動取消
+ * - 永久刪除：先確認密碼、再輸入自己的 @ID 二次確認；7 天冷靜期，期間登入就自動取消
  *
  * Settings → account management (work package B): deactivate (hidden and signed out until the next login) and
- * delete (password, then typing your @username; 30-day grace period cancelled by logging in).
+ * delete (password, then typing your @username; 7-day grace period cancelled by logging in).
  */
 public class AccountManageActivity extends SimplePageActivity {
 
@@ -42,7 +42,7 @@ public class AccountManageActivity extends SimplePageActivity {
         content.addView(pause);
 
         addSection(content, "刪除帳號");
-        content.addView(Pages.notice(this, "刪除後 30 天內重新登入可以取消。30 天後，所有足跡、照片、徽章、好友與設定都會永久刪除，無法復原。"
+        content.addView(Pages.notice(this, "刪除後 7 天內重新登入可以取消。7 天後，所有足跡、照片、徽章、好友與設定都會永久刪除，無法復原。"
                 + "付款紀錄會依法去識別化保存。", false));
         content.addView(Pages.note(this, "刪除前，建議先到「資料與儲存」下載你的資料。"));
         LinearLayout delete = Rows.card(this);
@@ -65,7 +65,7 @@ public class AccountManageActivity extends SimplePageActivity {
             return;
         }
         String me = Session.username() == null ? "" : Session.username();
-        Pages.prompt(this, "永久刪除帳號", "這個動作 30 天後無法復原。請輸入你的使用者名稱 @" + me + " 確認。", "@" + me,
+        Pages.prompt(this, "永久刪除帳號", "這個動作 7 天後無法復原。請輸入你的使用者名稱 @" + me + " 確認。", "@" + me,
                 InputType.TYPE_CLASS_TEXT, null, "刪除帳號", typed -> {
                     Map<String, Object> body = new HashMap<>();
                     body.put("confirmUsername", typed);

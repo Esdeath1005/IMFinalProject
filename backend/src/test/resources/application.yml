@@ -19,6 +19,9 @@ app:
   auth:
     jwt-secret: test-secret-for-unit-tests-only-0123456789abcdef
     token-days: 30
+    # 測試會在一分鐘內打很多次登入 API，頻率限制放寬；限制本身在 AuthHardeningTest 另外測
+    # Tests hit the auth API many times a minute, so the limit is raised; AuthHardeningTest covers the limit itself
+    rate-limit-per-minute: 100000
   google:
     client-ids: test-client-id
   upload-dir: target/test-uploads

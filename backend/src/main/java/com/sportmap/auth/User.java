@@ -37,8 +37,14 @@ public class User {
     public enum Status {
         ACTIVE,            // 正常 / Normal
         DEACTIVATED,       // 暫時停用，再登入就恢復 / Deactivated; logging in again restores it
-        PENDING_DELETION,  // 申請刪除，30 天內登入可取消 / Deletion requested; logging in within 30 days cancels it
+        PENDING_DELETION,  // 申請刪除，7 天冷靜期內登入可取消 / Deletion requested; logging in within 7 days cancels it
         DELETED            // 已刪除（資料已匿名化）/ Deleted, data anonymized
+    }
+
+    /** 角色：一般會員或管理員（後台 /admin 只限 ADMIN）/ Role: member or administrator (/admin is ADMIN only) */
+    public enum Role {
+        USER,
+        ADMIN
     }
 
     /** 性別（選填）/ Gender (optional) */
@@ -112,6 +118,11 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Status status = Status.ACTIVE;
+
+    // 角色；舊資料這欄是 null，一律當 USER / Role; null in older rows and treated as USER
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private Role role = Role.USER;
 
     private Instant deactivatedAt;
 
@@ -299,6 +310,14 @@ public class User {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public Role getRole() {
+        return role == null ? Role.USER : role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 
     public Instant getDeactivatedAt() {

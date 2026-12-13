@@ -14,6 +14,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.sportmap.auth.AuthEvent;
+import com.sportmap.auth.AuthEventRepository;
+import com.sportmap.auth.AuthEvents;
 import com.sportmap.auth.AuthPrincipal;
 import com.sportmap.auth.AuthService;
 import com.sportmap.auth.LinkedAccountRepository;
@@ -27,16 +30,16 @@ import com.sportmap.common.ApiException;
 import com.sportmap.profile.ProfileDtos.AccountStatusResponse;
 
 /**
- * 帳號管理：暫時停用、申請刪除（30 天反悔期）、到期真正刪除。
- * Account management: deactivate, request deletion with a 30-day grace period, and the final deletion.
+ * 帳號管理：暫時停用、申請刪除（7 天冷靜期，規格第 2 節）、到期真正刪除。
+ * Account management: deactivate, request deletion with a 7-day grace period (spec section 2), and the final deletion.
  *
- * 反悔方式：30 天內再登入就自動取消（AuthService 處理）。
- * To change your mind, just log in again within 30 days (handled by AuthService).
+ * 反悔方式：7 天內再登入就自動取消（AuthService 處理）。
+ * To change your mind, just log in again within 7 days (handled by AuthService).
  */
 @Service
 public class AccountManagementService {
 
-    public static final Duration GRACE_PERIOD = Duration.ofDays(30);
+    public static final Duration GRACE_PERIOD = Duration.ofDays(7);
 
     private static final Logger log = LoggerFactory.getLogger(AccountManagementService.class);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm")
@@ -60,6 +63,8 @@ public class AccountManagementService {
     private final ProfileService profiles;
     private final ObjectProvider<AccountDeletionListener> listeners;
     private final TransactionTemplate tx;
+    private final AuthEventRepository authEventRepo;
+    private final AuthEvents authEvents;
 
     public AccountManagementService(UserRepository users, AuthService auth, UserSessionRepository sessions,
                                     LoginHistoryRepository history, LinkedAccountRepository linked,
@@ -70,7 +75,8 @@ public class AccountManagementService {
                                     SubscriptionRepository subscriptionRepo, SubscriptionService subscriptions,
                                     NotificationService notifications, ProfileService profiles,
                                     ObjectProvider<AccountDeletionListener> listeners,
-                                    PlatformTransactionManager transactionManager) {
+                                    PlatformTransactionManager transactionManager,
+                                    AuthEventRepository authEventRepo, AuthEvents authEvents) {
         this.users = users;
         this.auth = auth;
         this.sessions = sessions;
@@ -89,6 +95,8 @@ public class AccountManagementService {
         this.profiles = profiles;
         this.listeners = listeners;
         this.tx = new TransactionTemplate(transactionManager);
+        this.authEventRepo = authEventRepo;
+        this.authEvents = authEvents;
     }
 
     /** 暫時停用：個人頁對別人隱藏、所有裝置登出，再登入就恢復 / Deactivate: hidden, signed out; log in to restore */
@@ -105,8 +113,8 @@ public class AccountManagementService {
     }
 
     /**
-     * 申請刪除帳號：二次確認要輸入自己的 @ID，30 天後真正刪除，期間登入就取消。
-     * Request deletion: confirm by typing your @username; deleted after 30 days unless you log in again.
+     * 申請刪除帳號：二次確認要輸入自己的 @ID，7 天後真正刪除，期間登入就取消。
+     * Request deletion: confirm by typing your @username; deleted after 7 days unless you log in again.
      */
     @Transactional
     public AccountStatusResponse requestDeletion(AuthPrincipal me, String confirmUsername) {
@@ -124,7 +132,7 @@ public class AccountManagementService {
                 "帳號 @" + u.getUsername() + " 將在 " + DATE.format(when) + " 永久刪除，所有足跡、照片、徽章都無法復原。\n"
                         + "如果改變心意，在這之前重新登入就會自動取消。", null);
         return new AccountStatusResponse(u.getStatus().name(),
-                "帳號將在 30 天後永久刪除，期間重新登入即可取消", when);
+                "帳號將在 7 天後永久刪除，期間重新登入即可取消", when);
     }
 
     /**
@@ -194,6 +202,9 @@ public class AccountManagementService {
         u.setPendingPhone(null);
         u.setStatus(User.Status.DELETED);
         users.save(u);
+        // 稽核紀錄保留，但 Email 改成匿名 / Audit rows stay, with the email anonymized
+        authEventRepo.anonymizeEmail(userId, u.getEmail());
+        authEvents.record(AuthEvent.Type.DELETED, userId, u.getEmail());
         log.info("帳號 {} 已永久刪除 / Account {} purged", userId, userId);
     }
 }

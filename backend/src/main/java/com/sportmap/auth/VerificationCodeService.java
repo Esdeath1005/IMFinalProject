@@ -27,6 +27,8 @@ public class VerificationCodeService {
     public static final Duration VALID_FOR = Duration.ofMinutes(10);
     public static final Duration RESEND_AFTER = Duration.ofSeconds(60);
     public static final int MAX_ATTEMPTS = 5;
+    // 同一 Email／手機同一用途每小時最多寄 5 次（規格第 2 節）/ At most 5 sends per hour per purpose and target
+    public static final int MAX_PER_HOUR = 5;
 
     private final VerificationCodeRepository repository;
     private final SecureRandom random = new SecureRandom();
@@ -50,6 +52,17 @@ public class VerificationCodeService {
                         "驗證碼剛寄出，請 " + seconds + " 秒後再試", Map.of("retryAfterSeconds", seconds));
             }
         }
+        Instant hourAgo = Instant.now().minus(Duration.ofHours(1));
+        if (repository.countByPurposeAndTargetAndCreatedAtAfter(purpose, target, hourAgo) >= MAX_PER_HOUR) {
+            // 最早那封滿一小時後才能再寄 / The next send opens when the oldest send of the hour ages out
+            Instant oldest = repository.findFirstByPurposeAndTargetAndCreatedAtAfterOrderByCreatedAtAsc(
+                    purpose, target, hourAgo).map(VerificationCode::getCreatedAt).orElse(Instant.now());
+            long seconds = Math.max(1, Duration.between(Instant.now(), oldest.plus(Duration.ofHours(1))).toSeconds());
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "CODE_COOLDOWN",
+                    "這個小時已經寄太多次驗證碼，請 " + (seconds + 59) / 60 + " 分鐘後再試",
+                    Map.of("retryAfterSeconds", seconds));
+        }
+        // 新碼寄出後舊碼自動作廢：verify 只看最新的一筆 / Older codes stop working: verify only checks the newest
         String code = String.format("%06d", random.nextInt(1_000_000));
         repository.save(new VerificationCode(purpose, target, userId, hash(purpose, target, code),
                 Instant.now().plus(VALID_FOR)));

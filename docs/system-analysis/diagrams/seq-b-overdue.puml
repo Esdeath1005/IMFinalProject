@@ -1,0 +1,29 @@
+@startuml
+!include _style.iuml
+hide footbox
+autonumber
+actor "時間（排程）" as T
+participant "svc :\nTripService" as SVC
+participant "repo :\nTripRepository" as REPO
+participant "trip :\nTrip" as TRIP
+participant "notify :\nNotificationService" as NS
+participant "mail :\nMailSender" as MAIL
+actor "緊急聯絡人" as C
+
+T -> SVC : checkOverdue(now)（每分鐘）
+SVC -> REPO : findActiveOrOverdue()
+REPO --> SVC : trips
+loop 每一筆行程
+  alt now > expectedReturn 且狀態 ACTIVE
+    SVC -> TRIP : markOverdue()
+    TRIP -> TRIP : status = OVERDUE\n倒數 30 分鐘
+  else 狀態 OVERDUE 且倒數結束
+    SVC -> TRIP : markNotified()
+    SVC -> NS : notifyContacts(trip)
+    NS -> MAIL : send(contact, 行程與最後位置)
+    MAIL -> C : Email／簡訊
+    NS --> SVC : 已通知
+  end
+  SVC -> REPO : save(trip)
+end
+@enduml

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>地點管理 · 運動地圖 管理後台</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<aside th:replace="~{admin/fragments :: menu('places')}"></aside>
+<main>
+<div class="wrap">
+  <div class="head"><h1>地點管理</h1><span class="muted">共 <span th:text="${total}">39</span> 個地點，下架和待審核的不會出現在 App 地圖上</span></div>
+  <p class="notice" th:if="${message}" th:text="${message}" style="margin: 0">已下架「合歡山主峰」</p>
+
+  <!-- 搜尋與篩選（GET，網址可以直接分享）/ Search and filters (GET, so the URL can be shared) -->
+  <form class="filters" method="get" action="/admin/places">
+    <label style="flex: 1 1 260px">搜尋地點<input type="search" name="q" th:value="${q}" placeholder="輸入地點、縣市或鄉鎮"></label>
+    <label style="flex: 0 1 140px">類型
+      <select name="sport">
+        <option value="">全部</option>
+        <option th:each="e : ${sportLabels}" th:value="${e.key}" th:text="${e.value}" th:selected="${e.key.name() == sport}">登山</option>
+      </select>
+    </label>
+    <label style="flex: 0 1 140px">狀態
+      <select name="status">
+        <option value="">全部</option>
+        <option th:each="e : ${statusLabels}" th:value="${e.key}" th:text="${e.value}" th:selected="${e.key.name() == status}">上架中</option>
+      </select>
+    </label>
+    <button type="submit" class="btn" style="height: 44px; border-radius: 22px">搜尋</button>
+    <a class="btn primary" href="/admin/places/new">新增地點</a>
+  </form>
+
+  <div class="card table">
+    <table>
+      <thead><tr><th>地點</th><th>縣市</th><th>類型</th><th>累積打卡</th><th>來源</th><th>狀態</th><th>操作</th></tr></thead>
+      <tbody>
+      <tr th:each="p : ${places}">
+        <td style="font-weight: 700" th:text="${p.name}">合歡山主峰</td>
+        <td><span th:text="${p.county}">南投縣</span> <span class="muted" th:text="${p.township}">仁愛鄉</span></td>
+        <td><span class="dot" th:style="|background: ${sportColors[p.sportType]}|"></span><span th:text="${sportLabels[p.sportType]}">登山</span></td>
+        <!-- 打卡功能（第 3 份）完成前沒有資料 / No data until check-ins (share 3) exist -->
+        <td class="muted" title="打卡功能完成後顯示">—</td>
+        <td class="muted" th:text="${sourceLabels[p.source]}">官方資料</td>
+        <td><span class="tag" th:classappend="${p.status}" th:text="${statusLabels[p.status]}">上架中</span></td>
+        <td>
+          <div class="actions">
+            <a class="btn" th:href="@{/admin/places/{id}/edit(id=${p.id})}">編輯</a>
+            <form method="post" th:action="@{/admin/places/{id}/status(id=${p.id})}">
+              <input type="hidden" name="q" th:value="${q}"><input type="hidden" name="sport" th:value="${sport}"><input type="hidden" name="status" th:value="${status}">
+              <button th:if="${p.status.name() == 'LISTED'}" type="submit" name="to" value="HIDDEN" class="btn warn">下架</button>
+              <button th:if="${p.status.name() == 'PENDING'}" type="submit" name="to" value="LISTED" class="btn">審核通過並上架</button>
+              <button th:if="${p.status.name() == 'HIDDEN'}" type="submit" name="to" value="LISTED" class="btn">重新上架</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(places)}"><td colspan="7" class="muted">沒有符合條件的地點。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="margin: 0">找到 <span th:text="${#lists.size(places)}">39</span> 個。地點不能刪除（行程和打卡會指向它），不再使用請下架。</p>
+</div>
+</main>
+</body>
+</html>

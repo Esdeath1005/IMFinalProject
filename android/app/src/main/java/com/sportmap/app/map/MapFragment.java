@@ -37,11 +37,13 @@ import retrofit2.Response;
 
 /**
  * 畫面 1 地圖首頁（工作包 C）。地圖是手繪台灣輪廓（TaiwanMapView），與 UI 原型相同。
- * 地點從後端載入，連不到後端時改用示範資料；「已點亮」目前用示範資料，等工作包 D 的打卡 API。
+ * 地點從後端載入，連不到後端時改用示範資料；「已點亮」來自 GET /api/checkins/lit-places（第 3 份的打卡，補登也算），
+ * 沒登入或連不到後端時用示範清單。
  * 上方的縣市完成度 = 有點亮地點的縣市數 / 有地點的縣市數（本島 19 縣市）。
  *
  * Screen 1: map home (work package C).
- * Places come from the backend, falling back to demo data; "lit" status is demo data until package D's check-in API exists.
+ * Places come from the backend, falling back to demo data; "lit" comes from GET /api/checkins/lit-places (share 3's check-ins, backfills included), falling back to the demo list
+ * when signed out or offline.
  * The county progress at the top = counties with a lit place / counties that have places (19 on the main island).
  */
 public class MapFragment extends Fragment {
@@ -58,6 +60,9 @@ public class MapFragment extends Fragment {
     // 載入過的地點先留著，切回地圖分頁時不用重新載入 / Keep loaded places so returning to the tab does not reload
     private static List<Place> cachedPlaces;
     private static boolean cachedIsDemo;
+    // 後端說已點亮的地點 id；null = 還不知道，用示範清單 / Lit place ids from the backend; null = unknown, use the demo list
+    @Nullable
+    private static Set<Long> litIds;
     // 「連不到後端」只提示一次 / Show the "backend unreachable" notice only once
     private static boolean demoNoticeShown;
     private String sportFilter = null;   // null = 全部 / all
@@ -128,7 +133,7 @@ public class MapFragment extends Fragment {
     // 向後端要地點，失敗就用示範資料 / Load places from the backend, or demo data on failure
     private void loadPlaces(View root) {
         if (reuseCache(cachedPlaces, cachedIsDemo)) {
-            showPlaces(root, cachedPlaces, false);
+            showPlaces(root, cachedPlaces, false);   // 也會重新查點亮，打完卡回來就會亮 / Also reloads lit places, so a new check-in shows
             return;
         }
         ApiClient.create(PlaceApi.class).listPlaces().enqueue(new Callback<List<Place>>() {
@@ -167,6 +172,37 @@ public class MapFragment extends Fragment {
         cachedIsDemo = isDemo;
         places.clear();
         places.addAll(loaded);
+        renderLit(root);
+        if (isDemo && !demoNoticeShown) {
+            demoNoticeShown = true;
+            Toast.makeText(requireContext(), "連不到後端，先顯示示範資料", Toast.LENGTH_SHORT).show();
+        }
+        if (!isDemo) {
+            loadLit(root);
+        }
+    }
+
+    // 向後端拿已點亮的地點（依打卡，補登也算）；要登入，失敗就維持示範清單
+    // Ask the backend which places are lit (from check-ins, backfills included); needs sign-in, else keep the demo list
+    private void loadLit(View root) {
+        ApiClient.create(LitPlacesApi.class).litPlaces().enqueue(new Callback<List<Long>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Long>> call, @NonNull Response<List<Long>> response) {
+                if (isAdded() && response.isSuccessful() && response.body() != null) {
+                    litIds = new HashSet<>(response.body());
+                    renderLit(root);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Long>> call, @NonNull Throwable t) {
+                // 連不到：維持目前的點亮狀態 / Unreachable: keep the current lit state
+            }
+        });
+    }
+
+    // 依點亮狀態更新上方數字和 pin / Update the header counts and pins for the lit state
+    private void renderLit(View root) {
         int lit = 0;
         for (Place p : places) {
             if (isLit(p)) {
@@ -174,14 +210,10 @@ public class MapFragment extends Fragment {
             }
         }
         ((TextView) root.findViewById(R.id.text_lit_count)).setText("已點亮 " + lit + " / " + places.size() + " 個地點");
-        ((TextView) root.findViewById(R.id.text_county_count)).setText(countyProgress(places));
+        ((TextView) root.findViewById(R.id.text_county_count)).setText(countyProgress(places, litIds));
         ProgressBar progress = root.findViewById(R.id.progress_lit);
         progress.setMax(Math.max(1, places.size()));
         progress.setProgress(lit);
-        if (isDemo && !demoNoticeShown) {
-            demoNoticeShown = true;
-            Toast.makeText(requireContext(), "連不到後端，先顯示示範資料", Toast.LENGTH_SHORT).show();
-        }
         refreshMarkers();
     }
 
@@ -189,20 +221,33 @@ public class MapFragment extends Fragment {
      * 縣市完成度：有點亮至少一個地點的縣市數 / 有地點的縣市數，例如「3 / 19」。
      * County progress: counties with at least one lit place / counties that have places, e.g. "3 / 19".
      */
-    public static String countyProgress(List<Place> all) {
+    public static String countyProgress(List<Place> all, @Nullable Set<Long> lit) {
         Set<String> counties = new HashSet<>();
         Set<String> litCounties = new HashSet<>();
         for (Place p : all) {
             counties.add(p.county);
-            if (DemoData.LIT_PLACES.contains(p.name)) {
+            if (isLit(p, lit)) {
                 litCounties.add(p.county);
             }
         }
         return litCounties.size() + " / " + counties.size();
     }
 
+    /** 用示範的點亮清單 / With the demo lit list */
+    public static String countyProgress(List<Place> all) {
+        return countyProgress(all, null);
+    }
+
+    /**
+     * 點亮了沒：有後端的打卡資料（lit 不是 null）就照它，沒有就用示範清單。
+     * Whether a place is lit: from the backend's check-ins when known (lit not null), else the demo list.
+     */
+    public static boolean isLit(Place p, @Nullable Set<Long> lit) {
+        return lit != null ? lit.contains(p.id) : DemoData.LIT_PLACES.contains(p.name);
+    }
+
     private boolean isLit(Place p) {
-        return DemoData.LIT_PLACES.contains(p.name);
+        return isLit(p, litIds);
     }
 
     // 依篩選更新地圖上的 pin / Update the pins shown for the current filter

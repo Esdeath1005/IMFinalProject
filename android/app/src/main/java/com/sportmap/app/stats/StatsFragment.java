@@ -24,17 +24,24 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.sportmap.app.R;
+import com.sportmap.app.common.network.ApiClient;
 import com.sportmap.app.common.ui.Sports;
 import com.sportmap.app.common.ui.Ui;
 
 import java.util.Locale;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 /**
- * 畫面 7 統計儀表板（工作包 F）：運動量、習慣分析、地區分布、進步趨勢。目前全部是示範資料。
- * 換成真資料時，每個 period 的 rows／kpi 都改成向後端查詢。
+ * 畫面 7 統計儀表板（工作包 F）：運動量、習慣分析、地區分布、進步趨勢。
+ * 先顯示示範資料，再向後端 GET /api/stats 查週、月、年三期，查到就換成從打卡算出來的真資料；
+ * 連不到後端就維持示範資料（標「示範資料」）。
  *
- * Screen 7: stats dashboard (work package F): activity, habits, regions and trend. All demo data for now;
- * replace each period's rows / KPIs with backend queries.
+ * Screen 7: stats dashboard (work package F): activity, habits, regions and trend.
+ * Shows demo data first, then asks the backend (GET /api/stats) for the week, month and year; each answer replaces
+ * the demo numbers with figures computed from check-ins. Without a backend the demo data stays (labelled 示範資料).
  */
 public class StatsFragment extends Fragment {
 
@@ -72,6 +79,30 @@ public class StatsFragment extends Fragment {
     private static final String[] PACE_LABELS = {"6月", "7月", "8月", "9月", "10月", "11月"};
     private static final double[] PACE = {365, 358, 350, 344, 338, 331};
 
+    /**
+     * 一期要顯示的全部內容。先放示範資料，後端回應後整個換掉。
+     * Everything one period shows. Starts as demo data and is replaced as a whole when the backend answers.
+     */
+    static final class Period {
+        String range;            // 期間文字 / period text
+        boolean demo = true;     // 標「示範資料」/ labelled 示範資料
+        String unit;             // 長條名稱後面的字 / bar-name suffix
+        String[] barLabels;
+        double[][] rows;
+        String[][] kpi;          // [距離、時數、爬升、次數][值、變化] / [distance, hours, climb, count][value, change]
+        int[][] heat;
+        String habit;
+        String habitBold;
+        String[][] regions;      // [短名稱, 次數] / [label, count]
+        String[] paceLabels;
+        double[] pace;
+        double paceMin;          // 折線圖下緣（秒／公里）/ bottom of the pace axis in s/km
+        double paceMax;          // 折線圖上緣 / top of the pace axis
+        int countiesVisited;     // 已造訪縣市 / counties visited
+        int countiesTotal;       // 全部縣市 / all counties
+    }
+
+    private final Period[] periods = new Period[PERIOD_IDS.length];
     private int period = 2;   // 預設「年」/ Default: year
     private View root;
 
@@ -85,10 +116,13 @@ public class StatsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         root = view;
-        ChipGroup periods = view.findViewById(R.id.chip_group_period);
+        for (int i = 0; i < periods.length; i++) {
+            periods[i] = demoPeriod(i);
+        }
+        ChipGroup chips = view.findViewById(R.id.chip_group_period);
         for (int i = 0; i < PERIOD_IDS.length; i++) {
             final int index = i;
-            Chip chip = (Chip) LayoutInflater.from(requireContext()).inflate(R.layout.item_chip, periods, false);
+            Chip chip = (Chip) LayoutInflater.from(requireContext()).inflate(R.layout.item_chip, chips, false);
             chip.setText(PERIOD_LABELS[i]);
             chip.setChecked(i == period);
             chip.setOnCheckedChangeListener((b, checked) -> {
@@ -97,55 +131,184 @@ public class StatsFragment extends Fragment {
                     showPeriod();
                 }
             });
-            periods.addView(chip);
+            chips.addView(chip);
         }
 
         buildLegend(view.findViewById(R.id.group_legend));
-        buildHeatmap(view.findViewById(R.id.grid_heat));
-        buildRegions(view.findViewById(R.id.list_regions));
-        buildPace();
         view.findViewById(R.id.link_unlit).setOnClickListener(v ->
                 ((BottomNavigationView) requireActivity().findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_map));
 
         StackedBarChartView bars = view.findViewById(R.id.chart_bars);
         bars.setOnBarSelectedListener(this::showBarDetail);
+        LineChartView pace = view.findViewById(R.id.chart_pace);
+        pace.setOnPointSelectedListener(this::showPace);
         showPeriod();
+        load();
     }
 
-    // ===== 期間切換：指標、長條圖、比例 / Period change: KPIs, bars, share =====
-    private void showPeriod() {
-        double[][] rows = ROWS[period];
+    // ===== 向後端查三期 / Ask the backend for the three periods =====
+    private void load() {
+        StatsApi api = ApiClient.create(StatsApi.class);
+        for (int i = 0; i < PERIOD_IDS.length; i++) {
+            final int index = i;
+            api.stats(PERIOD_IDS[i]).enqueue(new Callback<StatsResponse>() {
+                @Override
+                public void onResponse(@NonNull Call<StatsResponse> call, @NonNull Response<StatsResponse> response) {
+                    if (isAdded() && root != null && response.isSuccessful() && response.body() != null) {
+                        applyResponse(index, response.body());
+                    }
+                }
+
+                @Override
+                public void onFailure(@NonNull Call<StatsResponse> call, @NonNull Throwable t) {
+                    // 連不到後端：保留示範資料 / Backend unreachable: keep the demo data
+                }
+            });
+        }
+    }
+
+    /**
+     * 套用後端的一期資料（測試也會直接呼叫）。index：0 週、1 月、2 年。
+     * Applies one period from the backend (tests call this directly). index: 0 week, 1 month, 2 year.
+     */
+    public void applyResponse(int index, StatsResponse r) {
+        periods[index] = fromResponse(r);
+        if (index == period && root != null) {
+            showPeriod();
+        }
+    }
+
+    /** 這一期目前是不是示範資料 / Whether a period still shows demo data */
+    public boolean isDemo(int index) {
+        return periods[index].demo;
+    }
+
+    // 示範資料組成一期 / Build a period from the demo constants
+    private static Period demoPeriod(int i) {
+        Period p = new Period();
+        p.range = RANGES[i];
+        p.unit = UNITS[i];
+        p.barLabels = BAR_LABELS[i];
+        p.rows = ROWS[i];
         double dist = 0;
-        for (double[] r : rows) {
+        for (double[] r : p.rows) {
             dist += StackedBarChartView.total(r);
         }
-        ((TextView) root.findViewById(R.id.text_range)).setText(RANGES[period] + " · 示範資料");
+        long change = Math.round((dist - PREV_DIST[i]) / PREV_DIST[i] * 100);
+        p.kpi = new String[][]{
+                {formatKm(dist), (change >= 0 ? "+" : "") + change + "% " + COMPARE[i]},
+                KPI[i][0], KPI[i][1], KPI[i][2]};
+        p.heat = HEAT;
+        p.habit = "你最常在週日清晨運動，平均每月打卡 7.2 次。";
+        p.habitBold = "週日清晨";
+        p.regions = REGIONS;
+        p.paceLabels = PACE_LABELS;
+        p.pace = PACE;
+        p.paceMin = 325;
+        p.paceMax = 370;
+        p.countiesVisited = REGIONS.length;
+        p.countiesTotal = 22;
+        return p;
+    }
+
+    // 後端回應組成一期 / Build a period from a backend response
+    static Period fromResponse(StatsResponse r) {
+        Period p = new Period();
+        p.range = r.label;
+        p.demo = r.demo;
+        p.unit = r.barUnit == null ? "" : r.barUnit;
+        p.barLabels = r.barLabels.toArray(new String[0]);
+        p.rows = r.bars;
+        String word = r.compareWord == null ? "" : r.compareWord;
+        StatsResponse.Totals cur = r.current;
+        StatsResponse.Totals prev = r.previous;
+        String distDelta;
+        if (prev.distanceKm > 0) {
+            long change = Math.round((cur.distanceKm - prev.distanceKm) / prev.distanceKm * 100);
+            distDelta = (change >= 0 ? "+" : "") + change + "% " + word;
+        } else {
+            distDelta = signed1(cur.distanceKm - prev.distanceKm) + " km " + word;
+        }
+        p.kpi = new String[][]{
+                {formatKm(cur.distanceKm), distDelta},
+                {format1(cur.hours), signed1(cur.hours - prev.hours) + " h " + word},
+                {String.format(Locale.US, "%,d", cur.climbM), signedInt(cur.climbM - prev.climbM) + " m " + word},
+                {String.valueOf(cur.checkins), signedInt(cur.checkins - prev.checkins) + " 次 " + word}};
+        p.heat = r.heat;
+        p.habit = r.habit;
+        p.habitBold = r.habitBold == null ? "" : r.habitBold;
+        p.regions = new String[r.regions.size()][];
+        for (int i = 0; i < r.regions.size(); i++) {
+            p.regions[i] = new String[]{r.regions.get(i).label, String.valueOf(r.regions.get(i).count)};
+        }
+        p.paceLabels = r.paceLabels.toArray(new String[0]);
+        p.pace = r.paceSeconds == null ? new double[0] : r.paceSeconds;
+        p.countiesVisited = r.countiesVisited;
+        p.countiesTotal = r.countiesTotal;
+        // 刻度依資料上下留 10 秒、取 5 秒的倍數 / Axis padded by 10 s around the data, rounded to 5 s
+        if (p.pace.length > 0) {
+            double lo = p.pace[0];
+            double hi = p.pace[0];
+            for (double v : p.pace) {
+                lo = Math.min(lo, v);
+                hi = Math.max(hi, v);
+            }
+            p.paceMin = Math.floor((lo - 10) / 5) * 5;
+            p.paceMax = Math.ceil((hi + 10) / 5) * 5;
+        }
+        return p;
+    }
+
+    // ===== 期間切換：指標、長條圖、比例、習慣、地區、趨勢 / Period change: KPIs, bars, share, habits, regions, trend =====
+    private void showPeriod() {
+        Period p = periods[period];
+        double dist = 0;
+        for (double[] r : p.rows) {
+            dist += StackedBarChartView.total(r);
+        }
+        ((TextView) root.findViewById(R.id.text_range)).setText(p.demo ? p.range + " · 示範資料" : p.range);
 
         // 指標 / KPIs
         GridLayout grid = root.findViewById(R.id.grid_kpi);
         grid.removeAllViews();
-        long change = Math.round((dist - PREV_DIST[period]) / PREV_DIST[period] * 100);
-        addKpi(grid, "總距離", formatKm(dist), "km", (change >= 0 ? "+" : "") + change + "% " + COMPARE[period]);
-        addKpi(grid, "運動時數", KPI[period][0][0], "小時", KPI[period][0][1]);
-        addKpi(grid, "累積爬升", KPI[period][1][0], "m", KPI[period][1][1]);
-        addKpi(grid, "打卡次數", KPI[period][2][0], "次", KPI[period][2][1]);
+        addKpi(grid, "總距離", p.kpi[0][0], "km", p.kpi[0][1]);
+        addKpi(grid, "運動時數", p.kpi[1][0], "小時", p.kpi[1][1]);
+        addKpi(grid, "累積爬升", p.kpi[2][0], "m", p.kpi[2][1]);
+        addKpi(grid, "打卡次數", p.kpi[3][0], "次", p.kpi[3][1]);
 
         // 長條圖：預設選最後一根有資料的 / Bars: select the last bar that has data
         int last = 0;
-        for (int i = 0; i < rows.length; i++) {
-            if (StackedBarChartView.total(rows[i]) > 0) {
+        for (int i = 0; i < p.rows.length; i++) {
+            if (StackedBarChartView.total(p.rows[i]) > 0) {
                 last = i;
             }
         }
         StackedBarChartView bars = root.findViewById(R.id.chart_bars);
-        bars.setData(BAR_LABELS[period], rows, last);
+        bars.setData(p.barLabels, p.rows, last);
         showBarDetail(last);
 
-        showShare(rows, dist);
+        showShare(p.rows, dist, p);
+        buildHeatmap(root.findViewById(R.id.grid_heat), p.heat);
+        buildRegions(root.findViewById(R.id.list_regions), p.regions);
+        ((TextView) root.findViewById(R.id.text_regions_summary)).setText(regionsSummary(p));
+        buildPace(p);
     }
 
     private static String formatKm(double km) {
         return km == Math.floor(km) ? String.format(Locale.US, "%,d", (long) km) : String.format(Locale.US, "%.1f", km);
+    }
+
+    private static String format1(double v) {
+        return v == Math.floor(v) ? String.valueOf((long) v) : String.format(Locale.US, "%.1f", v);
+    }
+
+    private static String signed1(double v) {
+        double r = Math.round(v * 10) / 10.0;
+        return (r >= 0 ? "+" : "") + format1(r);
+    }
+
+    private static String signedInt(int v) {
+        return (v >= 0 ? "+" : "") + String.format(Locale.US, "%,d", v);
     }
 
     private void addKpi(GridLayout grid, String label, String value, String unit, String delta) {
@@ -165,9 +328,13 @@ public class StatsFragment extends Fragment {
 
     // 長條上方的說明：選到哪根就顯示那根的細項 / Detail box above the bars for the selected bar
     private void showBarDetail(int index) {
-        double[] r = ROWS[period][index];
+        Period p = periods[period];
+        if (index < 0 || index >= p.rows.length) {
+            return;
+        }
+        double[] r = p.rows[index];
         ((TextView) root.findViewById(R.id.text_bar_title)).setText(
-                BAR_LABELS[period][index] + UNITS[period] + " · 共 " + formatKm(StackedBarChartView.total(r)) + " km");
+                p.barLabels[index] + p.unit + " · 共 " + formatKm(StackedBarChartView.total(r)) + " km");
         StringBuilder body = new StringBuilder();
         for (int j = 0; j < 4; j++) {
             if (j > 0) {
@@ -203,7 +370,7 @@ public class StatsFragment extends Fragment {
     }
 
     // 運動類型比例：一條 100% 長條＋下面四欄百分比 / Share: one 100% bar plus four percentage columns
-    private void showShare(double[][] rows, double dist) {
+    private void showShare(double[][] rows, double dist, Period p) {
         Context c = requireContext();
         LinearLayout bar = root.findViewById(R.id.bar_share);
         LinearLayout legend = root.findViewById(R.id.row_share_legend);
@@ -233,38 +400,49 @@ public class StatsFragment extends Fragment {
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
             col.addView(swatchLabel(sport, Sports.label(sport), 12));
-            TextView p = new TextView(c);
-            p.setText(pct + "%");
-            p.setTextSize(16);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
-            p.setTextColor(Ui.color(c, R.color.text_primary));
-            col.addView(p);
+            TextView pt = new TextView(c);
+            pt.setText(pct + "%");
+            pt.setTextSize(16);
+            pt.setTypeface(Typeface.DEFAULT_BOLD);
+            pt.setTextColor(Ui.color(c, R.color.text_primary));
+            col.addView(pt);
             legend.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         bar.setContentDescription(aria.toString());
 
-        SpannableStringBuilder s = new SpannableStringBuilder("你最常在週日清晨運動，平均每月打卡 7.2 次。");
-        int a = 4;
-        int b = 8;
-        s.setSpan(new StyleSpan(Typeface.BOLD), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        s.setSpan(new ForegroundColorSpan(Ui.color(c, R.color.text_primary)), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // 習慣分析：加粗最常運動的星期與時段 / Habit summary with the busiest weekday and slot in bold
+        SpannableStringBuilder s = new SpannableStringBuilder(p.habit == null ? "" : p.habit);
+        int a = p.habitBold.isEmpty() ? -1 : s.toString().indexOf(p.habitBold);
+        if (a >= 0) {
+            int b = a + p.habitBold.length();
+            s.setSpan(new StyleSpan(Typeface.BOLD), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            s.setSpan(new ForegroundColorSpan(Ui.color(c, R.color.text_primary)), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         ((TextView) root.findViewById(R.id.text_habit_summary)).setText(s);
     }
 
     // 星期 × 時段 熱度圖 / Weekday × time-of-day heatmap
-    private void buildHeatmap(GridLayout grid) {
+    private void buildHeatmap(GridLayout grid, int[][] heat) {
         Context c = requireContext();
+        grid.removeAllViews();
         grid.addView(heatText("", false), heatParams(true));
         for (String d : DAYS) {
             TextView t = heatText(d, false);
             t.setGravity(Gravity.CENTER);
             grid.addView(t, heatParams(false));
         }
+        // 顏色深淺依這一期最多的格子分 5 級 / 5 shades scaled to the busiest cell of this period
+        int max = 0;
+        for (int[] row : heat) {
+            for (int v : row) {
+                max = Math.max(max, v);
+            }
+        }
         for (int s = 0; s < SLOTS.length; s++) {
             grid.addView(heatText(SLOTS[s], false), heatParams(true));
             for (int d = 0; d < 7; d++) {
-                int v = HEAT[s][d];
-                int level = Math.min(4, (int) Math.ceil(v / 2.0));
+                int v = heat[s][d];
+                int level = v == 0 ? 0 : Math.max(1, Math.min(4, (int) Math.ceil(v * 4.0 / Math.max(max, 8))));
                 TextView cell = heatText(v == 0 ? "" : String.valueOf(v), true);
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(RAMP[level]);
@@ -298,10 +476,19 @@ public class StatsFragment extends Fragment {
     }
 
     // 縣市造訪次數排行（單一顏色）/ County visit ranking (single color)
-    private void buildRegions(LinearLayout list) {
+    private void buildRegions(LinearLayout list, String[][] regions) {
         Context c = requireContext();
-        int max = Integer.parseInt(REGIONS[0][1]);
-        for (String[] r : REGIONS) {
+        list.removeAllViews();
+        if (regions.length == 0) {
+            TextView empty = new TextView(c);
+            empty.setText("這段期間還沒有打卡");
+            empty.setTextSize(13);
+            empty.setTextColor(Ui.color(c, R.color.text_secondary));
+            list.addView(empty);
+            return;
+        }
+        int max = Integer.parseInt(regions[0][1]);
+        for (String[] r : regions) {
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
@@ -334,17 +521,63 @@ public class StatsFragment extends Fragment {
         }
     }
 
+    // 「已造訪 6 個縣市，還有 16 個縣市等你點亮」/ "Visited 6 counties, 16 still to light up"
+    static String regionsSummary(Period p) {
+        int left = Math.max(0, p.countiesTotal - p.countiesVisited);
+        return left == 0 ? "已造訪全部 " + p.countiesTotal + " 個縣市！"
+                : "已造訪 " + p.countiesVisited + " 個縣市，還有 " + left + " 個縣市等你點亮";
+    }
+
+    /**
+     * 配速說明：最後一個月和前一個有路跑的月份比，例如「比上個月快 7 秒」。
+     * Pace caption: the last month compared with the previous month that has runs, e.g. 比上個月快 7 秒.
+     */
+    static String paceHint(Period p) {
+        String hint = "每公里秒數，越低越快";
+        int n = p.pace.length;
+        if (n < 2) {
+            return hint;
+        }
+        long diff = Math.round(p.pace[n - 1] - p.pace[n - 2]);
+        String than = isPreviousMonth(p.paceLabels[n - 2], p.paceLabels[n - 1]) ? "比上個月" : "比" + p.paceLabels[n - 2];
+        if (diff == 0) {
+            return hint + " · 和" + (than.equals("比上個月") ? "上個月" : p.paceLabels[n - 2]) + "一樣";
+        }
+        return hint + " · " + than + (diff < 0 ? "快 " : "慢 ") + Math.abs(diff) + " 秒";
+    }
+
+    // 「11月」是不是「12月」的前一個月（12 月的前一個月是 1 月的前面）/ Whether one month label directly precedes another
+    private static boolean isPreviousMonth(String before, String after) {
+        try {
+            int a = Integer.parseInt(before.replace("月", "").trim());
+            int b = Integer.parseInt(after.replace("月", "").trim());
+            return b - a == 1 || (a == 12 && b == 1);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     // 配速折線：點資料點會更新上方說明 / Pace line: tapping a point updates the caption
-    private void buildPace() {
+    private void buildPace(Period p) {
+        ((TextView) root.findViewById(R.id.text_pace_hint)).setText(paceHint(p));
         LineChartView chart = root.findViewById(R.id.chart_pace);
-        chart.setOnPointSelectedListener(this::showPace);
-        chart.setData(PACE_LABELS, PACE, 325, 370, "5'25\"", "6'10\"", PACE.length - 1);
-        showPace(PACE.length - 1);
+        if (p.pace.length == 0) {
+            chart.setData(new String[0], new double[0], 300, 400, formatPace(300), formatPace(400), -1);
+            ((TextView) root.findViewById(R.id.text_pace)).setText("最近 6 個月沒有路跑紀錄");
+            return;
+        }
+        chart.setData(p.paceLabels, p.pace, p.paceMin, p.paceMax, formatPace(p.paceMin), formatPace(p.paceMax),
+                p.pace.length - 1);
+        showPace(p.pace.length - 1);
     }
 
     private void showPace(int index) {
-        SpannableStringBuilder s = new SpannableStringBuilder(PACE_LABELS[index] + " 平均配速 " + formatPace(PACE[index]) + " /km");
-        s.setSpan(new StyleSpan(Typeface.BOLD), 0, PACE_LABELS[index].length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        Period p = periods[period];
+        if (index < 0 || index >= p.pace.length) {
+            return;
+        }
+        SpannableStringBuilder s = new SpannableStringBuilder(p.paceLabels[index] + " 平均配速 " + formatPace(p.pace[index]) + " /km");
+        s.setSpan(new StyleSpan(Typeface.BOLD), 0, p.paceLabels[index].length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ((TextView) root.findViewById(R.id.text_pace)).setText(s);
     }
 

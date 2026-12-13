@@ -39,6 +39,10 @@ import com.sportmap.app.social.GroupDetailActivity;
 import com.sportmap.app.footprint.YearReviewActivity;
 import com.sportmap.app.stats.LineChartView;
 import com.sportmap.app.stats.StackedBarChartView;
+import com.sportmap.app.gamification.GamificationModels;
+import com.sportmap.app.gamification.AchievementsFragment;
+import com.sportmap.app.stats.StatsResponse;
+import com.sportmap.app.stats.StatsFragment;
 import com.google.android.material.chip.ChipGroup;
 import com.sportmap.app.common.demo.DemoData;
 import com.sportmap.app.common.model.Place;
@@ -175,9 +179,9 @@ public class ScreenSmokeTest {
             list.getChildAt(m).performClick();
             View next = activity.findViewById(R.id.btn_next);
             next.performClick();   // 驗證 / verify
-            next.performClick();   // 完成 / done
-            assertEquals(View.VISIBLE, activity.findViewById(R.id.step_done).getVisibility());
-            activity.findViewById(R.id.btn_restart).performClick();
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.step_verify).getVisibility());
+            // 完成打卡需要後端，在 checkin/CheckInActivityTest 測 / Finishing needs the backend; see CheckInActivityTest
+            activity.findViewById(R.id.btn_back).performClick();
             assertEquals(View.VISIBLE, activity.findViewById(R.id.step_method).getVisibility());
         }
     }
@@ -185,6 +189,18 @@ public class ScreenSmokeTest {
     // ===== 第二批 / Batch 2 =====
 
     private MainActivity openFootprints() {
+        // 不連後端，時間軸直接顯示示範資料 / No backend: the timeline shows demo data right away
+        com.sportmap.app.footprint.TimelineFragment.api = new com.sportmap.app.checkin.CheckInApi() {
+            @Override
+            public retrofit2.Call<Result> create(Request request) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public retrofit2.Call<java.util.List<Entry>> list() {
+                return FakeCall.of(null);
+            }
+        };
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_footprints);
         ShadowLooper.idleMainLooper();
@@ -321,7 +337,7 @@ public class ScreenSmokeTest {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_profile);
         ShadowLooper.idleMainLooper();
-        assertEquals(5, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 3 列＋2 條分隔線 / 3 rows + 2 dividers
+        assertEquals(7, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 4 列＋3 條分隔線 / 4 rows + 3 dividers
         activity.findViewById(R.id.link_all_badges).performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(R.id.nav_achievements, ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).getSelectedItemId());
@@ -391,13 +407,18 @@ public class ScreenSmokeTest {
         assertNotNull(activity.findViewById(R.id.btn_go_guest));
     }
 
+    // 註冊、登入已接後端：測試不連後端，只檢查畫面上的即時檢查與各步驟能打開
+    // Sign-up and login call the backend now; tests don't, so they check client-side validation and that each step opens
+
     @Test
     public void registerValidatesThenVerifies() {
         RegisterActivity activity = Robolectric.buildActivity(RegisterActivity.class).setup().get();
         activity.findViewById(R.id.btn_submit).performClick();   // 空白：不會前進 / empty: stays
         assertEquals(false, activity.isVerifying());
         activity.findViewById(R.id.btn_fill_demo).performClick();
-        activity.findViewById(R.id.btn_submit).performClick();
+        activity.findViewById(R.id.btn_submit).performClick();   // 送到後端 / sent to the backend
+        assertEquals(false, activity.findViewById(R.id.btn_submit).isEnabled());
+        activity.showVerifyStep("newbie@example.com", 60);
         assertEquals(true, activity.isVerifying());
         assertEquals(false, activity.findViewById(R.id.btn_verify).isEnabled());
         type(activity, R.id.field_code, "123456");
@@ -405,23 +426,30 @@ public class ScreenSmokeTest {
     }
 
     @Test
-    public void loginCountsFailuresAndSucceeds() {
+    public void loginChecksInputThenSends() {
         LoginActivity activity = Robolectric.buildActivity(LoginActivity.class).setup().get();
-        type(activity, R.id.field_email, "trail@example.com");
-        type(activity, R.id.field_password, "wrong");
-        activity.findViewById(R.id.btn_submit).performClick();
-        assertEquals(true, ((TextView) activity.findViewById(R.id.text_login_error)).getText().toString().contains("還可以再試 4 次"));
+        activity.findViewById(R.id.btn_submit).performClick();   // 空白 / empty
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.text_login_error).getVisibility());
         activity.findViewById(R.id.btn_fill_demo).performClick();
-        activity.findViewById(R.id.btn_submit).performClick();
-        assertEquals("嗨，山林小徑", ((TextView) activity.findViewById(R.id.text_welcome_back)).getText().toString());
+        assertEquals("trail@example.com", ((com.google.android.material.textfield.TextInputLayout)
+                activity.findViewById(R.id.field_email)).getEditText().getText().toString());
+        activity.findViewById(R.id.btn_submit).performClick();   // 送到後端，等回應 / sent, waiting for the backend
+        assertEquals(false, activity.findViewById(R.id.btn_submit).isEnabled());
+        assertNotNull(activity.findViewById(R.id.btn_google));
     }
 
     @Test
-    public void forgotPasswordSends() {
+    public void forgotPasswordAsksForCodeAndNewPassword() {
         LoginActivity activity = Robolectric.buildActivity(LoginActivity.class).setup().get();
         activity.findViewById(R.id.btn_forgot).performClick();
-        activity.findViewById(R.id.btn_send_reset).performClick();
+        activity.findViewById(R.id.btn_send_reset).performClick();   // 沒填 Email：不會送出 / no email: not sent
+        assertEquals(true, activity.findViewById(R.id.btn_send_reset).isEnabled());
+        activity.showResetCode("trail@example.com");
         assertEquals(View.VISIBLE, activity.findViewById(R.id.text_reset_sent).getVisibility());
+        type(activity, R.id.field_code, "123456");
+        type(activity, R.id.field_new_password, "short");
+        activity.findViewById(R.id.btn_reset_password).performClick();   // 密碼太弱 / weak password
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.text_reset_error).getVisibility());
     }
 
     @Test
@@ -731,6 +759,20 @@ public class ScreenSmokeTest {
     }
 
     @Test
+    public void litPlacesComeFromCheckInsWhenKnown() {
+        List<Place> all = DemoData.places();
+        Place yushan = all.get(1);   // 玉山主峰，不在示範點亮清單 / Not in the demo lit list
+        // 還不知道打卡資料：用示範清單 / Check-ins unknown: the demo list
+        assertFalse(com.sportmap.app.map.MapFragment.isLit(yushan, null));
+        assertEquals("3 / 19", com.sportmap.app.map.MapFragment.countyProgress(all, null));
+        // 後端說只有玉山（補登也算）亮 / The backend says only Yushan is lit
+        java.util.Set<Long> lit = new java.util.HashSet<>(java.util.Collections.singletonList(yushan.id));
+        assertTrue(com.sportmap.app.map.MapFragment.isLit(yushan, lit));
+        assertFalse(com.sportmap.app.map.MapFragment.isLit(all.get(0), lit));
+        assertEquals("1 / 19", com.sportmap.app.map.MapFragment.countyProgress(all, lit));
+    }
+
+    @Test
     public void mapRetriesTheBackendAfterDemoData() {
         assertFalse(com.sportmap.app.map.MapFragment.reuseCache(null, false));
         assertFalse(com.sportmap.app.map.MapFragment.reuseCache(DemoData.places(), true));   // 上次是示範資料 / Last time was demo data
@@ -835,5 +877,206 @@ public class ScreenSmokeTest {
         ((LinearLayout) activity.findViewById(R.id.row_divisions)).getChildAt(1).performClick();   // 10K
         activity.findViewById(R.id.btn_demo_finish).performClick();
         assertEquals(true, ((TextView) activity.findViewById(R.id.text_finished)).getText().toString().contains("10K"));
+    }
+
+    // ===== 第七批：帳號與設定（工作包 A＋B）/ Batch 7: account and settings =====
+    // 沒有登入（測試不連後端），所以各畫面顯示示範內容；這裡確認畫面打得開、不會閃退
+    // Nobody is signed in during tests, so screens show demo content; this checks they open without crashing
+
+    @Test
+    public void settingsSearchFilters() {
+        com.sportmap.app.profile.SettingsActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.profile.SettingsActivity.class).setup().get();
+        assertTrue(activity.render("") >= 10);
+        assertTrue(activity.render("密碼") >= 1);
+        assertTrue(activity.render("深色") >= 1);
+        assertEquals(0, activity.render("找不到的東西"));
+        type(activity, R.id.field_settings_search, "刪除");
+        assertTrue(((LinearLayout) activity.findViewById(R.id.list_settings_items)).getChildCount() > 0);
+    }
+
+    @Test
+    public void settingsScreensOpen() {
+        Class<?>[] screens = {
+                com.sportmap.app.profile.SettingsActivity.class,
+                com.sportmap.app.profile.ProfilePreviewActivity.class,
+                com.sportmap.app.profile.AccountActivity.class,
+                com.sportmap.app.profile.SecurityActivity.class,
+                com.sportmap.app.profile.PrivacyZonesActivity.class,
+                com.sportmap.app.profile.BlockedUsersActivity.class,
+                com.sportmap.app.profile.PreferencesActivity.class,
+                com.sportmap.app.profile.DataStorageActivity.class,
+                com.sportmap.app.profile.SubscriptionActivity.class,
+                com.sportmap.app.profile.AccountManageActivity.class,
+                com.sportmap.app.profile.SupportActivity.class};
+        for (Class<?> screen : screens) {
+            @SuppressWarnings("unchecked")
+            android.app.Activity activity = Robolectric.buildActivity((Class<android.app.Activity>) screen).setup().get();
+            LinearLayout content = activity.findViewById(R.id.page_content);
+            assertTrue(screen.getSimpleName(), content.getChildCount() > 0);
+        }
+    }
+
+    @Test
+    public void profilePreviewSwitchesAudience() {
+        com.sportmap.app.profile.ProfilePreviewActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.profile.ProfilePreviewActivity.class).setup().get();
+        String asStranger = allText(activity.findViewById(R.id.preview_body));
+        ((LinearLayout) activity.findViewById(R.id.segment_preview_as)).getChildAt(1).performClick();   // 好友 / friend
+        String asFriend = allText(activity.findViewById(R.id.preview_body));
+        assertTrue(asStranger, asStranger.contains("已隱藏"));
+        assertFalse(asFriend, asFriend.contains("已隱藏"));
+    }
+
+    @Test
+    public void notificationsCanOpenOnSettingsTab() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), NotificationsActivity.class)
+                .putExtra(NotificationsActivity.EXTRA_TAB, 1);
+        NotificationsActivity activity = Robolectric.buildActivity(NotificationsActivity.class, intent).setup().get();
+        assertEquals(1, ((TabLayout) activity.findViewById(R.id.notification_tabs)).getSelectedTabPosition());
+        assertTrue(((LinearLayout) activity.findViewById(R.id.page_content)).getChildCount() > 0);
+    }
+
+    @Test
+    public void twoFactorQrCodeIsDrawn() {
+        android.graphics.Bitmap qr = com.sportmap.app.profile.SecurityActivity.qrBitmap(
+                "otpauth://totp/test?secret=JBSWY3DPEHPK3PXP&issuer=SportMap", 200);
+        assertNotNull(qr);
+        assertEquals(200, qr.getWidth());
+    }
+
+    @Test
+    public void profileEditHasNewFields() {
+        ProfileEditActivity activity = Robolectric.buildActivity(ProfileEditActivity.class).setup().get();
+        assertNotNull(activity.findViewById(R.id.field_username));
+        assertNotNull(activity.findViewById(R.id.field_region));
+        assertEquals("未設定", ((TextView) activity.findViewById(R.id.text_birthday)).getText().toString());
+        assertEquals(4, ((ChipGroup) activity.findViewById(R.id.chips_gender)).getChildCount());
+    }
+
+    // ===== 第 4 份：統計與成就接後端 / Share 4: stats and achievements on backend data =====
+
+    @Test
+    public void statsShowBackendNumbers() {
+        MainActivity activity = openFootprints();
+        activity.findViewById(R.id.segment_right).performClick();   // 統計 / stats
+        ShadowLooper.idleMainLooper();
+        Fragment host = activity.getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+        StatsFragment stats = (StatsFragment) host.getChildFragmentManager().findFragmentById(R.id.footprints_container);
+        assertTrue(stats.isDemo(2));
+
+        // 假的後端回應：年，只有 3 月有一筆 12.5 km 的路跑 / Fake backend answer: one 12.5 km run in March
+        StatsResponse r = new StatsResponse();
+        r.range = "year";
+        r.label = "2026 年";
+        r.barUnit = "月";
+        r.barLabels = new ArrayList<>();
+        r.bars = new double[12][4];
+        for (int i = 1; i <= 12; i++) {
+            r.barLabels.add(String.valueOf(i));
+        }
+        r.bars[2][2] = 12.5;
+        r.current = new StatsResponse.Totals();
+        r.current.distanceKm = 12.5;
+        r.current.hours = 1.2;
+        r.current.climbM = 0;
+        r.current.checkins = 1;
+        r.previous = new StatsResponse.Totals();
+        r.compareWord = "比去年同期";
+        r.heat = new int[4][7];
+        r.heat[0][6] = 1;
+        r.habit = "你最常在週日清晨運動，平均每月打卡 0.1 次。";
+        r.habitBold = "週日清晨";
+        r.regions = new ArrayList<>();
+        StatsResponse.RegionCount taipei = new StatsResponse.RegionCount();
+        taipei.county = "台北市";
+        taipei.label = "台北";
+        taipei.count = 1;
+        r.regions.add(taipei);
+        r.paceLabels = new ArrayList<>(java.util.Collections.singletonList("3月"));
+        r.paceSeconds = new double[]{336};
+        r.countiesVisited = 17;
+        r.countiesTotal = 22;
+        stats.applyResponse(2, r);
+
+        assertFalse(stats.isDemo(2));
+        assertEquals("2026 年", ((TextView) activity.findViewById(R.id.text_range)).getText().toString());
+        String kpi = allText(activity.findViewById(R.id.grid_kpi));
+        assertTrue(kpi, kpi.contains("12.5 km"));
+        assertTrue(kpi, kpi.contains("+12.5 km 比去年同期"));
+        assertTrue(((TextView) activity.findViewById(R.id.text_bar_title)).getText().toString().startsWith("3月"));
+        assertTrue(((TextView) activity.findViewById(R.id.text_pace)).getText().toString().contains("5'36\""));
+        assertEquals(1, ((LinearLayout) activity.findViewById(R.id.list_regions)).getChildCount());
+        assertEquals("已造訪 17 個縣市，還有 5 個縣市等你點亮",
+                ((TextView) activity.findViewById(R.id.text_regions_summary)).getText().toString());
+        assertEquals("每公里秒數，越低越快", ((TextView) activity.findViewById(R.id.text_pace_hint)).getText().toString());
+    }
+
+    @Test
+    public void statsDemoSentencesMatchThePrototype() {
+        MainActivity activity = openFootprints();
+        activity.findViewById(R.id.segment_right).performClick();   // 統計 / stats
+        ShadowLooper.idleMainLooper();
+        assertEquals("已造訪 6 個縣市，還有 16 個縣市等你點亮",
+                ((TextView) activity.findViewById(R.id.text_regions_summary)).getText().toString());
+        assertEquals("每公里秒數，越低越快 · 比上個月快 7 秒",
+                ((TextView) activity.findViewById(R.id.text_pace_hint)).getText().toString());
+    }
+
+    @Test
+    public void achievementsShowBackendData() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_achievements);
+        ShadowLooper.idleMainLooper();
+        AchievementsFragment fragment = (AchievementsFragment) activity.getSupportFragmentManager()
+                .findFragmentById(R.id.fragment_container);
+
+        GamificationModels.Achievements a = new GamificationModels.Achievements();
+        a.earned = 1;
+        a.total = 2;
+        a.badges = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            GamificationModels.Badge b = new GamificationModels.Badge();
+            b.code = "B" + i;
+            b.name = i == 0 ? "初次點亮" : "百岳收藏家";
+            b.rarityLabel = i == 0 ? "普通" : "史詩";
+            b.icon = i == 0 ? "pin" : "mountain";
+            b.current = i == 0 ? 1 : 2;
+            b.target = i == 0 ? 1 : 3;
+            b.earned = i == 0;
+            a.badges.add(b);
+        }
+        fragment.applyAchievements(a);
+        String all = allText(activity.findViewById(R.id.content));
+        assertTrue(all, all.contains("2 / 3"));
+        assertTrue(allText(activity.findViewById(R.id.row_summary)).contains("1 / 2"));
+
+        GamificationModels.Titles t = new GamificationModels.Titles();
+        t.owned = 1;
+        t.total = 2;
+        t.titles = new ArrayList<>();
+        GamificationModels.Title owned = new GamificationModels.Title();
+        owned.code = "DAWN_RUNNER";
+        owned.name = "破曉跑者";
+        owned.condition = "清晨 6 點前路跑打卡 10 次";
+        owned.owned = true;
+        owned.equipped = true;
+        owned.current = 10;
+        owned.target = 10;
+        GamificationModels.Title locked = new GamificationModels.Title();
+        locked.code = "PEAK_HUNTER";
+        locked.name = "百岳獵人";
+        locked.condition = "登上 3 座百岳";
+        locked.current = 2;
+        locked.target = 3;
+        t.titles.add(owned);
+        t.titles.add(locked);
+        fragment.applyTitles(t);
+        ((TabLayout) activity.findViewById(R.id.tabs)).getTabAt(2).select();
+        ShadowLooper.idleMainLooper();
+        String titles = allText(activity.findViewById(R.id.content));
+        assertTrue(titles, titles.contains("使用中"));
+        assertTrue(titles, titles.contains("登上 3 座百岳（2 / 3）"));
+        assertEquals("目前稱號 · 破曉跑者", ((TextView) activity.findViewById(R.id.text_current_title)).getText().toString());
     }
 }

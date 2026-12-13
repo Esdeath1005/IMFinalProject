@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  後台左側選單，每一頁用 th:replace="~{admin/fragments :: menu('places')}" 插入，參數是目前這頁。
+  打卡審核、使用者管理要等第 3、1 份，先顯示「開發中」。
+  The admin side menu. Each page inserts it with th:replace and passes its own key.
+  Check-in review and user management wait for shares 3 and 1, so they show as 開發中 (in progress).
+-->
+<aside th:fragment="menu(active)" style="width: 220px; flex-shrink: 0; background: #1F3B26; color: #FFFDF8; padding: 24px 16px; box-sizing: border-box">
+  <p style="margin: 0 8px; font-size: 18px; font-weight: 700">運動地圖</p>
+  <p style="margin: 2px 8px 20px; font-size: 12px; opacity: 0.85">管理後台</p>
+  <nav aria-label="後台選單" style="display: flex; flex-direction: column; gap: 4px">
+    <a th:each="m : ${ {
+          {'overview', '數據總覽', '/admin'},
+          {'places', '地點管理', '/admin/places'},
+          {'review', '打卡審核', ''},
+          {'users', '使用者管理', ''},
+          {'alerts', '行程安全紀錄', '/admin/trip-alerts'} } }"
+       th:href="${m[2] == '' ? null : m[2]}"
+       th:attr="aria-current=${m[0] == active ? 'page' : null}"
+       th:style="'height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; color: #FFFDF8; text-decoration: none; font-size: 15px; opacity: 1; margin: 0; '
+                 + (${m[0] == active} ? 'background: rgba(255,253,248,0.16); font-weight: 700;' : 'font-weight: 400;')
+                 + (${m[2] == ''} ? 'opacity: 0.55; cursor: default;' : '')">
+      <span style="flex: 1" th:text="${m[1]}">數據總覽</span>
+      <span th:if="${m[2] == ''}" style="font-size: 11px">開發中</span>
+    </a>
+  </nav>
+  <p style="margin: 28px 8px 0; font-size: 12px; opacity: 0.85" th:text="|登入身分：示範管理員 #${T(com.sportmap.common.CurrentUser).id()}|">登入身分：示範管理員 #1</p>
+</aside>
+</body>
+</html>

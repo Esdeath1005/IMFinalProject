@@ -13,3 +13,13 @@ spring:
 sportmap:
   safety-check:
     enabled: false
+
+# 測試不寄信、不連 Google；驗證碼從 DevOutbox 讀 / Tests send no mail and never call Google; codes come from DevOutbox
+app:
+  auth:
+    jwt-secret: test-secret-for-unit-tests-only-0123456789abcdef
+    token-days: 30
+  google:
+    client-ids: test-client-id
+  upload-dir: target/test-uploads
+  demo-tools: true

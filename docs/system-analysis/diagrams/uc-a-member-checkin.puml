@@ -1,0 +1,50 @@
+@startuml
+!include _style.iuml
+left to right direction
+actor "訪客\nGuest" as Guest
+actor "會員\nMember" as Member
+actor "中央氣象署\n開放資料 API" as CWA <<外部系統>>
+Guest <|-- Member
+
+rectangle "運動地圖系統" {
+  usecase "UC01 註冊帳號" as UC01
+  usecase "UC02 驗證 Email" as UC02
+  usecase "UC03 登入" as UC03
+  usecase "UC04 管理個人資料與隱私" as UC04
+  usecase "UC05 瀏覽地圖與篩選地點" as UC05
+  usecase "UC06 查看地點詳情" as UC06
+  usecase "UC07 查詢天氣" as UC07
+  usecase "UC08 打卡地點\n（抽象）" as UC08
+  usecase "UC09 GPS 定位打卡" as UC09
+  usecase "UC10 照片定位補登" as UC10
+  usecase "UC11 手動補登" as UC11
+  usecase "UC12 驗證打卡（防作弊）" as UC12
+  usecase "UC13 更新統計與成就" as UC13
+  usecase "UC14 瀏覽足跡與撰寫日誌" as UC14
+  usecase "UC15 查看統計儀表板" as UC15
+  usecase "UC16 查看成就與設定稱號" as UC16
+  usecase "UC34 查看通知中心" as UC34
+}
+
+Guest -- UC01
+Guest -- UC03
+Guest -- UC05
+Guest -- UC06
+Member -- UC04
+Member -- UC09
+Member -- UC10
+Member -- UC11
+Member -- UC14
+Member -- UC15
+Member -- UC16
+Member -- UC34
+
+UC01 ..> UC02 : <<include>>
+UC06 ..> UC07 : <<include>>
+UC07 -- CWA
+UC09 --|> UC08
+UC10 --|> UC08
+UC11 --|> UC08
+UC08 ..> UC12 : <<include>>
+UC08 ..> UC13 : <<include>>
+@enduml

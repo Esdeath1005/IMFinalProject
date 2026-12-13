@@ -1,0 +1,30 @@
+@startuml
+!include _style.iuml
+left to right direction
+actor "會員\nMember" as Member
+actor "管理員\nAdmin" as Admin
+actor "Strava／Garmin" as Strava <<外部系統>>
+
+rectangle "運動地圖系統" {
+  usecase "UC27 串接 Strava／Garmin\n並匯入活動" as UC27
+  usecase "UC12 驗證打卡（防作弊）" as UC12
+  usecase "UC28 匯出 GPX" as UC28
+  usecase "UC03 登入" as UC03
+  usecase "UC29 管理會員" as UC29
+  usecase "UC30 維護地點、賽事\n與全站挑戰" as UC30
+  usecase "UC31 處理檢舉" as UC31
+  usecase "UC32 審查打卡異常" as UC32
+  usecase "UC33 查看全站統計" as UC33
+}
+
+Member -- UC27
+Member -- UC28
+UC27 -- Strava
+UC27 ..> UC12 : <<include>>
+Admin -- UC03
+Admin -- UC29
+Admin -- UC30
+Admin -- UC31
+Admin -- UC32
+Admin -- UC33
+@enduml

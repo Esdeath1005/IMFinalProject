@@ -4,28 +4,59 @@
 <meta charset="UTF-8">
 <title>運動地圖 管理後台</title>
 <!-- 顏色依 docs/ui/STYLE_GUIDE.md / Colors follow docs/ui/STYLE_GUIDE.md -->
-<style>
-  body { margin: 0; font-family: "Noto Sans TC", sans-serif; background: #F4F0E6; color: #1E2A20; display: flex; min-height: 100vh; }
-  aside { width: 220px; background: #1F3B26; color: #FFFDF8; padding: 24px 16px; box-sizing: border-box; }
-  main { flex: 1; padding: 28px 32px; }
-  .card { background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 18px; max-width: 260px; }
-  .label { margin: 0; font-size: 13px; color: #5E6658; }
-  .value { margin: 4px 0 0; font-size: 30px; font-weight: 700; }
-</style>
+<link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<aside>
-  <p style="margin: 0; font-size: 18px; font-weight: 700">運動地圖</p>
-  <p style="margin: 2px 0 0; font-size: 12px; opacity: 0.85">管理後台</p>
-  <a href="/admin" style="color: #FFFDF8; display: block; margin-top: 14px; font-size: 14px; text-decoration: none; font-weight: 700">數據總覽</a>
-  <a href="/admin/trip-alerts" style="color: #FFFDF8; display: block; margin-top: 14px; font-size: 14px; text-decoration: none; opacity: 0.85">行程安全紀錄</a>
-</aside>
+<aside th:replace="~{admin/fragments :: menu('overview')}"></aside>
 <main>
-  <h1 style="margin: 0 0 20px; font-size: 28px">數據總覽</h1>
-  <div class="card">
-    <p class="label">地點總數</p>
-    <p class="value" th:text="${placeCount}">0</p>
+<div class="wrap">
+  <div class="head"><h1>數據總覽</h1><span class="muted">即時從資料庫計算</span></div>
+
+  <!-- 地點的數字（全部用 SQL 算）/ Place numbers, all computed with SQL -->
+  <div class="kpis">
+    <div class="card"><p class="label">地點總數</p><p class="value" th:text="${placeCount}">39</p></div>
+    <div class="card"><p class="label">上架中</p><p class="value" th:text="${byStatus[T(com.sportmap.place.PlaceStatus).LISTED]}">39</p></div>
+    <div class="card"><p class="label">待審核</p><p class="value" th:text="${byStatus[T(com.sportmap.place.PlaceStatus).PENDING]}">0</p></div>
+    <div class="card"><p class="label">已下架</p><p class="value" th:text="${byStatus[T(com.sportmap.place.PlaceStatus).HIDDEN]}">0</p></div>
+    <div class="card"><p class="label">涵蓋縣市（本島）</p><p class="value"><span th:text="${countyCount}">19</span><span style="font-size: 16px; color: #5E6658"> / <span th:text="${countyTotal}">19</span></span></p></div>
   </div>
+
+  <div class="row">
+    <section class="card" style="flex: 1 1 300px; min-width: 0">
+      <h2>上架地點的運動類型比例</h2>
+      <div class="bar" role="img" th:attr="aria-label=|運動類型比例：${#strings.listJoin(share.![label + ' ' + pct + '%'], '、')}|">
+        <span th:each="s : ${share}" th:if="${s.count > 0}" th:style="|width: ${s.pct}%; background: ${s.color}|"></span>
+      </div>
+      <div class="legend">
+        <div th:each="s : ${share}"><i th:style="|background: ${s.color}|"></i><span th:text="${s.label}">登山</span><b th:text="|${s.count} 個 · ${s.pct}%|">12 個 · 31%</b></div>
+      </div>
+    </section>
+    <section class="card" style="flex: 1 1 300px; min-width: 0">
+      <h2>地點最多的縣市 Top 5</h2>
+      <ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 2">
+        <li th:each="c : ${topCounties}" th:text="|${c.county} · ${c.placeCount} 個|">南投縣 · 3 個</li>
+      </ol>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>最近的管理操作</h2>
+    <div class="table">
+      <table>
+        <tr><th>時間</th><th>管理員</th><th>動作</th><th>對象</th></tr>
+        <tr th:each="a : ${actions}">
+          <td th:text="${#temporals.format(a.createdAt, 'yyyy/MM/dd HH:mm')}">2026/12/13 16:00</td>
+          <td th:text="|#${a.adminUserId}|">#1</td>
+          <td th:text="${a.actionName}">下架</td>
+          <td><a th:if="${a.targetType == 'PLACE'}" th:href="@{/admin/places/{id}/edit(id=${a.targetId})}" th:text="${a.detail}" style="color: #2F5D3A">合歡山主峰</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(actions)}"><td colspan="4" class="muted">還沒有任何操作。到「地點管理」新增、編輯或下架地點就會記在這裡。</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <p class="muted" style="margin: 0">註冊人數、本月打卡、可疑打卡比例、每日打卡趨勢要等會員（第 1 份）和打卡（第 3 份）的資料表完成後加上。</p>
+</div>
 </main>
 </body>
 </html>

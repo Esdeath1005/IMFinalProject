@@ -1,6 +1,6 @@
 # 會員帳號與設定系統規格（第 1 份：工作包 A＋B）
 
-> 狀態：v1 草案（2026-12-14，第 1 階段對齊完成）。改規格先改這份文件，再改程式。
+> 狀態：v1 草案（2026-12-14，第 1、2 階段對齊完成）。改規格先改這份文件，再改程式。
 > 這份是**唯一的規格來源**。逐支 API 的 request／response 範例在 `docs/AUTH_SETTINGS_API.md`，展示順序的範例請求在 `backend/http/auth.http`。
 > 原始版本來自 `docs/prompts/part1-1-規格與後端認證核心.md`；`feature/account` 分支在原始規格之前已經做了更多功能，第 1 階段決定「**保留既有做法、只補缺的**」，差異逐條記在第 8 節「變更紀錄」。
 
@@ -36,7 +36,8 @@
 | 稽核紀錄 | 關鍵動作寫一筆 `auth_events`（含 IP、User-Agent），刪除帳號時保留紀錄、Email 匿名化 |
 | 錯誤格式 | 全站統一 `{ "code": "...", "message": "中文訊息", "fieldErrors": [{"field": "...", "message": "..."}], "details": {...} }`；`fieldErrors` 沒有時是空陣列；欄位驗證錯誤的 `details` 同時保留「欄位 → 原因」舊格式。App 依 `code` 對應自己的多語字串，`message` 只是備用 |
 | 時間 | 資料庫與 API 一律用 `Instant`（ISO-8601 UTC），App 依時區顯示 |
-| 頭像 | 上傳照片（JPG／PNG／WebP、最大 5 MB）或使用預設頭像顏色；細節第 2 階段對齊 |
+| 頭像 | 二選一：頭像顏色（`avatarColor` 0～4，對應新手設定 5 色）或上傳照片。照片 JPG／PNG／WebP、最大 5 MB，**以檔頭判斷格式**（不信任副檔名與 Content-Type）；JPG／PNG 置中裁切並縮成 512×512 JPEG；JDK 內建 ImageIO 讀不了 WebP，所以 WebP 檢查檔頭後原檔保存、不縮圖。檔名 `{userId}-{UUID}.jpg`（或 `.webp`），存在 `${UPLOAD_DIR:uploads}/avatars/`，換新或移除時刪除舊檔；讀檔防路徑穿越 |
+| 個人資料限制 | 暱稱 1～12 字、自我介紹最多 150 字（去頭尾空白後計算，一個中文字或 emoji 算一字）；居住縣市只能是台灣 22 縣市之一（`profile/TaiwanCounties`，用「台」，「臺」會自動轉換），空字串＝不公開；使用者名稱規則沿用既有 `UsernameRules`（3～20 字，小寫英數、底線、句點） |
 | 深色模式 | 跟隨系統（預設）／淺色／深色 |
 | 語言 | 繁體中文（預設，`zh-TW`）／English（`en`） |
 | 距離單位 | 公里（預設）／英里；海拔同步切換公尺／英尺 |
@@ -56,7 +57,17 @@
 
 **auth_events**（稽核紀錄，給第 6 份後台用）：id、user_id（可 null）、email、event_type（`REGISTER`／`VERIFY`／`LOGIN_SUCCESS`／`LOGIN_FAIL`／`LOCKED`／`LOGOUT`／`LOGOUT_ALL`／`PASSWORD_CHANGE`／`PASSWORD_RESET`／`DELETE_REQUEST`／`DELETE_CANCEL`／`DELETED`／`DEACTIVATE`）、ip、user_agent、created_at
 
-**privacy_settings**、**notification_preferences**、**notifications**、**user_preferences**（外觀、語言、單位等，取代原規格的 user_settings）：欄位第 2 階段對齊時補上。
+**users.avatar_color**：0～4，新手設定選的頭像顏色，可 null（App 用預設色）。
+
+**privacy_settings**（user_id 為主鍵）：profile_visibility、footprint_visibility、photos_visibility、stats_visibility、badges_visibility（`PUBLIC`／`FRIENDS`／`PRIVATE`）、friend_request_policy、leaderboard_audience、searchable、share_live_location_in_groups、updated_at。原規格的「模糊住家位置」改用 **privacy_zones**（像 Strava 的隱私區域：在這些圓圈內的位置不給別人看）。
+
+**notification_preferences**（user_id＋type）：push_enabled、email_enabled。勿擾時段存在 user_preferences（dnd_enabled、dnd_start、dnd_end，開始可以晚於結束＝跨夜）。
+
+**notifications**：id、user_id、type（`FRIEND_ACTIVITY`／`LIKE_COMMENT`／`BADGE_UNLOCK`／`EVENT_REMINDER`／`SYSTEM`／`SECURITY`）、title、body、link（App 內連結，例如 `sportmap://settings/security`）、push_allowed、email_sent、read_at、created_at；索引 (user_id, created_at)
+
+**user_preferences**（user_id 為主鍵，取代原規格的 user_settings）：language（`zh-TW`／`en`）、distance_unit（`KM`／`MI`）、time_zone、theme（`SYSTEM`／`LIGHT`／`DARK`）、map_style、default_layers、photo_quality、auto_backup、wifi_only_upload、勿擾時段、updated_at
+
+設定類資料表在第一次 GET 時若沒有資料，直接回傳預設值（不回 404）。
 
 加分功能的資料表：linked_accounts、blocked_users、privacy_zones、subscriptions、payments、feedback。
 
@@ -88,8 +99,34 @@ LoginResponse：`{twoFactorRequired, challengeToken, twoFactorMethod, maskedPhon
 | POST | /admin/login | 表單欄位 `email`、`password`、`_csrf`；成功導到 `/admin`，失敗導到 `/admin/login?error` |
 | POST | /admin/logout | 登出，導到 `/admin/login?logout` |
 
-### 帳號與設定（第 2 階段對齊時更新本節）
-目前的實際 API 見 `docs/AUTH_SETTINGS_API.md`（`/api/me`、`/api/me/password`、`/api/me/sessions/logout-all`、`/api/me/delete`、`/api/me/privacy`、`/api/me/notification-settings`、`/api/me/preferences`、`/api/notifications` 等）。
+### 帳號與設定（第 2 階段，都要登入）
+展示順序的範例請求在 `backend/http/me.http`；加分功能的 API 見 `docs/AUTH_SETTINGS_API.md`。標「別名」的是照原始規格補上的路徑，和 App 目前用的舊路徑效果相同。
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| GET／PUT | /api/me | 個人資料。PUT **只改有送的欄位**（displayName、bio、region、birthday、gender、favoriteSports、avatarColor…）。回應含 id、email、username、avatarUrl（沒有照片是 null）、avatarColor、onboardingCompleted |
+| POST | /api/me/onboarding | nickname、avatarColor、sports，都可以省略；省略暱稱用「山友＋4 位數字」；重複呼叫不報錯 |
+| PUT | /api/me/username | 改使用者名稱；重複回 `USERNAME_TAKEN` |
+| POST／DELETE | /api/me/avatar | multipart `file` 上傳／移除照片（回到頭像顏色） |
+| GET | /api/files/avatars/{file} | 公開讀頭像（`/uploads/avatars/{file}` 也可以） |
+| PUT | /api/me/password | 要 `X-Reauth-Token`（等於驗證目前密碼）；newPassword、logoutOtherDevices |
+| POST | /api/me/sessions/logout-all | 登出所有裝置，回 `{loggedOutDevices}` |
+| POST | /api/me/logout-all | 別名：登出所有裝置（含自己），204 |
+| POST | /api/me/delete | 要 `X-Reauth-Token`＋confirmUsername；進入 7 天冷靜期 |
+| DELETE | /api/me | 別名：body `{password}`，密碼錯回 `WRONG_PASSWORD`；進入 7 天冷靜期，204 |
+| GET／PUT | /api/me/privacy | 隱私設定（PUT 只改有送的欄位） |
+| GET／PUT | /api/me/notification-settings | 各類型推播／Email 開關與勿擾時段 |
+| GET／PUT | /api/me/preferences | 語言、單位、時區、深色模式、地圖、照片品質等（PUT 只改有送的欄位） |
+| GET／PUT | /api/me/settings | 別名：`{theme, language, distanceUnit}`，值是 `SYSTEM／LIGHT／DARK`、`ZH_TW／EN`、`KM／MI`；PUT **整筆取代**，少送一個是 `VALIDATION_FAILED` |
+| GET | /api/notifications?page=0&size=20 | 依時間新到舊；size 上限 50；回 `{unreadCount, items, page, size, hasNext}`，每筆含 id、type、typeLabel、title、body、link、createdAt、read |
+| GET | /api/notifications/unread-count | `{count}` |
+| POST | /api/notifications/{id}/read | 別人的通知回 404 `NOTIFICATION_NOT_FOUND`（不回 403，避免洩漏存在與否） |
+| POST | /api/notifications/read-all | 全部已讀 |
+| POST | /api/dev/notifications/seed | 開發用：替目前使用者建立 6 則和 App 示範資料相同的通知（只在 `app.demo-tools=true`，正式展示可設 `DEMO_TOOLS=false`） |
+
+所有 `/api/me/**` 都從登入 Token 取得使用者 id，路徑上不接受 userId。
+
+**刪除帳號排程**：`profile/AccountJobs` 每天 03:30（Asia/Taipei）把冷靜期滿的帳號匿名化（Email 改成 `deleted-{id}@deleted.invalid`、清空密碼雜湊／暱稱／自我介紹／縣市／頭像檔，刪除運動偏好、通知、設定、session、登入紀錄），保留 users 那一列與 auth_events 給稽核；並呼叫每個 `AccountDeletionListener`，讓其他份清掉自己的資料。展示時可用 `POST /api/demo/fast-forward?days=8` 快轉。
 
 ### 錯誤碼
 保留分支既有的名稱（見第 8 節）。主要的：
@@ -130,8 +167,8 @@ LoginResponse：`{twoFactorRequired, challengeToken, twoFactorMethod, maskedPhon
 
 - **後端取得目前使用者**：Controller 參數加 `@AuthenticationPrincipal AuthPrincipal me`，用 `me.userId()`；或在任何地方用 `common.CurrentUser.id()`（後台頁面登入的管理員也適用）。
 - **App 呼叫 API**：照常用 `ApiClient.create(XxxApi.class)`，Token 會自動帶上；收到 401 會清掉登入狀態並回歡迎頁。
-- **發通知給使用者**：注入 `NotificationService`，呼叫 `notify(...)`；會自動遵守使用者的通知開關。
-- **讀隱私設定**：注入 `PrivacyService`（排行榜、動態請用它判斷）；好友關係由第 5 份實作 `FriendshipChecker`。
+- **發通知給使用者**：注入 `NotificationService`，呼叫 `notify(userId, NotificationType, title, body, link)`。通知**一定會建立**在通知中心；使用者的開關與勿擾時段決定要不要推播（`pushAllowed`）與寄信。`SECURITY` 不受開關與勿擾影響。
+- **讀隱私設定**：注入 `PrivacyService`，看別人的足跡前用 `canView(ownerId, viewerId, PrivacySettings.Section.FOOTPRINTS)`，排行榜用 `showOnLeaderboard(ownerId, viewerId)`；好友關係由第 5 份的 `social/SocialFriendshipChecker` 實作 `FriendshipChecker`（已完成）。
 - **刪除帳號時清自己的資料**：實作 `AccountDeletionListener`。
 - **後台稽核紀錄**：讀 `auth.AuthEventRepository`（例如 `findAllByOrderByIdDesc(PageRequest.of(0, 50))`）。
 - **距離顯示**：App 用 `common/ui/Units.distance(context, km)`、`Units.elevation(context, m)`（第 4 階段提供）。
@@ -183,3 +220,26 @@ LoginResponse：`{twoFactorRequired, challengeToken, twoFactorMethod, maskedPhon
 - 錯誤格式新增 `fieldErrors` 陣列；401／403 也輸出統一格式；新增最後一道錯誤處理（沒預期到的例外回 500 `INTERNAL_ERROR`，Spring 的 404／400 等保留原狀態碼並改成統一格式）。
 - 新增 `POST /api/auth/cancel-deletion`。
 - 新增本規格文件、`backend/http/auth.http`、`docs/DEVELOPMENT.md`「登入與 Token（第 1 份提供）」一節。
+
+### 2026-12-14　第 2 階段對齊
+
+保留分支做法：
+
+| 項目 | 原始規格 | 現在的做法 | 原因 |
+|---|---|---|---|
+| PUT 語意 | 整筆取代 | `/api/me`、`/api/me/privacy`、`/api/me/preferences` 只改有送的欄位；只有新增的 `/api/me/settings` 是整筆取代 | App 已依此串接 |
+| 改密碼 | body 帶 currentPassword | 先 reauth 再帶 newPassword | 已實作，一樣有驗證目前密碼 |
+| 通知開關 | 關閉的類型不建立通知 | 一律建立在通知中心，開關只決定推播與寄信 | 使用者回到通知中心還看得到，比較不會漏訊息 |
+| 通知類型 | FRIEND_ACTIVITY／GROUP／ACHIEVEMENT／SEASONAL／INTEGRATION／SAFETY／SYSTEM＋target_type／target_id | 見第 3 節（以 link 取代 target） | 已實作 |
+| 模糊住家位置 | blur_home 開關 | 隱私區域 privacy_zones | 更完整，已實作 |
+| 刪除排程時間 | 03:00 | 03:30（同一個排程也處理訂閱續約） | 已實作 |
+| 使用者名稱 | 只允許 `[a-z0-9_]` | 另外允許句點 | 已實作，App 已有提示文字 |
+
+本次新增或修正：
+
+- 暱稱上限 30 → **12** 字、自我介紹 160 → **150** 字，以字元計算；居住縣市限 22 縣市（App 編輯頁改成選單，新增 `profile/TaiwanCounties`）。
+- 新增 `users.avatar_color`（0～4）與 `POST /api/me/onboarding`。
+- 頭像改成以檔頭判斷格式，JPG／PNG 縮成 512×512 JPEG，WebP 原檔保存；新增公開的 `GET /api/files/avatars/{file}`。
+- 新增別名 `GET/PUT /api/me/settings`、`POST /api/me/logout-all`、`DELETE /api/me`。
+- 通知列表加 `page`、`size`、`hasNext`，size 上限 50；新增 `GET /api/notifications/unread-count`、`POST /api/dev/notifications/seed`。
+- 新增 `backend/http/me.http`。

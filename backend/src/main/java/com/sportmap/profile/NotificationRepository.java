@@ -21,4 +21,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     long countByUserIdAndReadAtIsNull(Long userId);
 
     void deleteByUserId(Long userId);
+
+    long countByUserId(long userId);
 }

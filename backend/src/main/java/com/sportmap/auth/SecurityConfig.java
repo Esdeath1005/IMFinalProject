@@ -134,6 +134,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/health", "/api/places", "/api/places/**", "/api/weather").permitAll()
                         .requestMatchers("/api/plans", "/api/app/info", "/api/demo/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/files/avatars/**").permitAll()
                         .requestMatchers("/uploads/**", "/legal/**", "/error").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

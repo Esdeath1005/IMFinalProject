@@ -34,8 +34,13 @@ public class NotificationController {
         }
     }
 
-    /** 列表回應 / List response */
-    public record NotificationPage(long unreadCount, List<NotificationView> items) {
+    /** 列表回應；page、size、hasNext 給 App 捲到底載入下一頁 / List response; page/size/hasNext drive infinite scroll */
+    public record NotificationPage(long unreadCount, List<NotificationView> items, int page, int size,
+                                   boolean hasNext) {
+    }
+
+    /** 未讀數 / Unread count */
+    public record UnreadCount(long count) {
     }
 
     private final NotificationService service;
@@ -51,7 +56,15 @@ public class NotificationController {
                                  @RequestParam(defaultValue = "20") int size) {
         List<NotificationView> items = service.list(me.userId(), unreadOnly, page, size).stream()
                 .map(NotificationView::of).toList();
-        return new NotificationPage(service.unreadCount(me.userId()), items);
+        int p = Math.max(0, page);
+        int s = NotificationService.clampSize(size);
+        return new NotificationPage(service.unreadCount(me.userId()), items, p, s,
+                service.hasNext(me.userId(), unreadOnly, p, s));
+    }
+
+    @GetMapping("/unread-count")
+    public UnreadCount unreadCount(@AuthenticationPrincipal AuthPrincipal me) {
+        return new UnreadCount(service.unreadCount(me.userId()));
     }
 
     @PostMapping("/{id}/read")

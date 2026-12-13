@@ -18,6 +18,7 @@ import com.sportmap.profile.ProfileDtos.NotificationChannelUpdate;
 import com.sportmap.profile.ProfileDtos.NotificationChannelView;
 import com.sportmap.profile.ProfileDtos.NotificationSettingsUpdate;
 import com.sportmap.profile.ProfileDtos.NotificationSettingsView;
+import com.sportmap.profile.ProfileDtos.AppSettings;
 import com.sportmap.profile.ProfileDtos.PreferencesUpdate;
 import com.sportmap.profile.ProfileDtos.PreferencesView;
 import com.sportmap.profile.ProfileDtos.QuietHours;
@@ -52,6 +53,27 @@ public class SettingsService {
     @Transactional(readOnly = true)
     public UserPreferences preferencesOf(long userId) {
         return preferences.findById(userId).orElseGet(() -> new UserPreferences(userId));
+    }
+
+    // ===== 規格的 /api/me/settings / The spec's /api/me/settings =====
+
+    @Transactional(readOnly = true)
+    public AppSettings appSettings(long userId) {
+        UserPreferences p = preferencesOf(userId);
+        return new AppSettings(p.getTheme(), "en".equals(p.getLanguage()) ? "EN" : "ZH_TW", p.getDistanceUnit());
+    }
+
+    /** 整筆取代三個設定，其他偏好不動 / Replaces the three settings; other preferences stay as they are */
+    @Transactional
+    public AppSettings updateAppSettings(long userId, AppSettings req) {
+        String language = switch (req.language().trim().toUpperCase(Locale.ROOT)) {
+            case "ZH_TW" -> "zh-TW";
+            case "EN" -> "en";
+            default -> throw invalid("language");
+        };
+        update(userId, new PreferencesUpdate(language, req.distanceUnit(), null, req.theme(), null, null, null, null,
+                null));
+        return appSettings(userId);
     }
 
     @Transactional(readOnly = true)

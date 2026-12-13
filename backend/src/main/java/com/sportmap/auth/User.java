@@ -119,6 +119,9 @@ public class User {
     @Column(nullable = false, length = 20)
     private Status status = Status.ACTIVE;
 
+    // 新手設定選的頭像顏色 0～4（對應 App 的 5 色）；沒選是 null，App 用預設色 / Avatar color 0–4 from onboarding
+    private Integer avatarColor;
+
     // 角色；舊資料這欄是 null，一律當 USER / Role; null in older rows and treated as USER
     @Enumerated(EnumType.STRING)
     @Column(length = 10)
@@ -310,6 +313,14 @@ public class User {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public Integer getAvatarColor() {
+        return avatarColor;
+    }
+
+    public void setAvatarColor(Integer avatarColor) {
+        this.avatarColor = avatarColor;
     }
 
     public Role getRole() {

@@ -1,5 +1,11 @@
 package com.sportmap.profile;
 
+import java.nio.file.Path;
+
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.sportmap.auth.AuthPrincipal;
+import com.sportmap.common.ApiException;
+import com.sportmap.profile.ProfileDtos.OnboardingRequest;
 import com.sportmap.profile.ProfileDtos.ProfileUpdate;
 import com.sportmap.profile.ProfileDtos.ProfileView;
 import com.sportmap.profile.ProfileDtos.PublicProfile;
@@ -52,6 +60,12 @@ public class ProfileController {
         return profiles.update(me.userId(), req);
     }
 
+    @PostMapping("/api/me/onboarding")
+    public ProfileView onboarding(@AuthenticationPrincipal AuthPrincipal me,
+                                  @Valid @RequestBody(required = false) OnboardingRequest req) {
+        return profiles.onboarding(me.userId(), req == null ? new OnboardingRequest(null, null, null) : req);
+    }
+
     @PutMapping("/api/me/username")
     public ProfileView username(@AuthenticationPrincipal AuthPrincipal me, @Valid @RequestBody UsernameRequest req) {
         return profiles.changeUsername(me.userId(), req.username());
@@ -65,6 +79,24 @@ public class ProfileController {
     @DeleteMapping("/api/me/avatar")
     public ProfileView removeAvatar(@AuthenticationPrincipal AuthPrincipal me) {
         return profiles.removeAvatar(me.userId());
+    }
+
+    /**
+     * 公開讀頭像（規格第 4 節的路徑；/uploads/avatars/** 也一樣能讀）。檔名只接受英數、連字號與副檔名，防路徑穿越。
+     * Public avatar download at the spec's path (/uploads/avatars/** works too). Only plain file names are accepted,
+     * which blocks path traversal.
+     */
+    @GetMapping("/api/files/avatars/{file}")
+    public ResponseEntity<Resource> avatarFile(@PathVariable String file) {
+        if (!file.matches("[A-Za-z0-9-]+\\.(jpg|webp)")) {
+            throw ApiException.notFound("NOT_FOUND", "找不到檔案");
+        }
+        Path path = profiles.avatarFile("/uploads/avatars/" + file);
+        if (path == null) {
+            throw ApiException.notFound("NOT_FOUND", "找不到檔案");
+        }
+        MediaType type = file.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(type).body(new FileSystemResource(path));
     }
 
     @GetMapping("/api/me/preview")

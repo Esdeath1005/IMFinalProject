@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,6 +22,7 @@ import com.sportmap.auth.TokenService;
 import com.sportmap.profile.ProfileDtos.AccountStatusResponse;
 import com.sportmap.profile.ProfileDtos.CheckoutRequest;
 import com.sportmap.profile.ProfileDtos.DeleteAccountRequest;
+import com.sportmap.profile.ProfileDtos.DeleteWithPasswordRequest;
 import com.sportmap.profile.ProfileDtos.PaymentView;
 import com.sportmap.profile.ProfileDtos.PlanView;
 import com.sportmap.profile.ProfileDtos.SubscriptionView;
@@ -114,6 +116,17 @@ public class AccountManagementController {
                                             @RequestHeader(value = "X-Reauth-Token", required = false) String reauth) {
         tokens.requireReauth(me, reauth);
         return accounts.deactivate(me);
+    }
+
+    /**
+     * 規格第 4 節的刪除帳號：body 只有 password，成功回 204。App 目前用的是上面的 POST /api/me/delete。
+     * The spec's deletion endpoint: the body holds only the password; 204 on success. The app uses POST /api/me/delete.
+     */
+    @DeleteMapping("/api/me")
+    public ResponseEntity<Void> deleteWithPassword(@AuthenticationPrincipal AuthPrincipal me,
+                                                   @Valid @RequestBody DeleteWithPasswordRequest req) {
+        accounts.requestDeletionWithPassword(me, req.password());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/api/me/delete")

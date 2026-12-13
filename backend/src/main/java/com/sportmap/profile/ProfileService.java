@@ -1,17 +1,22 @@
 package com.sportmap.profile;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+
+import javax.imageio.ImageIO;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +31,7 @@ import com.sportmap.auth.UserRepository;
 import com.sportmap.auth.UsernameRules;
 import com.sportmap.common.ApiException;
 import com.sportmap.place.SportType;
+import com.sportmap.profile.ProfileDtos.OnboardingRequest;
 import com.sportmap.profile.ProfileDtos.ProfileUpdate;
 import com.sportmap.profile.ProfileDtos.ProfileView;
 import com.sportmap.profile.ProfileDtos.PublicProfile;
@@ -39,7 +45,12 @@ import com.sportmap.profile.ProfileDtos.UsernameCheck;
 public class ProfileService {
 
     private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
-    private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
+    public static final int MAX_NICKNAME = 12;
+    public static final int MAX_BIO = 150;
+    // 頭像輸出邊長 / Avatar output size in pixels
+    public static final int AVATAR_SIZE = 512;
+
+    private final SecureRandom random = new SecureRandom();
 
     private final UserRepository users;
     private final PrivacyService privacy;
@@ -73,13 +84,20 @@ public class ProfileService {
             if (name.isEmpty()) {
                 throw ApiException.badRequest("DISPLAY_NAME_REQUIRED", "暱稱不能空白");
             }
-            u.setDisplayName(name);
+            u.setDisplayName(checkNickname(name));
         }
         if (req.bio() != null) {
-            u.setBio(blankToNull(req.bio()));
+            String bio = req.bio().trim();
+            if (length(bio) > MAX_BIO) {
+                throw fieldError("bio", "自我介紹最多 " + MAX_BIO + " 字");
+            }
+            u.setBio(blankToNull(bio));
         }
         if (req.region() != null) {
-            u.setRegion(blankToNull(req.region()));
+            u.setRegion(checkCounty(req.region()));
+        }
+        if (req.avatarColor() != null) {
+            u.setAvatarColor(req.avatarColor());
         }
         if (Boolean.TRUE.equals(req.clearBirthday())) {
             u.setBirthday(null);
@@ -102,20 +120,79 @@ public class ProfileService {
             }
         }
         if (req.favoriteSports() != null) {
-            EnumSet<SportType> sports = EnumSet.noneOf(SportType.class);
-            for (String s : req.favoriteSports()) {
-                try {
-                    sports.add(SportType.valueOf(s.trim().toUpperCase(Locale.ROOT)));
-                } catch (IllegalArgumentException e) {
-                    throw ApiException.badRequest("SPORT_INVALID", "運動只能是 HIKE、WATER、RUN、BIKE");
-                }
-            }
-            u.setFavoriteSports(sports);
+            u.setFavoriteSports(parseSports(req.favoriteSports()));
         }
         if (req.onboardingCompleted() != null) {
             u.setOnboardingCompleted(req.onboardingCompleted());
         }
         return toView(users.save(u));
+    }
+
+    // ===== 新手設定 / Onboarding =====
+
+    /**
+     * 完成（或跳過）新手設定：只套用有送的欄位，沒暱稱就用「山友＋4 位數字」；重複呼叫不報錯。
+     * Finishes (or skips) onboarding: applies only the fields sent; without a nickname the user becomes
+     * 山友 + 4 digits. Calling it again is harmless.
+     */
+    @Transactional
+    public ProfileView onboarding(long userId, OnboardingRequest req) {
+        User u = requireActive(userId);
+        String nickname = req.nickname() == null ? "" : req.nickname().trim();
+        if (!nickname.isEmpty()) {
+            u.setDisplayName(checkNickname(nickname));
+        } else if (!u.isOnboardingCompleted()) {
+            u.setDisplayName("山友" + String.format("%04d", random.nextInt(10_000)));
+        }
+        if (req.avatarColor() != null) {
+            u.setAvatarColor(req.avatarColor());
+        }
+        if (req.sports() != null) {
+            u.setFavoriteSports(parseSports(req.sports()));
+        }
+        u.setOnboardingCompleted(true);
+        return toView(users.save(u));
+    }
+
+    // 暱稱 1～12 字（一個中文字算一字）/ Nickname of 1–12 characters, one per Chinese character
+    private static String checkNickname(String name) {
+        if (length(name) > MAX_NICKNAME) {
+            throw fieldError("displayName", "暱稱最多 " + MAX_NICKNAME + " 字");
+        }
+        return name;
+    }
+
+    // 空白＝不公開；其他只能是 22 縣市之一 / Blank means not shown; anything else must be one of the 22 counties
+    private static String checkCounty(String raw) {
+        if (raw.isBlank()) {
+            return null;
+        }
+        String county = TaiwanCounties.normalize(raw);
+        if (county == null) {
+            throw fieldError("region", "請從清單選擇台灣的縣市");
+        }
+        return county;
+    }
+
+    private static EnumSet<SportType> parseSports(List<String> names) {
+        EnumSet<SportType> sports = EnumSet.noneOf(SportType.class);
+        for (String s : names) {
+            try {
+                sports.add(SportType.valueOf(s.trim().toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException | NullPointerException e) {
+                throw ApiException.badRequest("SPORT_INVALID", "運動只能是 HIKE、WATER、RUN、BIKE");
+            }
+        }
+        return sports;
+    }
+
+    // 以字元（code point）計算長度，emoji 也算一字 / Length in code points, so an emoji counts as one
+    private static int length(String text) {
+        return text.codePointCount(0, text.length());
+    }
+
+    private static ApiException fieldError(String field, String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message, Map.of("field", field));
     }
 
     // ===== @ID =====
@@ -148,27 +225,42 @@ public class ProfileService {
 
     // ===== 頭像 / Avatar =====
 
-    /** 上傳頭像（JPG／PNG／WebP，5 MB 內），回傳新的個人資料 / Upload an avatar (JPG/PNG/WebP up to 5 MB) */
+    /**
+     * 上傳頭像（JPG／PNG／WebP，5 MB 內）。用檔頭判斷格式，不信任副檔名與 Content-Type；
+     * JPG／PNG 置中裁切並縮成 512×512 JPEG。JDK 的 ImageIO 讀不了 WebP，所以 WebP 檢查檔頭後原檔保存（不縮圖）。
+     * Uploads an avatar (JPG/PNG/WebP up to 5 MB). The format comes from the file's magic bytes, never the name or
+     * Content-Type. JPG and PNG are center-cropped to a 512×512 JPEG; the JDK cannot read WebP, so a WebP file is
+     * kept as uploaded after its header is checked.
+     */
     @Transactional
     public ProfileView uploadAvatar(long userId, MultipartFile file) {
         User u = requireActive(userId);
         if (file == null || file.isEmpty()) {
             throw ApiException.badRequest("FILE_REQUIRED", "請選一張照片");
         }
-        String type = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
-        if (!IMAGE_TYPES.contains(type)) {
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "UPLOAD_FAILED", "上傳失敗，請再試一次");
+        }
+        ImageFormat format = ImageFormat.detect(bytes);
+        if (format == null) {
             throw ApiException.badRequest("FILE_TYPE_INVALID", "只支援 JPG、PNG、WebP");
         }
-        String ext = switch (type) {
-            case "image/png" -> "png";
-            case "image/webp" -> "webp";
-            default -> "jpg";
-        };
-        String name = u.getId() + "-" + UUID.randomUUID().toString().substring(0, 8) + "." + ext;
+        String ext = format == ImageFormat.WEBP ? "webp" : "jpg";
+        String name = u.getId() + "-" + UUID.randomUUID() + "." + ext;
         try {
             Files.createDirectories(avatarDir);
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, avatarDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+            Path target = avatarDir.resolve(name);
+            if (format == ImageFormat.WEBP) {
+                Files.write(target, bytes);
+            } else {
+                BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+                if (image == null) {
+                    throw ApiException.badRequest("FILE_TYPE_INVALID", "照片檔案已損壞，請換一張");
+                }
+                ImageIO.write(squareCrop(image, AVATAR_SIZE), "jpg", target.toFile());
             }
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "UPLOAD_FAILED", "上傳失敗，請再試一次");
@@ -176,6 +268,45 @@ public class ProfileService {
         deleteLocalAvatar(u.getAvatarUrl());
         u.setAvatarUrl("/uploads/avatars/" + name);
         return toView(users.save(u));
+    }
+
+    /** 從檔頭認出的圖片格式 / Image formats recognized by their magic bytes */
+    enum ImageFormat {
+        JPEG, PNG, WEBP;
+
+        static ImageFormat detect(byte[] b) {
+            if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+                return JPEG;
+            }
+            if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G'
+                    && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) {
+                return PNG;
+            }
+            if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                    && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+                return WEBP;
+            }
+            return null;
+        }
+    }
+
+    // 置中裁成正方形再縮放；透明背景填白色（JPEG 沒有透明）/ Center-crop, scale, and fill transparency with white
+    static BufferedImage squareCrop(BufferedImage src, int size) {
+        int side = Math.min(src.getWidth(), src.getHeight());
+        int x = (src.getWidth() - side) / 2;
+        int y = (src.getHeight() - side) / 2;
+        BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        try {
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, size, size);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(src, 0, 0, size, size, x, y, x + side, y + side, null);
+        } finally {
+            g.dispose();
+        }
+        return out;
     }
 
     @Transactional
@@ -265,7 +396,7 @@ public class ProfileService {
         return new ProfileView(u.getId(), u.getEmail(), u.getPhone(), u.getUsername(), u.getDisplayName(),
                 u.getAvatarUrl(), u.getBio(), u.getRegion(), u.getBirthday(),
                 u.getGender() == null ? null : u.getGender().name(), sportNames(u), u.isOnboardingCompleted(),
-                subscriptions.currentPlan(u.getId()).name(), u.getCreatedAt(), u.getUpdatedAt());
+                subscriptions.currentPlan(u.getId()).name(), u.getCreatedAt(), u.getUpdatedAt(), u.getAvatarColor());
     }
 
     private static List<String> sportNames(User u) {

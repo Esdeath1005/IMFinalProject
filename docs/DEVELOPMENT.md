@@ -86,6 +86,33 @@ App 依 `code` 判斷要顯示什麼，`message` 只是備用。自己的 API �
 
 **頻率限制**：`/api/auth/**` 每個 IP 每分鐘最多 20 次，超過回 429 `RATE_LIMITED`。測試設定已經放寬，不影響其他份的測試。
 
+**第 1 份提供給其他份的服務**（帳號與設定的 API 範例見 [`backend/http/me.http`](../backend/http/me.http)）：
+
+```java
+// 發通知（第 3、4、5 份）：通知一定會出現在通知中心，使用者的開關只決定要不要推播／寄信
+// Send a notification: it always lands in the notification centre; the user's switches only control push/email
+@Autowired NotificationService notifications;
+notifications.notify(ownerId, NotificationType.LIKE_COMMENT, "日誌加油",
+        "阿哲 為你的日誌「合歡山主峰」加油", null);
+
+// 看別人的足跡前檢查隱私（第 3、5 份）/ Check privacy before showing someone's footprints
+@Autowired PrivacyService privacy;
+if (!privacy.canView(ownerId, me.userId(), PrivacySettings.Section.FOOTPRINTS)) {
+    throw ApiException.notFound("NOT_FOUND", "找不到");
+}
+
+// 排行榜只放願意出現的人（第 5 份）/ Leaderboards only list people who allow it
+boolean show = privacy.showOnLeaderboard(ownerId, viewerId);
+
+// 刪除帳號時清掉自己的資料：實作這個介面並加 @Component / Clean up your own tables when an account is deleted
+@Component
+class CheckinCleanup implements AccountDeletionListener {
+    public void onAccountDeleted(long userId) { checkins.deleteByUserId(userId); }
+}
+```
+
+好友關係由第 5 份的 `social/SocialFriendshipChecker` 提供（已完成）。
+
 ## 2. 執行 App
 
 1. 用 Android Studio 選 **Open**，選 `android` 資料夾（不是整個專案資料夾）。

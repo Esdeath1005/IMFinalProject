@@ -103,7 +103,8 @@ class SettingsFlowTest {
     @Test
     void avatarUploadAcceptsImagesOnly() throws Exception {
         String token = api.registerAndLogin("avatar@example.com", "avat20266", "avatarist");
-        MockMultipartFile png = new MockMultipartFile("file", "a.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+        // 現在用檔頭判斷格式，要一張真的 PNG / The format comes from the header now, so use a real PNG
+        MockMultipartFile png = new MockMultipartFile("file", "a.png", "image/png", ProfileApiTest.png(40, 30));
         mvc.perform(multipart("/api/me/avatar").file(png).header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avatarUrl", Matchers.startsWith("/uploads/avatars/")));
@@ -271,7 +272,7 @@ class SettingsFlowTest {
     }
 
     @Test
-    void deletionHasThirtyDayGraceThenPurges() throws Exception {
+    void deletionHasSevenDayGraceThenPurges() throws Exception {
         String token = api.registerAndLogin("bye@example.com", "byebye2026", "leaver");
         String reauth = api.reauth(token, "byebye2026");
         mvc.perform(postJson("/api/me/delete", Map.of("confirmUsername", "wrongname"))
@@ -291,8 +292,8 @@ class SettingsFlowTest {
                         .header("Authorization", bearer(back)).header("X-Reauth-Token", reauth2))
                 .andExpect(status().isOk());
 
-        // 快轉 31 天 → 真的刪除 / Fast-forward 31 days → really deleted
-        mvc.perform(post("/api/demo/fast-forward").param("days", "31"))
+        // 快轉 8 天（冷靜期 7 天）→ 真的刪除 / Fast-forward 8 days (7-day grace) → really deleted
+        mvc.perform(post("/api/demo/fast-forward").param("days", "8"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accountsDeleted", Matchers.greaterThanOrEqualTo(1)));
         mvc.perform(postJson("/api/auth/login", Map.of("account", "bye@example.com", "password", "byebye2026")))

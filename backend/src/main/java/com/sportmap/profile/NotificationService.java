@@ -78,10 +78,22 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<Notification> list(long userId, boolean unreadOnly, int page, int size) {
-        PageRequest pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)));
+        PageRequest pageable = PageRequest.of(Math.max(0, page), clampSize(size));
         return unreadOnly
                 ? notifications.findByUserIdAndReadAtIsNullOrderByCreatedAtDescIdDesc(userId, pageable)
                 : notifications.findByUserIdOrderByCreatedAtDescIdDesc(userId, pageable);
+    }
+
+    /** 每頁 1～50 筆（規格第 4 節）/ Page size clamped to 1–50 (spec section 4) */
+    public static int clampSize(int size) {
+        return Math.max(1, Math.min(size, 50));
+    }
+
+    /** 這一頁之後還有沒有 / Whether another page follows this one */
+    @Transactional(readOnly = true)
+    public boolean hasNext(long userId, boolean unreadOnly, int page, int size) {
+        long total = unreadOnly ? notifications.countByUserIdAndReadAtIsNull(userId) : notifications.countByUserId(userId);
+        return (long) (Math.max(0, page) + 1) * clampSize(size) < total;
     }
 
     @Transactional(readOnly = true)

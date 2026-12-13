@@ -9,6 +9,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,6 +66,7 @@ public class AccountManagementService {
     private final TransactionTemplate tx;
     private final AuthEventRepository authEventRepo;
     private final AuthEvents authEvents;
+    private final PasswordEncoder passwordEncoder;
 
     public AccountManagementService(UserRepository users, AuthService auth, UserSessionRepository sessions,
                                     LoginHistoryRepository history, LinkedAccountRepository linked,
@@ -76,7 +78,8 @@ public class AccountManagementService {
                                     NotificationService notifications, ProfileService profiles,
                                     ObjectProvider<AccountDeletionListener> listeners,
                                     PlatformTransactionManager transactionManager,
-                                    AuthEventRepository authEventRepo, AuthEvents authEvents) {
+                                    AuthEventRepository authEventRepo, AuthEvents authEvents,
+                                    PasswordEncoder passwordEncoder) {
         this.users = users;
         this.auth = auth;
         this.sessions = sessions;
@@ -97,6 +100,7 @@ public class AccountManagementService {
         this.tx = new TransactionTemplate(transactionManager);
         this.authEventRepo = authEventRepo;
         this.authEvents = authEvents;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /** 暫時停用：個人頁對別人隱藏、所有裝置登出，再登入就恢復 / Deactivate: hidden, signed out; log in to restore */
@@ -122,6 +126,24 @@ public class AccountManagementService {
         if (!u.getUsername().equals(UsernameRules.normalize(confirmUsername))) {
             throw ApiException.badRequest("CONFIRMATION_MISMATCH", "輸入的使用者名稱不正確，請輸入 @" + u.getUsername());
         }
+        return startDeletion(u);
+    }
+
+    /**
+     * 規格的 DELETE /api/me：輸入目前密碼就申請刪除（不用 reauth、不用輸入 @ID）。密碼錯回 WRONG_PASSWORD。
+     * The spec's DELETE /api/me: the current password is enough (no reauth or @username). Wrong password →
+     * WRONG_PASSWORD.
+     */
+    @Transactional
+    public AccountStatusResponse requestDeletionWithPassword(AuthPrincipal me, String password) {
+        User u = profiles.requireActive(me.userId());
+        if (!u.hasPassword() || !passwordEncoder.matches(password, u.getPasswordHash())) {
+            throw ApiException.badRequest("WRONG_PASSWORD", "目前密碼不正確");
+        }
+        return startDeletion(u);
+    }
+
+    private AccountStatusResponse startDeletion(User u) {
         Instant when = Instant.now().plus(GRACE_PERIOD);
         u.setStatus(User.Status.PENDING_DELETION);
         u.setDeletionScheduledAt(when);

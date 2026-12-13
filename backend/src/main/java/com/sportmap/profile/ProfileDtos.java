@@ -7,6 +7,8 @@ import java.time.Period;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -26,19 +28,36 @@ public final class ProfileDtos {
     public record ProfileView(long id, String email, String phone, String username, String displayName,
                               String avatarUrl, String bio, String region, LocalDate birthday, String gender,
                               List<String> favoriteSports, boolean onboardingCompleted, String plan,
-                              Instant createdAt, Instant updatedAt) {
+                              Instant createdAt, Instant updatedAt, Integer avatarColor) {
     }
 
-    /** gender：MALE、FEMALE、OTHER、UNDISCLOSED；clearBirthday=true 清掉生日 / clearBirthday removes the birthday */
+    /**
+     * 只改有送的欄位。gender：MALE、FEMALE、OTHER、UNDISCLOSED；clearBirthday=true 清掉生日。
+     * 暱稱 1～12 字、自我介紹最多 150 字（去頭尾空白後、一個中文字算一字，在 ProfileService 檢查）；
+     * region 是居住縣市，只能是 22 縣市之一，空字串＝不公開；avatarColor 0～4。
+     * Only fields that are sent change. Nickname 1–12 and bio up to 150 characters (trimmed, counted per character,
+     * checked in ProfileService); region must be one of the 22 counties (empty = not shown); avatarColor 0–4.
+     */
     public record ProfileUpdate(
-            @Size(min = 1, max = 30, message = "暱稱要 1～30 字") String displayName,
-            @Size(max = 160, message = "自我介紹最多 160 字") String bio,
-            @Size(max = 30, message = "地區最多 30 字") String region,
+            String displayName,
+            String bio,
+            String region,
             LocalDate birthday,
             Boolean clearBirthday,
             String gender,
             List<String> favoriteSports,
-            Boolean onboardingCompleted) {
+            Boolean onboardingCompleted,
+            @Min(value = 0, message = "頭像顏色是 0～4") @Max(value = 4, message = "頭像顏色是 0～4") Integer avatarColor) {
+    }
+
+    /**
+     * 新手設定：每個欄位都可以省略（使用者跳過那一步）；省略暱稱時用「山友＋4 位數字」。
+     * Onboarding: every field may be left out (the step was skipped); a missing nickname becomes 山友 + 4 digits.
+     */
+    public record OnboardingRequest(
+            String nickname,
+            @Min(value = 0, message = "頭像顏色是 0～4") @Max(value = 4, message = "頭像顏色是 0～4") Integer avatarColor,
+            List<String> sports) {
     }
 
     public record UsernameRequest(@NotBlank(message = "請輸入使用者名稱") String username) {
@@ -105,6 +124,21 @@ public final class ProfileDtos {
      * language：zh-TW、en；distanceUnit：KM、MI；theme：SYSTEM、LIGHT、DARK；mapStyle：STANDARD、TERRAIN、MINIMAL；
      * defaultLayers：PLACES、CHECKINS、FRIENDS、EVENTS、HEATMAP；photoQuality：ORIGINAL（Pro）、COMPRESSED
      */
+    /**
+     * 規格第 4 節的 /api/me/settings（/api/me/preferences 的精簡版）：theme SYSTEM／LIGHT／DARK、language ZH_TW／EN、
+     * distanceUnit KM／MI。PUT 是整筆取代，三個都要送。
+     * The spec's /api/me/settings, a slim view of /api/me/preferences. PUT replaces all three, so all are required.
+     */
+    public record AppSettings(
+            @NotBlank(message = "請選外觀") String theme,
+            @NotBlank(message = "請選語言") String language,
+            @NotBlank(message = "請選距離單位") String distanceUnit) {
+    }
+
+    /** 規格的 DELETE /api/me：輸入目前密碼 / The spec's DELETE /api/me body: the current password */
+    public record DeleteWithPasswordRequest(@NotBlank(message = "請輸入密碼") String password) {
+    }
+
     public record PreferencesUpdate(String language, String distanceUnit, String timeZone, String theme,
                                     String mapStyle, List<String> defaultLayers, String photoQuality,
                                     Boolean autoBackup, Boolean wifiOnlyUpload) {

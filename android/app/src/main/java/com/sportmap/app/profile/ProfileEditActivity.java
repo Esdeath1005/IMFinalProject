@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.sportmap.app.R;
@@ -137,7 +138,7 @@ public class ProfileEditActivity extends SimplePageActivity {
         avatarRow.addView(remove);
         content.addView(avatarRow, matchWrap(6));
 
-        nameField = input("暱稱", "山林小徑", false, 30);
+        nameField = input("暱稱", "山林小徑", false, 12);
         nameField.setId(R.id.field_nickname);
         content.addView(nameField, matchWrap(16));
 
@@ -153,13 +154,22 @@ public class ProfileEditActivity extends SimplePageActivity {
             }
         });
 
-        bioField = input("自我介紹", "週末爬山、平日晨跑。目標是蓋滿 22 縣市的章！", true, 160);
+        bioField = input("自我介紹", "週末爬山、平日晨跑。目標是蓋滿 22 縣市的章！", true, 150);
         bioField.setCounterEnabled(true);
-        bioField.setCounterMaxLength(160);
+        bioField.setCounterMaxLength(150);
         content.addView(bioField, matchWrap(12));
 
-        regionField = input("所在地區（選填，例如：新北市）", "", false, 30);
+        // 居住縣市：從 22 縣市清單選（規格第 3 節），樣式沿用同一頁的輸入框，點了跳出選單
+        // County: picked from the 22 counties (spec section 3); same input style, tapping opens a list
+        regionField = input("居住縣市（選填）", "", false, 4);
         regionField.setId(R.id.field_region);
+        regionField.setEndIconMode(TextInputLayout.END_ICON_DROPDOWN_MENU);
+        if (regionField.getEditText() != null) {
+            regionField.getEditText().setFocusable(false);
+            regionField.getEditText().setCursorVisible(false);
+            regionField.getEditText().setOnClickListener(v -> pickCounty());
+        }
+        regionField.setEndIconOnClickListener(v -> pickCounty());
         content.addView(regionField, matchWrap(12));
 
         // 生日（選填）/ Birthday (optional)
@@ -414,6 +424,28 @@ public class ProfileEditActivity extends SimplePageActivity {
         b.setStrokeColorResource(R.color.forest);
         b.setCornerRadius(Ui.dp(this, 19));
         return b;
+    }
+
+    // 縣市選單：第一項「不公開」清空 / County list; the first item, 不公開, clears it
+    private void pickCounty() {
+        String[] items = new String[TaiwanCounties.ALL.length + 1];
+        items[0] = "不公開";
+        System.arraycopy(TaiwanCounties.ALL, 0, items, 1, TaiwanCounties.ALL.length);
+        String current = Fields.text(regionField).trim();
+        int checked = 0;
+        for (int i = 1; i < items.length; i++) {
+            if (items[i].equals(current)) {
+                checked = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("居住縣市")
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    setText(regionField, which == 0 ? "" : items[which]);
+                    dialog.dismiss();
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     private TextInputLayout input(String hint, String value, boolean multi, int maxLength) {

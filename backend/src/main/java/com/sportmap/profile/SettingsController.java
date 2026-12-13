@@ -17,6 +17,7 @@ import com.sportmap.profile.ProfileDtos.BlockRequest;
 import com.sportmap.profile.ProfileDtos.BlockedView;
 import com.sportmap.profile.ProfileDtos.NotificationSettingsUpdate;
 import com.sportmap.profile.ProfileDtos.NotificationSettingsView;
+import com.sportmap.profile.ProfileDtos.AppSettings;
 import com.sportmap.profile.ProfileDtos.PreferencesUpdate;
 import com.sportmap.profile.ProfileDtos.PreferencesView;
 import com.sportmap.profile.ProfileDtos.PrivacyUpdate;
@@ -39,6 +40,7 @@ import jakarta.validation.Valid;
  * DELETE  /api/me/blocks/{userId}            解除封鎖 / Unblock
  * GET/PUT /api/me/notification-settings      推播／Email 開關、勿擾時段 / Push and email switches, quiet hours
  * GET/PUT /api/me/preferences                語言、單位、時區、深色模式、地圖、照片品質 / Language, units, theme…
+ * GET/PUT /api/me/settings                   規格版：只有外觀、語言、單位，PUT 整筆取代 / Spec version: theme, language, unit
  */
 @RestController
 @RequestMapping("/api/me")
@@ -50,6 +52,19 @@ public class SettingsController {
     public SettingsController(PrivacyService privacy, SettingsService settings) {
         this.privacy = privacy;
         this.settings = settings;
+    }
+
+    // ===== 規格的外觀、語言、單位 / The spec's theme, language and unit =====
+
+    @GetMapping("/settings")
+    public AppSettings appSettings(@AuthenticationPrincipal AuthPrincipal me) {
+        return settings.appSettings(me.userId());
+    }
+
+    @PutMapping("/settings")
+    public AppSettings updateAppSettings(@AuthenticationPrincipal AuthPrincipal me,
+                                         @Valid @RequestBody AppSettings req) {
+        return settings.updateAppSettings(me.userId(), req);
     }
 
     // ===== 隱私 / Privacy =====

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -219,6 +220,13 @@ public class AccountController {
     }
 
     /** includeCurrent=true（預設）連這台也登出，App 收到後回歡迎頁 / Default also signs out this device */
+    /** 規格第 4 節的路徑：登出所有裝置（含自己），204 / The spec's path: sign out every device including this one */
+    @PostMapping("/logout-all")
+    public ResponseEntity<Void> logoutEverywhere(@AuthenticationPrincipal AuthPrincipal me) {
+        security.logoutAll(me, true);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/sessions/logout-all")
     public Map<String, Object> logoutAll(@AuthenticationPrincipal AuthPrincipal me,
                                          @RequestParam(defaultValue = "true") boolean includeCurrent) {

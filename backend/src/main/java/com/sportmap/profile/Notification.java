@@ -65,6 +65,11 @@ public class Notification {
         this.createdAt = Instant.now();
     }
 
+    // 只給開發用的示範通知把時間往前調 / Only for dev demo notifications that need an earlier time
+    void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public Long getId() {
         return id;
     }

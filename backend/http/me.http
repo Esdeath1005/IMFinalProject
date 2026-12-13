@@ -1,0 +1,205 @@
+### 會員系統：帳號與設定 API 範例（第 1 份第 2 階段）/ Account and settings API examples (share 1, stage 2)
+# 用 IntelliJ HTTP Client 由上往下執行（展示順序）。第一步先用示範帳號登入，token 自動存成變數。
+# Run top to bottom in the IntelliJ HTTP Client (demo order). Step 0 signs in with the demo account and stores the token.
+
+@host = http://localhost:8080
+
+### 0. 登入取得 token / Sign in for a token
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "account": "trail@example.com",
+  "password": "hiking2026",
+  "deviceName": "IntelliJ",
+  "platform": "http"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### 1. 我的個人資料 / My profile
+GET {{host}}/api/me
+Authorization: Bearer {{token}}
+
+### 2. 新手設定（每個欄位都可以省略；省略暱稱用「山友＋4 位數字」）/ Onboarding (every field optional)
+POST {{host}}/api/me/onboarding
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nickname": "山林小徑",
+  "avatarColor": 0,
+  "sports": ["HIKE", "RUN"]
+}
+
+### 3. 編輯個人資料（只改有送的欄位；暱稱 12 字、自我介紹 150 字、縣市限 22 縣市）
+### Edit the profile (only sent fields change; nickname 12, bio 150, county one of 22)
+PUT {{host}}/api/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "displayName": "山林小徑",
+  "bio": "週末爬山、平日晨跑。目標是蓋滿 22 縣市的章！",
+  "region": "新北市",
+  "avatarColor": 1
+}
+
+### 4. 縣市不在清單 → 400 VALIDATION_FAILED（fieldErrors 指向 region）/ Unknown county → 400
+PUT {{host}}/api/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "region": "東京都"
+}
+
+### 5. 上傳頭像（JPG／PNG 會縮成 512×512 JPEG）：把 avatar.png 換成你電腦上的圖片
+### Upload an avatar (JPG/PNG become a 512×512 JPEG): point avatar.png at a picture on your computer
+POST {{host}}/api/me/avatar
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="avatar.png"
+Content-Type: image/png
+
+< ./avatar.png
+--boundary--
+
+### 6. 移除照片，改回頭像顏色 / Remove the photo and go back to the avatar color
+DELETE {{host}}/api/me/avatar
+Authorization: Bearer {{token}}
+
+### 7. 隱私設定 / Privacy
+GET {{host}}/api/me/privacy
+Authorization: Bearer {{token}}
+
+### 8. 改足跡公開範圍（只改有送的欄位）/ Change footprint visibility (only sent fields change)
+PUT {{host}}/api/me/privacy
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "footprintVisibility": "FRIENDS",
+  "leaderboardAudience": "FRIENDS"
+}
+
+### 9. 通知設定 / Notification settings
+GET {{host}}/api/me/notification-settings
+Authorization: Bearer {{token}}
+
+### 10. 關掉好友動態推播、設定勿擾時段（開始可以晚於結束＝跨夜）/ Turn off friend pushes, set quiet hours
+PUT {{host}}/api/me/notification-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "channels": [{ "type": "FRIEND_ACTIVITY", "push": false }],
+  "quietHours": { "enabled": true, "start": "22:00", "end": "07:00" }
+}
+
+### 11. 建立示範通知（開發用）/ Seed demo notifications (dev only)
+POST {{host}}/api/dev/notifications/seed
+Authorization: Bearer {{token}}
+
+### 12. 未讀數 / Unread count
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{token}}
+
+### 13. 通知列表（新到舊，每頁最多 50 筆，hasNext 表示還有下一頁）/ Notification list
+GET {{host}}/api/notifications?page=0&size=20
+Authorization: Bearer {{token}}
+
+> {% client.global.set("notificationId", response.body.items[0].id); %}
+
+### 14. 單筆已讀 / Mark one as read
+POST {{host}}/api/notifications/{{notificationId}}/read
+Authorization: Bearer {{token}}
+
+### 15. 全部已讀 / Mark all as read
+POST {{host}}/api/notifications/read-all
+Authorization: Bearer {{token}}
+
+### 16. 外觀、語言、單位（規格版，PUT 整筆取代）/ Theme, language, unit (spec version, full replace)
+GET {{host}}/api/me/settings
+Authorization: Bearer {{token}}
+
+### 17. 換成深色、英文、英里 / Switch to dark, English, miles
+PUT {{host}}/api/me/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "theme": "DARK",
+  "language": "EN",
+  "distanceUnit": "MI"
+}
+
+### 18. 換回預設 / Back to the defaults
+PUT {{host}}/api/me/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "theme": "SYSTEM",
+  "language": "ZH_TW",
+  "distanceUnit": "KM"
+}
+
+### 19. 敏感操作前重新輸入密碼，拿 reauthToken（5 分鐘有效）/ Re-enter the password for a reauthToken
+POST {{host}}/api/auth/reauth
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "password": "hiking2026"
+}
+
+> {% client.global.set("reauth", response.body.reauthToken); %}
+
+### 20. 修改密碼（其他裝置會被登出；示範完記得改回 hiking2026）/ Change the password (other devices signed out)
+PUT {{host}}/api/me/password
+Authorization: Bearer {{token}}
+X-Reauth-Token: {{reauth}}
+Content-Type: application/json
+
+{
+  "newPassword": "hiking2027",
+  "logoutOtherDevices": true
+}
+
+### 21. 改回原本的密碼 / Change it back
+POST {{host}}/api/auth/reauth
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "password": "hiking2027"
+}
+
+> {% client.global.set("reauth", response.body.reauthToken); %}
+
+###
+PUT {{host}}/api/me/password
+Authorization: Bearer {{token}}
+X-Reauth-Token: {{reauth}}
+Content-Type: application/json
+
+{
+  "newPassword": "hiking2026",
+  "logoutOtherDevices": true
+}
+
+### 22. 登出所有裝置（含自己，204）；之後這個 token 會回 401 / Sign out every device; this token then gets 401
+POST {{host}}/api/me/logout-all
+Authorization: Bearer {{token}}
+
+### 23. 確認 token 已失效 / The token no longer works
+GET {{host}}/api/me
+Authorization: Bearer {{token}}
+
+# 刪除帳號（7 天冷靜期）請用自己註冊的測試帳號試，不要刪示範帳號：
+# Try deletion (7-day grace period) with your own test account, not the demo account:
+#   DELETE {{host}}/api/me  body {"password": "..."}  → 204
+#   7 天內用原帳密登入就會取消；POST /api/demo/fast-forward?days=8 可以快轉讓排程真的刪除。

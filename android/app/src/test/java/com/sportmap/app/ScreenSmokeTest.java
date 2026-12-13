@@ -1079,4 +1079,56 @@ public class ScreenSmokeTest {
         assertTrue(titles, titles.contains("登上 3 座百岳（2 / 3）"));
         assertEquals("目前稱號 · 破曉跑者", ((TextView) activity.findViewById(R.id.text_current_title)).getText().toString());
     }
+
+    // ===== 第 5 份 社群與賽事（後端沒開時用示範資料）/ Share 5: social and events (demo data without a backend) =====
+
+    @Test
+    public void feedCommentDialogOpens() {
+        MainActivity activity = openSocial();
+        activity.findViewById(R.id.btn_comment).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNotNull(org.robolectric.shadows.ShadowDialog.getLatestDialog());
+        assertTrue(org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing());
+    }
+
+    @Test
+    public void feedCheerToggles() {
+        MainActivity activity = openSocial();
+        TextView cheer = activity.findViewById(R.id.btn_cheer);
+        String before = cheer.getText().toString();
+        cheer.performClick();
+        ShadowLooper.idleMainLooper();
+        String after = ((TextView) activity.findViewById(R.id.btn_cheer)).getText().toString();
+        assertFalse(before.equals(after));
+    }
+
+    @Test
+    public void leaderboardHasDemoCheckInCard() {
+        MainActivity activity = openSocial();
+        ((TabLayout) activity.findViewById(R.id.social_tabs)).getTabAt(1).select();
+        ShadowLooper.idleMainLooper();
+        String text = allText(activity.findViewById(R.id.list));
+        assertTrue(text.contains("GPS 打卡 10 km"));
+        assertTrue(text.contains("手動補登"));
+    }
+
+    @Test
+    public void groupDetailOpensById() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), GroupDetailActivity.class)
+                .putExtra(GroupDetailActivity.EXTRA_ID, 2L);
+        GroupDetailActivity activity = Robolectric.buildActivity(GroupDetailActivity.class, intent).setup().get();
+        assertNotNull(activity.findViewById(R.id.text_member_count));
+        activity.findViewById(R.id.btn_share).performClick();
+    }
+
+    @Test
+    public void eventDetailOpensByIdAndTogglesFinish() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), EventDetailActivity.class)
+                .putExtra(EventDetailActivity.EXTRA_ID, 3L);
+        EventDetailActivity activity = Robolectric.buildActivity(EventDetailActivity.class, intent).setup().get();
+        activity.findViewById(R.id.btn_demo_finish).performClick();
+        assertNotNull(activity.findViewById(R.id.text_finished));
+        activity.findViewById(R.id.btn_demo_finish).performClick();
+        assertEquals(null, activity.findViewById(R.id.text_finished));
+    }
 }

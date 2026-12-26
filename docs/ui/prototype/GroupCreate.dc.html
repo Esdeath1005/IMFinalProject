@@ -46,6 +46,10 @@
 <sc-for list="{{scopes}}" as="o" hint-placeholder-count="4">
 <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
 </sc-for></div></div>
+<div role="group" aria-label="主題包"><span style="display: block; font-size: 14px; font-weight: 700">主題包（可不選）</span><div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px">
+<sc-for list="{{packs}}" as="o" hint-placeholder-count="7">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
+</sc-for></div><p style="margin: 6px 0 0; font-size: 12px; color: #5E6658">選了之後，這個揪團會出現在主題包的頁面。</p></div>
 <label style="display: block; font-size: 14px; font-weight: 700">說明<textarea rows="3" style="display: block; width: 100%; box-sizing: border-box; margin-top: 6px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 12px; font: inherit; font-weight: 400; color: #1E2A20; height: auto; padding: 10px 12px; line-height: 1.6; resize: none">晚上氣溫可能到 0°C 以下，請穿雪衣，自備頭燈。</textarea></label>
 </div>
 <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #F4F0E6; border-top: 1px solid #E2DAC6">
@@ -67,7 +71,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { sport: '登山', level: '中等', scope: '好友', max: 8, done: false }; }
+  constructor(p) { super(p); this.state = { sport: '登山', level: '中等', scope: '好友', pack: '不指定', max: 8, done: false }; }
   renderVals() {
     const s = this.state;
     const opts = (key, list) => list.map(label => { const on = s[key] === label;
@@ -76,6 +80,7 @@ class Component extends DCLogic {
     return { editing: !s.done, published: s.done, max: s.max,
       sports: opts('sport', ['登山', '路跑', '水上', '自行車']), levels: opts('level', ['新手友善', '中等', '進階']),
       scopes: opts('scope', ['好友', '我的社團', '所有人']),
+      packs: opts('pack', ['不指定', '體態鍛鍊', '約會散步', '揪友同樂', '樂齡健走', '下班動一動', '紓壓放空']),
       scopeLabel: { 好友: '你的好友', 我的社團: '社團成員', 所有人: '附近的使用者' }[s.scope],
       dec: () => this.setState({ max: Math.max(2, s.max - 1) }), inc: () => this.setState({ max: Math.min(30, s.max + 1) }),
       publish: () => this.setState({ done: true }), restart: () => this.setState({ done: false }) };

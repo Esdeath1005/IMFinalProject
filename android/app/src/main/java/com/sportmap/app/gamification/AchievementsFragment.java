@@ -472,10 +472,10 @@ public class AchievementsFragment extends Fragment {
         list.add(new Badge("雪季限定", "史詩", "snow", 1, 1));
         list.add(new Badge("夜行者", "普通", "moon", 1, 1));
         list.add(new Badge("北部制霸", "稀有", "star", 7, 10));
-        list.add(new Badge("環島騎士", "傳說", "bike", 3, 12));
+        list.add(new Badge("環島騎士", "傳說", "bike", 3, 10));
         list.add(new Badge("海洋之子", "稀有", "wave", 1, 5));
         list.add(new Badge("晨跑達人", "普通", "sun", 12, 20));
-        list.add(new Badge("縣市旅人", "史詩", "pin", 6, 22));
+        list.add(new Badge("縣市旅人", "史詩", "pin", 6, 19));
         return list;
     }
 
@@ -502,7 +502,7 @@ public class AchievementsFragment extends Fragment {
         list.add(new Title(null, "北台灣山友", "在北部登山點亮 5 個地點", true, true));
         list.add(new Title(null, "雪地行者", "雪季在 3000 m 以上打卡", true, false));
         list.add(new Title(null, "破曉跑者", "清晨 6 點前路跑打卡 10 次", true, false));
-        list.add(new Title(null, "環島騎士", "自行車點亮東西部各 6 個地點", false, false));
+        list.add(new Title(null, "環島騎士", "自行車點亮東西部各 3 個地點", false, false));
         list.add(new Title(null, "南方海人", "在南部水上運動打卡 5 次", false, false));
         return list;
     }

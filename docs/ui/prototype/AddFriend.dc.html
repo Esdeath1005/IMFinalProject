@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>加好友</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8FA88A transparent}
+.scroll>*{flex-shrink:0}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#8FA88A;border-radius:3px}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="Social.dc.html" aria-label="返回社群" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">加好友</h1><span style="font-size: 12px; color: #5E6658; padding-right: 8px">示範資料</span></header>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; padding: 4px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<label style="font-size: 13px; color: #5E6658">用使用者名稱搜尋<input type="search" value="{{query}}" onChange="{{onQuery}}" placeholder="例如 river" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"></label>
+<p style="margin: 0; font-size: 13px; color: #5E6658">我的使用者名稱：<b style="color: #1E2A20">@trail_walker</b></p>
+<sc-if value="{{showInvites}}" hint-placeholder-val="{{ true }}"><h2 style="margin: 4px 0 0; font-size: 15px; font-weight: 700">收到的邀請 {{inviteCount}}</h2>
+<sc-for list="{{invites}}" as="p" hint-placeholder-count="2"><div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: {{p.color}}; color: #FFFDF8; font-weight: 700; display: flex; align-items: center; justify-content: center">{{p.initial}}</span><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 15px; font-weight: 700">{{p.name}}</p><p style="margin: 1px 0 0; font-size: 12px; color: #5E6658">{{p.sub}}</p></div></div>
+<sc-if value="{{p.pending}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px; margin-top: 10px"><button type="button" onClick="{{p.decline}}" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 14px">拒絕</button><button type="button" onClick="{{p.accept}}" style="flex: 1; height: 40px; border-radius: 20px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 14px; font-weight: 700">接受</button></div></sc-if>
+<sc-if value="{{p.accepted}}" hint-placeholder-val="{{ false }}"><a href="FriendBadges.dc.html" style="display: flex; align-items: center; justify-content: center; margin-top: 10px; height: 40px; border-radius: 20px; background: #DDE7D2; color: #1F3B26; font-size: 14px; font-weight: 700">已成為好友，看朋友的獎章</a></sc-if></div></sc-for></sc-if>
+<h2 style="margin: 4px 0 0; font-size: 15px; font-weight: 700">{{peopleTitle}}</h2>
+<sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 18px 14px; border: 1px dashed #8FA88A; border-radius: 16px; font-size: 14px; color: #5E6658; text-align: center">找不到這個使用者名稱</p></sc-if>
+<sc-for list="{{people}}" as="p" hint-placeholder-count="4"><div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: {{p.color}}; color: #FFFDF8; font-weight: 700; display: flex; align-items: center; justify-content: center">{{p.initial}}</span><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 15px; font-weight: 700">{{p.name}}</p><p style="margin: 1px 0 0; font-size: 12px; color: #5E6658">{{p.sub}}</p></div>
+<sc-if value="{{p.can}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{p.toggle}}" style="flex: none; height: 40px; padding: 0 14px; border-radius: 20px; font-size: 13px; font-weight: 700; border: 1px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button></sc-if></div></sc-for>
+<p style="margin: 0; font-size: 12px; color: #5E6658; line-height: 1.6">誰可以加你好友，可以在「隱私與雲端同步」設定。封鎖後對方搜尋不到你。</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { query: '', invites: {}, sent: {} }; }
+  renderVals() {
+    const s = this.state;
+    const I = [['小雨', '@rain_run', '#2E8540', '2 位共同好友'], ['阿德', '@ade_bike', '#A85F32', '一起參加過揪團']];
+    // 可能認識的人：名稱、帳號、顏色、說明、能不能加 / People: name, username, color, note, whether requests are allowed
+    const P = [['河岸小川', '@river_ogawa', '#2F6DA8', '3 位共同好友', true], ['山山', '@mountain33', '#6E3FA0', '1 位共同好友', true], ['Riley', '@riverside_riley', '#D07A34', '1 位共同好友', true], ['阿海', '@sea_hai', '#5E6658', '對方不接受好友邀請', false]];
+    const q = s.query.trim().replace(/^@/, '').toLowerCase();
+    const list = P.map((p, i) => ({ p, i })).filter(({ p }) => !q || p[1].toLowerCase().includes(q) || p[0].includes(q));
+    const inv = I.map((p, i) => ({ name: p[0], initial: p[0].slice(0, 1), color: p[2], sub: p[1] + ' · ' + p[3], pending: !s.invites[i], accepted: s.invites[i] === 'yes', gone: s.invites[i] === 'no',
+      accept: () => this.setState({ invites: { ...s.invites, [i]: 'yes' } }), decline: () => this.setState({ invites: { ...s.invites, [i]: 'no' } }) })).filter(x => !x.gone);
+    return {
+      query: s.query, onQuery: e => this.setState({ query: e.target.value }),
+      invites: inv, showInvites: !q && inv.length > 0, inviteCount: inv.filter(x => x.pending).length || '',
+      peopleTitle: q ? '搜尋結果' : '可能認識的人', none: list.length === 0,
+      people: list.map(({ p, i }) => { const on = !!s.sent[i]; return { name: p[0], initial: p[0].slice(0, 1), color: p[2], sub: p[1] + ' · ' + p[3], can: p[4], label: on ? '取消邀請' : '加好友', border: on ? '#8FA88A' : '#1F3B26', bg: on ? '#FFFDF8' : '#1F3B26', fg: on ? '#2F5D3A' : '#FFFDF8', toggle: () => this.setState({ sent: { ...s.sent, [i]: !on } }) }; }),
+    };
+  }
+}
+</script>
+</body>
+</html>

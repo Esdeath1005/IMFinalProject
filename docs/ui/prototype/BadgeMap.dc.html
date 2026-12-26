@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>徽章地圖</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8FA88A transparent}
+.scroll>*{flex-shrink:0}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#8FA88A;border-radius:3px}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="Main.dc.html" aria-label="返回地圖" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">徽章地圖</h1><span style="font-size: 12px; color: #5E6658; padding-right: 8px">示範資料</span></header>
+<div role="group" aria-label="選擇徽章" class="scroll" style="display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 0 20px 8px; scrollbar-width: none">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="flex: none; height: 44px; padding: 0 14px 0 6px; border-radius: 22px; border: {{c.border}}; background: #FFFDF8; color: #1E2A20; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: {{c.weight}}"><span style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 16px; border: 2px {{c.ring}} {{c.ink}}; background: {{c.tint}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"></path></svg></span>{{c.name}}</button></sc-for>
+</div>
+<div style="margin: 4px 20px 0; padding: 12px 14px; background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; position: relative; z-index: 2">
+<div style="display: flex; align-items: baseline; gap: 8px"><p style="margin: 0; font-size: 16px; font-weight: 700">{{b.name}}</p><span style="font-size: 12px; color: {{b.ink}}; font-weight: 500">{{b.rarity}}</span><b aria-live="polite" style="margin-left: auto; font-size: 16px">{{b.progress}}</b></div>
+<p style="margin: 2px 0 8px; font-size: 13px; color: #5E6658">{{b.desc}}</p>
+<div style="height: 6px; border-radius: 3px; background: #E2DAC6"><div style="height: 6px; border-radius: 3px; width: {{b.pct}}; background: #2F5D3A"></div></div>
+</div>
+<div style="position: relative; width: 280px; height: 452px; margin: 6px auto 0">
+<svg width="280" height="452" viewBox="0 0 280 452" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="{{mapPath}}" fill="#DDE7D2" stroke="#8FA88A" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+<sc-for list="{{others}}" as="o" hint-placeholder-count="10"><span aria-hidden="true" style="position: absolute; left: {{o.left}}; top: {{o.top}}; width: 6px; height: 6px; border-radius: 3px; background: #A9BDA2"></span></sc-for>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="8"><button type="button" onClick="{{p.pick}}" aria-label="{{p.aria}}" style="position: absolute; left: {{p.left}}; top: {{p.top}}; z-index: {{p.z}}; width: 32px; height: 36px; padding: 0; border: 0; background: none; transform: scale({{p.scale}}); transform-origin: 50% 100%"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M16 35s11-11.5 11-20A11 11 0 0 0 5 15c0 8.5 11 20 11 20z" fill="{{p.fill}}" stroke="{{p.line}}" stroke-width="2"></path><path d="{{p.mark}}" fill="none" stroke="{{p.markInk}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></sc-for>
+</div>
+<div style="position: absolute; left: 20px; top: 268px; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #5E6658">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #2F5D3A"></span>算進徽章</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 6px; border: 2px solid #5E6658; background: #FFFDF8"></span>還可以去</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; margin: 0 3px; border-radius: 3px; background: #A9BDA2"></span>無關</span>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 20px; z-index: 3; background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(31,59,38,0.12)">
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 16px; font-weight: 700">{{sel.name}}</p><p style="margin: 2px 0 0; font-size: 12px; color: #5E6658">{{sel.sub}}</p></div><a href="PlaceDetail.dc.html" style="flex: none; height: 40px; padding: 0 14px; border-radius: 20px; background: #1F3B26; color: #FFFDF8; font-size: 13px; font-weight: 700; display: flex; align-items: center">查看</a></sc-if>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{ true }}"><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 15px; font-weight: 700">{{tip.title}}</p><p style="margin: 2px 0 0; font-size: 13px; color: #5E6658; line-height: 1.5">{{tip.text}}</p></div></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { badge: 0, sel: null }; }
+  renderVals() {
+    const s = this.state, K = 124, xy = (lon, lat) => [(lon - 119.95) * K + 4, (25.4 - lat) * K + 4];
+    const OUTLINE = [[121.54,25.30],[121.75,25.15],[121.93,25.05],[122.00,25.01],[121.86,24.86],[121.83,24.63],[121.86,24.58],[121.75,24.35],[121.62,24.02],[121.55,23.70],[121.45,23.35],[121.37,23.10],[121.20,22.85],[121.03,22.60],[120.90,22.33],[120.86,22.05],[120.84,21.90],[120.72,21.93],[120.70,22.15],[120.60,22.37],[120.45,22.50],[120.27,22.62],[120.17,22.90],[120.10,23.05],[120.12,23.40],[120.15,23.70],[120.30,24.05],[120.48,24.25],[120.70,24.60],[120.92,24.85],[121.05,25.03],[121.25,25.10],[121.40,25.18]];
+    // 與 App 相同的 39 個地點：名稱、縣市、運動、經度、緯度、海拔、百岳編號 / The app's 39 places
+    const PL = [["合歡山主峰", "南投縣", "HIKE", 121.27, 24.14, 3417, 37],["玉山主峰", "南投縣", "HIKE", 120.96, 23.47, 3952, 1],["雪山主峰", "台中市", "HIKE", 121.23, 24.38, 3886, 2],
+      ["七星山", "台北市", "HIKE", 121.55, 25.17, 1120, null],["小琉球浮潛", "屏東縣", "WATER", 120.37, 22.34, null, null],["墾丁南灣", "屏東縣", "WATER", 120.76, 22.0, null, null],
+      ["龜山島海泳", "宜蘭縣", "WATER", 121.9, 24.84, null, null],["大佳河濱路跑", "台北市", "RUN", 121.42, 25.06, null, null],["台南古都馬拉松", "台南市", "RUN", 120.2, 23.0, null, null],
+      ["日月潭環湖", "南投縣", "BIKE", 120.91, 23.86, null, null],["太魯閣峽谷", "花蓮縣", "BIKE", 121.55, 24.17, null, null],["花東縱谷", "台東縣", "BIKE", 121.22, 23.15, null, null],
+      ["和平島海水浴池", "基隆市", "WATER", 121.76, 25.16, null, null],["基隆山", "新北市", "HIKE", 121.85, 25.12, 588, null],["福隆海水浴場", "新北市", "WATER", 121.95, 25.02, null, null],
+      ["淡水金色水岸自行車道", "新北市", "BIKE", 121.44, 25.17, null, null],["拉拉山巨木步道", "桃園市", "HIKE", 121.43, 24.71, null, null],["石門水庫環湖", "桃園市", "BIKE", 121.24, 24.81, null, null],
+      ["十七公里海岸線", "新竹市", "BIKE", 120.92, 24.78, null, null],["五指山", "新竹縣", "HIKE", 121.02, 24.63, 1062, null],["大霸尖山", "新竹縣", "HIKE", 121.26, 24.46, 3492, 28],
+      ["火炎山", "苗栗縣", "HIKE", 120.73, 24.36, null, null],["通霄海水浴場", "苗栗縣", "WATER", 120.68, 24.49, null, null],["大坑頭嵙山", "台中市", "HIKE", 120.77, 24.18, 859, null],
+      ["東豐自行車綠廊", "台中市", "BIKE", 120.73, 24.25, null, null],["王功漁港自行車道", "彰化縣", "BIKE", 120.32, 23.97, null, null],["田中馬拉松", "彰化縣", "RUN", 120.59, 23.86, null, null],
+      ["華山觀光步道", "雲林縣", "HIKE", 120.59, 23.63, null, null],["蘭潭環湖路跑", "嘉義市", "RUN", 120.48, 23.47, null, null],["阿里山大塔山", "嘉義縣", "HIKE", 120.8, 23.51, 2663, null],
+      ["漁光島海灘", "台南市", "WATER", 120.15, 22.98, null, null],["柴山", "高雄市", "HIKE", 120.26, 22.65, 356, null],["旗津海岸自行車道", "高雄市", "BIKE", 120.27, 22.6, null, null],
+      ["愛河河畔路跑", "高雄市", "RUN", 120.29, 22.63, null, null],["抹茶山聖母步道", "宜蘭縣", "HIKE", 121.74, 24.84, null, null],["冬山河自行車道", "宜蘭縣", "BIKE", 121.79, 24.66, null, null],
+      ["秀姑巒溪泛舟", "花蓮縣", "WATER", 121.4, 23.5, null, null],["砂卡礑步道", "花蓮縣", "HIKE", 121.62, 24.16, null, null],["杉原灣浮潛", "台東縣", "WATER", 121.19, 22.84, null, null]];
+    const SP = { HIKE: '登山', WATER: '水上', RUN: '路跑', BIKE: '自行車' };
+    // 示範：已點亮的地點 / Demo: lit places
+    const LIT = ['合歡山主峰', '七星山', '大佳河濱路跑', '日月潭環湖', '太魯閣峽谷', '和平島海水浴池', '基隆山', '淡水金色水岸自行車道', '十七公里海岸線', '抹茶山聖母步道', '砂卡礑步道'];
+    const NORTH = ['基隆市', '台北市', '新北市', '桃園市', '新竹市', '新竹縣', '宜蘭縣'], EAST = ['花蓮縣', '台東縣'];
+    const MT = 'm3 19 6-10 4 6 3-4 5 8z', SNOW = 'M12 2v20M3.5 7l17 10M20.5 7l-17 10', WAVE = 'M2 10c3-3 5 3 8 0s5 3 8 0 4 0 4 0M2 16c3-3 5 3 8 0s5 3 8 0 4 0 4 0',
+      BIKE = 'M5.5 17.5a3.5 3.5 0 1 0 0-.01M18.5 17.5a3.5 3.5 0 1 0 0-.01M5.5 17.5 9 9h6l3.5 8.5M9 9l3 8.5', STAR = 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+      SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2', MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', PIN = 'M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z',
+      FLAG = 'M5 21V4h13l-3 4 3 4H5', ROUTE = 'M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0-.01M8 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h7';
+    const R = { 普通: ['#5E6658', '#ECE8DD'], 稀有: ['#2F6DA8', '#DCE6F2'], 史詩: ['#6E3FA0', '#E8DEF2'], 傳說: ['#8A5A0E', '#F3E6C8'] };
+    // 徽章：名稱、稀有度、圖示、說明、目標、哪些地點有關、單位 / Badges: name, rarity, icon, text, target, related places
+    const B = [['北部制霸', '稀有', STAR, '在北部點亮 10 個地點', 10, p => NORTH.includes(p[1])], ['海洋之子', '稀有', WAVE, '水上運動點亮 5 個地點', 5, p => p[2] === 'WATER'], ['後山旅人', '稀有', ROUTE, '在花蓮、台東點亮 5 個地點', 5, p => EAST.includes(p[1])],
+      ['百岳收藏家', '史詩', MT, '登上 3 座百岳', 3, p => p[6] !== null], ['雪季限定', '史詩', SNOW, '12～2 月在海拔 3,000 公尺以上打卡', 1, p => p[5] >= 3000], ['夜行者', '普通', MOON, '晚上 6 點後出發的運動打卡 3 次', 3, () => true, 3]];
+    const calc = b => { const rel = PL.filter(b[5]), lit = rel.filter(p => LIT.includes(p[0])).length; return { rel, n: Math.min(b[4], b[6] !== undefined ? b[6] : lit) }; };
+    const b = B[s.badge], { rel, n } = calc(b), done = n >= b[4], anyPlace = rel.length === PL.length;
+    const sel = PL.find(p => p[0] === s.sel);
+    const left = rel.filter(p => !LIT.includes(p[0]));
+    return {
+      chips: B.map((x, i) => { const c = calc(x), ok = c.n >= x[4], on = i === s.badge;
+        return { name: x[0], icon: x[2], ink: R[x[1]][0], tint: ok ? R[x[1]][1] : '#F4F0E6', ring: ok ? 'solid' : 'dashed', on: String(on), weight: on ? 700 : 400, border: on ? '2px solid #1F3B26' : '1px solid #E2DAC6', pick: () => this.setState({ badge: i, sel: null }) }; }),
+      b: { name: b[0], rarity: b[1], ink: R[b[1]][0], desc: b[3], progress: done ? '已獲得' : n + ' / ' + b[4], pct: Math.round(n / b[4] * 100) + '%' },
+      mapPath: OUTLINE.map((p, i) => (i ? 'L' : 'M') + xy(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join(' ') + ' Z',
+      others: PL.filter(p => !rel.includes(p)).map(p => { const [x, y] = xy(p[3], p[4]); return { left: (x - 3) + 'px', top: (y - 3) + 'px' }; }),
+      pins: rel.slice().sort((a, c) => c[4] - a[4]).map(p => { const [x, y] = xy(p[3], p[4]), lit = LIT.includes(p[0]), on = p[0] === s.sel;
+        return { left: (x - 16) + 'px', top: (y - 35) + 'px', z: on ? 2 : 1, scale: on ? 1.15 : rel.length > 16 ? 0.62 : 0.85, fill: lit ? '#2F5D3A' : '#FFFDF8', line: lit ? '#FFFDF8' : '#5E6658', mark: lit ? 'm11.5 15 3.2 3.2 6-6.4' : 'M16 11v8M12 15h8', markInk: lit ? '#FFFDF8' : '#5E6658',
+          aria: p[0] + (lit ? '，已算進這枚徽章' : '，還可以去'), pick: () => this.setState({ sel: on ? null : p[0] }) }; }),
+      hasSel: !!sel, noSel: !sel,
+      sel: sel ? { name: sel[0], sub: sel[1] + ' · ' + SP[sel[2]] + (sel[5] ? ' · ' + sel[5].toLocaleString() + ' m' : '') + ' · ' + (LIT.includes(sel[0]) ? '已算進「' + b[0] + '」' : '去這裡會前進一步') } : {},
+      tip: done ? { title: '這枚徽章已經拿到了', text: anyPlace ? '任何地點都可以，重點是出發的時間。' : '地圖上打勾的就是幫你拿到它的地點。' }
+        : { title: '再去 ' + (b[4] - n) + ' 個地點就能拿到', text: '地圖上還有 ' + left.length + ' 個地點可以選，點「＋」看是哪裡。' },
+    };
+  }
+}
+</script>
+</body>
+</html>

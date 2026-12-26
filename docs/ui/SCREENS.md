@@ -3,7 +3,7 @@
 點連結會直接在瀏覽器開啟該畫面的互動模式（需要原型的檢視權限）。
 原型總覽：https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs
 
-功能編號對應 `docs/function-map/` 的 28 項功能。
+功能編號對應 `docs/function-map/` 的 28 項功能；N1～N5 是第二輪的新功能，見 `docs/WORK_PACKAGES_2.md`（N5 爬升剖面圖在 27 規劃行程，後台主題包管理在 20）。
 
 | # | 畫面 | 模組 | 功能 | 互動連結 | 原始檔 |
 |---|---|---|---|---|---|
@@ -37,6 +37,12 @@
 | 28 | 行進中（安全分享） | 五 行程賽事 | #22 安全分享逾時提醒 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-TripLive) | `prototype/TripLive.dc.html` |
 | 29 | 賽事日曆 | 五 行程賽事 | #24 賽事日曆 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-Events) | `prototype/Events.dc.html` |
 | 30 | 賽事詳情／完賽點亮 | 五 行程賽事 | #24 賽事日曆 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-EventDetail) | `prototype/EventDetail.dc.html` |
+| 31 | 願望清單 | 三 打卡足跡 | N1 願望清單 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-Wishlist) | `prototype/Wishlist.dc.html` |
+| 32 | 運動清單 | 一 會員基礎 | N2 主題包 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-Packs) | `prototype/Packs.dc.html` |
+| 33 | 主題包詳情 | 一 會員基礎 | N2 主題包 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-PackDetail) | `prototype/PackDetail.dc.html` |
+| 34 | 徽章地圖 | 二 地圖地點 | N4 徽章點亮 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-BadgeMap) | `prototype/BadgeMap.dc.html` |
+| 35 | 朋友的獎章 | 六 社群 | N3 看朋友的獎章 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-FriendBadges) | `prototype/FriendBadges.dc.html` |
+| 36 | 加好友 | 六 社群 | N3 看朋友的獎章 | [開啟](https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs#play-AddFriend) | `prototype/AddFriend.dc.html` |
 | — | 底部選單（共用元件） | 全部 | — | — | `prototype/Nav.dc.html` |
 
 ## 還沒有獨立畫面的功能

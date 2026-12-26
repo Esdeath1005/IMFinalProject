@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>願望清單</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8FA88A transparent}
+.scroll>*{flex-shrink:0}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#8FA88A;border-radius:3px}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="padding: 20px 20px 10px; display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">我的足跡</h1>
+<div role="tablist" aria-label="足跡檢視" style="display: flex; background: #E9E3D3; border-radius: 18px; padding: 3px">
+<a href="Footprints.dc.html" role="tab" aria-selected="false" style="height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; display: flex; align-items: center; color: #5E6658">日誌</a>
+<a href="Stats.dc.html" role="tab" aria-selected="false" style="height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; display: flex; align-items: center; color: #5E6658">統計</a>
+<span role="tab" aria-selected="true" style="height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; display: flex; align-items: center; background: #FFFDF8; font-weight: 700">願望</span>
+</div>
+</header>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 70px; bottom: 72px; padding: 0 20px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div role="group" aria-label="年份" style="display: flex; gap: 8px; align-items: center">
+<sc-for list="{{years}}" as="y" hint-placeholder-count="3"><button type="button" onClick="{{y.pick}}" aria-pressed="{{y.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; border: 1px solid {{y.border}}; background: {{y.bg}}; color: {{y.fg}}">{{y.label}}</button></sc-for>
+<span style="margin-left: auto; font-size: 12px; color: #5E6658">示範資料</span>
+</div>
+<div style="background: #1F3B26; color: #FFFDF8; border-radius: 16px; padding: 14px 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p style="margin: 0; font-size: 13px; opacity: 0.9">{{year}} 年願望達成率</p><p style="margin: 0; font-size: 22px; font-weight: 700" aria-live="polite">{{rate}}</p></div>
+<div style="margin-top: 8px; height: 8px; border-radius: 4px; background: rgba(255,253,248,0.25)"><div style="width: {{rate}}; height: 8px; border-radius: 4px; background: #FFFDF8"></div></div>
+<p style="margin: 8px 0 0; font-size: 13px; opacity: 0.9">{{summary}}</p>
+</div>
+<div role="group" aria-label="月份" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="12"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" aria-label="{{m.aria}}" style="height: 60px; padding: 6px 0; border-radius: 12px; border: {{m.border}}; background: {{m.bg}}; color: #1E2A20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px"><span style="font-size: 14px; font-weight: {{m.weight}}">{{m.label}}</span><span style="display: flex; gap: 4px; height: 10px; align-items: center"><sc-for list="{{m.dots}}" as="d" hint-placeholder-count="1"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 5px; border: 2px solid {{d.line}}; background: {{d.fill}}"></span></sc-for></span></button></sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: #5E6658"><span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #2F5D3A"></span>已實現</span><span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 5px; border: 2px solid #A3A39B"></span>還沒去</span><button type="button" onClick="{{pickNoMonth}}" aria-pressed="{{noMonthOn}}" style="margin-left: auto; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed #8FA88A; background: {{noMonthBg}}; color: #2F5D3A; font-size: 13px">還沒排月份 {{noMonthCount}}</button></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 15px; font-weight: 700">{{listTitle}}</h2><button type="button" onClick="{{openSheet}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 13px; font-weight: 700">＋ 新增願望</button></div>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 18px 14px; border: 1px dashed #8FA88A; border-radius: 16px; font-size: 14px; color: #5E6658; text-align: center">這裡還沒有願望，按「新增願望」挑一個想去的地點。</p></sc-if>
+<sc-for list="{{wishes}}" as="w" hint-placeholder-count="2">
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
+<div style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{w.color}}"></span><span style="font-size: 12px; color: #5E6658">{{w.sub}}</span><span style="margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 10px; color: {{w.tagFg}}; background: {{w.tagBg}}">{{w.tag}}</span></div>
+<p style="margin: 4px 0 0; font-size: 16px; font-weight: 700">{{w.name}}</p>
+<p style="margin: 2px 0 0; font-size: 13px; color: #5E6658">{{w.note}}</p>
+<sc-if value="{{w.open}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px; margin-top: 10px"><a href="TripPlan.dc.html" style="flex: 1; height: 40px; border-radius: 20px; background: #1F3B26; color: #FFFDF8; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">規劃行程</a><button type="button" onClick="{{w.move}}" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 14px">{{w.moveLabel}}</button><button type="button" onClick="{{w.remove}}" aria-label="移除 {{w.name}}" style="width: 44px; height: 40px; border-radius: 20px; border: 1px solid #E2DAC6; background: none; color: #5E6658; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg></button></div></sc-if>
+<sc-if value="{{w.done}}" hint-placeholder-val="{{ false }}"><a href="Journal.dc.html" style="display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; color: #2F5D3A">看那天的日誌</a></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="position: absolute; left: 0; bottom: 0">
+<dc-import name="Nav" active="footprints" hint-size="390px,72px"></dc-import>
+</div>
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5">
+<button type="button" onClick="{{closeSheet}}" aria-label="關閉選單" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
+<div role="dialog" aria-label="新增願望" style="position: absolute; left: 0; right: 0; bottom: 0; height: 620px; background: #F4F0E6; border-radius: 20px 20px 0 0; padding: 10px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C8BFA9"></span>
+<p style="margin: 0; font-size: 18px; font-weight: 700">新增願望</p>
+<label style="font-size: 13px; color: #5E6658">搜尋地點或縣市<input type="search" value="{{query}}" onChange="{{onQuery}}" placeholder="例如 玉山、花蓮" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 0 14px; font: inherit; font-size: 15px; color: #1E2A20"></label>
+<div class="scroll" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+<sc-for list="{{choices}}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-bottom: 1px solid #E2DAC6; background: {{c.bg}}; text-align: left; color: #1E2A20"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 5px; flex: none; background: {{c.color}}"></span><span style="flex: 1"><span style="display: block; font-size: 15px; font-weight: {{c.weight}}">{{c.name}}</span><span style="display: block; font-size: 12px; color: #5E6658">{{c.sub}}</span></span></button></sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5E6658">想在 {{year}} 年的哪個月去？可以先不選。</p>
+<div role="group" aria-label="想去的月份" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{addMonths}}" as="m" hint-placeholder-count="12"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="height: 36px; padding: 0; border-radius: 18px; font-size: 13px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}">{{m.label}}</button></sc-for></div>
+<button type="button" onClick="{{add}}" style="width: 100%; height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: {{addBg}}">{{addLabel}}</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { year: 2026, month: 12, sheet: false, query: '', pickName: null, addMonth: 0, next: 100,
+    // 願望：編號、地點、年、月（0＝還沒排）、實現日期、驗證方式 / Wishes: id, place, year, month (0 = not set), done date, how verified
+    list: [[1, '合歡山主峰', 2026, 1, '2026/01/18', 'GPS 已驗證'], [2, '砂卡礑步道', 2026, 4, '2026/04/05', '補登'], [3, '墾丁南灣', 2026, 7, null, null], [4, '七星山', 2026, 10, '2026/10/04', 'GPS 已驗證'],
+      [5, '日月潭環湖', 2026, 10, '2026/10/25', '照片驗證'], [6, '太魯閣峽谷', 2026, 11, '2026/11/15', 'GPS 已驗證'], [7, '大佳河濱路跑', 2026, 11, '2026/11/29', 'GPS 已驗證'], [8, '阿里山大塔山', 2026, 12, null, null],
+      [9, '淡水金色水岸自行車道', 2026, 12, null, null], [10, '玉山主峰', 2026, 0, null, null], [11, '石門水庫環湖', 2027, 3, null, null], [12, '秀姑巒溪泛舟', 2027, 7, null, null], [13, '大霸尖山', 2027, 0, null, null],
+      [14, '合歡山主峰', 2025, 10, '2025/10/05', 'GPS 已驗證'], [15, '七星山', 2025, 12, '2025/12/05', 'GPS 已驗證'], [16, '小琉球浮潛', 2025, 8, null, null]] }; }
+  renderVals() {
+    const s = this.state, NOW_Y = 2026, NOW_M = 12;
+    const SP = { hike: ['登山', '#2E8540'], water: ['水上', '#2F6DA8'], run: ['路跑', '#D07A34'], bike: ['自行車', '#8E5BB5'] };
+    const PL = [['合歡山主峰', '南投縣', 'hike'], ['玉山主峰', '南投縣', 'hike'], ['雪山主峰', '台中市', 'hike'], ['七星山', '台北市', 'hike'], ['大霸尖山', '新竹縣', 'hike'], ['阿里山大塔山', '嘉義縣', 'hike'], ['砂卡礑步道', '花蓮縣', 'hike'], ['抹茶山聖母步道', '宜蘭縣', 'hike'],
+      ['小琉球浮潛', '屏東縣', 'water'], ['墾丁南灣', '屏東縣', 'water'], ['秀姑巒溪泛舟', '花蓮縣', 'water'], ['杉原灣浮潛', '台東縣', 'water'], ['大佳河濱路跑', '台北市', 'run'], ['愛河河畔路跑', '高雄市', 'run'], ['田中馬拉松', '彰化縣', 'run'],
+      ['日月潭環湖', '南投縣', 'bike'], ['太魯閣峽谷', '花蓮縣', 'bike'], ['花東縱谷', '台東縣', 'bike'], ['石門水庫環湖', '桃園市', 'bike'], ['淡水金色水岸自行車道', '新北市', 'bike'], ['十七公里海岸線', '新竹市', 'bike']];
+    const place = n => PL.find(p => p[0] === n);
+    const chip = (label, on, pick) => ({ label, pick, on: String(on), bg: on ? '#1F3B26' : '#FFFDF8', fg: on ? '#FFFDF8' : '#1E2A20', border: on ? '#1F3B26' : '#E2DAC6' });
+    const mine = s.list.filter(w => w[2] === s.year), done = mine.filter(w => w[4]).length, left = mine.length - done;
+    const lastYear = s.list.filter(w => w[2] === s.year - 1);
+    // 過了那個月還沒去 / The month has passed without a visit
+    const late = w => !w[4] && (w[2] < NOW_Y || (w[2] === NOW_Y && w[3] > 0 && w[3] < NOW_M));
+    const shown = mine.filter(w => w[3] === s.month);
+    const update = (id, f) => this.setState({ list: s.list.map(w => w[0] === id ? f(w) : w) });
+    const taken = mine.map(w => w[1]);
+    const q = s.query.trim().replace(/臺/g, '台');
+    const canAdd = !!s.pickName;
+    return {
+      year: s.year,
+      years: [2025, 2026, 2027].map(y => chip(y + ' 年', s.year === y, () => this.setState({ year: y, month: y === NOW_Y ? NOW_M : y > NOW_Y ? 3 : 12 }))),
+      rate: (mine.length ? Math.round(done / mine.length * 100) : 0) + '%',
+      summary: mine.length + ' 個願望，已實現 ' + done + ' 個' + (left ? '，還有 ' + left + ' 個' : '') + '。' + (lastYear.length ? '前一年是 ' + Math.round(lastYear.filter(w => w[4]).length / lastYear.length * 100) + '%。' : ''),
+      months: Array.from({ length: 12 }, (_, i) => i + 1).map(m => { const ws = mine.filter(w => w[3] === m), on = s.month === m;
+        return { label: m + ' 月', on: String(on), weight: on ? 700 : 400, bg: on ? '#DDE7D2' : '#FFFDF8', border: on ? '2px solid #2F5D3A' : '1px solid #E2DAC6',
+          aria: m + ' 月，' + ws.length + ' 個願望，已實現 ' + ws.filter(w => w[4]).length + ' 個',
+          dots: ws.slice(0, 5).map(w => ({ line: w[4] ? '#2F5D3A' : '#A3A39B', fill: w[4] ? '#2F5D3A' : 'transparent' })), pick: () => this.setState({ month: m }) }; }),
+      noMonthCount: mine.filter(w => w[3] === 0).length, noMonthOn: String(s.month === 0), noMonthBg: s.month === 0 ? '#DDE7D2' : 'transparent', pickNoMonth: () => this.setState({ month: 0 }),
+      listTitle: s.month ? s.year + ' 年 ' + s.month + ' 月' : '還沒排月份', empty: shown.length === 0,
+      wishes: shown.map(w => { const p = place(w[1]), isLate = late(w), back = w[5] === '補登';
+        return { name: w[1], color: SP[p[2]][1], sub: p[1] + ' · ' + SP[p[2]][0], done: !!w[4], open: !w[4],
+          tag: w[4] ? '已實現 · ' + w[5] : isLate ? '這個月沒去成' : '想去', tagFg: back || isLate ? '#7A4020' : w[4] ? '#1F3B26' : '#5E6658', tagBg: back || isLate ? '#F2E1D3' : w[4] ? '#DDE7D2' : '#E9E3D3',
+          note: w[4] ? w[4] + ' 打卡後自動實現' : '到這裡打卡就會自動變成已實現',
+          moveLabel: w[3] === 0 ? '排到 ' + (s.year === NOW_Y ? 12 : 6) + ' 月' : '移到 ' + (w[2] + 1) + ' 年',
+          move: () => update(w[0], x => x[3] === 0 ? [x[0], x[1], x[2], s.year === NOW_Y ? 12 : 6, x[4], x[5]] : [x[0], x[1], x[2] + 1, x[3], x[4], x[5]]),
+          remove: () => this.setState({ list: s.list.filter(x => x[0] !== w[0]) }) }; }),
+      sheet: s.sheet, openSheet: () => this.setState({ sheet: true, query: '', pickName: null, addMonth: s.month }), closeSheet: () => this.setState({ sheet: false }),
+      query: s.query, onQuery: e => this.setState({ query: e.target.value }),
+      choices: PL.filter(p => !q || (p[0] + p[1]).includes(q)).map(p => { const on = s.pickName === p[0], has = taken.includes(p[0]);
+        return { name: p[0], sub: p[1] + ' · ' + SP[p[2]][0] + (has ? ' · 這一年已經有了' : ''), color: SP[p[2]][1], on: String(on), bg: on ? '#DDE7D2' : 'transparent', weight: on ? 700 : 400, pick: () => { if (!has) this.setState({ pickName: p[0] }); } }; }),
+      addMonths: Array.from({ length: 12 }, (_, i) => i + 1).map(m => chip(m + ' 月', s.addMonth === m, () => this.setState({ addMonth: s.addMonth === m ? 0 : m }))),
+      addBg: canAdd ? '#1F3B26' : '#5E6658', addLabel: canAdd ? '加入「' + s.pickName + '」' : '先選一個地點',
+      add: () => { if (canAdd) this.setState({ list: [...s.list, [s.next, s.pickName, s.year, s.addMonth, null, null]], next: s.next + 1, sheet: false, month: s.addMonth }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

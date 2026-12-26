@@ -58,6 +58,7 @@ public class AdminPlaceController {
         String query = q == null || q.isBlank() ? null : q.trim();
         model.addAttribute("places", service.search(sportFilter, statusFilter, query));
         model.addAttribute("total", service.count());
+        model.addAttribute("checkinCounts", service.checkinCounts());
         model.addAttribute("q", query == null ? "" : query);
         model.addAttribute("sport", sportFilter == null ? "" : sportFilter.name());
         model.addAttribute("status", statusFilter == null ? "" : statusFilter.name());

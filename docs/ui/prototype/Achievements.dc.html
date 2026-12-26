@@ -78,8 +78,8 @@ class Component extends DCLogic {
       SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2', MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', PIN = 'M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z';
     const B = [
       ['初次點亮', '普通', PIN, 1, 1], ['百岳初登', '稀有', MT, 1, 1], ['雪季限定', '史詩', SNOW, 1, 1],
-      ['夜行者', '普通', MOON, 1, 1], ['北部制霸', '稀有', STAR, 7, 10], ['環島騎士', '傳說', BIKE, 3, 12],
-      ['海洋之子', '稀有', WAVE, 1, 5], ['晨跑達人', '普通', SUN, 12, 20], ['縣市旅人', '史詩', PIN, 6, 22],
+      ['夜行者', '普通', MOON, 1, 1], ['北部制霸', '稀有', STAR, 7, 10], ['環島騎士', '傳說', BIKE, 3, 10],
+      ['海洋之子', '稀有', WAVE, 1, 5], ['晨跑達人', '普通', SUN, 12, 20], ['縣市旅人', '史詩', PIN, 6, 19],
     ];
     const badges = B.map(([name, rarity, icon, n, total]) => {
       const done = n >= total;
@@ -93,7 +93,7 @@ class Component extends DCLogic {
       return { name, date: d || '', rot: d ? rots[i % 6] : '0deg', border: d ? 'solid #A85F32' : 'dashed #C8BFA9',
         bg: d ? '#F2E1D3' : 'transparent', fg: d ? '#7A4020' : '#5E6658' }; });
     const T = [['北台灣山友', '在北部登山點亮 5 個地點', 'eq'], ['雪地行者', '雪季在 3000 m 以上打卡', 'own'], ['破曉跑者', '清晨 6 點前路跑打卡 10 次', 'own'],
-      ['環島騎士', '自行車點亮東西部各 6 個地點', 'lock'], ['南方海人', '在南部水上運動打卡 5 次', 'lock']];
+      ['環島騎士', '自行車點亮東西部各 3 個地點', 'lock'], ['南方海人', '在南部水上運動打卡 5 次', 'lock']];
     const titles = T.map(([name, cond, st]) => ({ name, cond,
       state: st === 'eq' ? '使用中' : st === 'own' ? '已擁有' : '未解鎖', fg: st === 'lock' ? '#5E6658' : '#1E2A20',
       border: st === 'eq' ? '#2F5D3A' : '#E2DAC6', tagFg: st === 'lock' ? '#5E6658' : st === 'eq' ? '#FFFDF8' : '#1F3B26',

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>運動清單</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8FA88A transparent}
+.scroll>*{flex-shrink:0}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#8FA88A;border-radius:3px}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<sc-if value="{{listing}}" hint-placeholder-val="{{ true }}">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="Profile.dc.html" aria-label="返回我的" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">運動清單</h1><span style="font-size: 12px; color: #5E6658; padding-right: 8px">示範資料</span></header>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; padding: 4px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #5E6658">選一個適合自己的主題，照任務打卡，完成就拿專屬徽章。</p>
+<h2 style="margin: 4px 0 0; font-size: 15px; font-weight: 700">進行中</h2>
+<button type="button" onClick="{{openOffice}}" style="border: 0; text-align: left; background: #1F3B26; color: #FFFDF8; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; gap: 12px; align-items: center; width: 100%"><span style="width: 44px; height: 44px; flex: none; border-radius: 12px; background: rgba(255,253,248,0.14); display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"></path></svg></span><span style="flex: 1"><span style="display: block; font-size: 17px; font-weight: 700">下班動一動</span><span style="display: block; font-size: 12px; opacity: 0.9">下一步：平日 18 點後再打卡 1 次</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></span>
+<span style="display: flex; align-items: center; gap: 10px; width: 100%"><span style="flex: 1; height: 8px; border-radius: 4px; background: rgba(255,253,248,0.25)"><span style="display: block; width: 40%; height: 8px; border-radius: 4px; background: #FFFDF8"></span></span><b style="font-size: 14px">2 / 5</b></span>
+</button>
+<h2 style="margin: 4px 0 0; font-size: 15px; font-weight: 700">更多主題</h2>
+<sc-for list="{{packs}}" as="p" hint-placeholder-count="5"><button type="button" onClick="{{p.pick}}" style="text-align: left; background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: center; color: #1E2A20"><span style="width: 44px; height: 44px; flex: none; border-radius: 12px; background: #DDE7D2; color: #1F3B26; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg></span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 700">{{p.name}}</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #5E6658">{{p.sub}}</span></span><span style="color: #5E6658; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></span></button></sc-for>
+<p style="margin: 0; padding: 12px 14px; border: 1px dashed #8FA88A; border-radius: 12px; font-size: 13px; line-height: 1.6">六個主題各由一位組員設計。「下班動一動」是填好的範例，其他五個目前只放起頭的點子。</p>
+</div>
+</sc-if>
+<sc-if value="{{detail}}" hint-placeholder-val="{{ false }}"><dc-import name="PackDetail" pack="{{sel}}" on-back="{{close}}" hint-size="390px,844px"></dc-import></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: null }; }
+  renderVals() {
+    const IC = { body: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12', date: 'M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z', friends: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.6 4 6',
+      senior: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2', office: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', relax: 'M5 19c0-9 5-14 15-14 0 10-5 15-14 14M5 19l8-8' };
+    const L = [['body', '體態鍛鍊', '規律運動、挑戰爬升'], ['date', '約會散步', '好走、有風景、適合聊天'], ['friends', '揪友同樂', '一群人才好玩，搭配揪團'], ['senior', '樂齡健走', '只選入門難度的步道'], ['relax', '紓壓放空', '看海、看溪、看樹']];
+    return { listing: !this.state.sel, detail: !!this.state.sel, sel: this.state.sel, close: () => this.setState({ sel: null }), openOffice: () => this.setState({ sel: 'office' }),
+      packs: L.map(([code, name, sub]) => ({ name, sub, icon: IC[code], pick: () => this.setState({ sel: code }) })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,14 @@
       "x": 1410,
       "y": 0
     },
+    "AddFriend.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "36 加好友",
+      "w": 390,
+      "x": 2350,
+      "y": 8380
+    },
     "Admin.dc.html": {
       "expand": "fill",
       "h": 1000,
@@ -18,6 +26,14 @@
       "w": 1440,
       "x": 2350,
       "y": 4128
+    },
+    "BadgeMap.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "34 徽章地圖",
+      "w": 390,
+      "x": 1410,
+      "y": 8380
     },
     "Challenge.dc.html": {
       "h": 844,
@@ -58,6 +74,14 @@
       "w": 390,
       "x": 0,
       "y": 1400
+    },
+    "FriendBadges.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "35 朋友的獎章",
+      "w": 390,
+      "x": 1880,
+      "y": 8380
     },
     "GroupCreate.dc.html": {
       "h": 844,
@@ -154,6 +178,22 @@
       "x": 1410,
       "y": 5650
     },
+    "PackDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "33 主題包詳情",
+      "w": 390,
+      "x": 940,
+      "y": 8380
+    },
+    "Packs.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "32 運動清單",
+      "w": 390,
+      "x": 470,
+      "y": 8380
+    },
     "PlaceDetail.dc.html": {
       "h": 844,
       "is_interactive": true,
@@ -242,6 +282,14 @@
       "x": 0,
       "y": 5650
     },
+    "Wishlist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "31 願望清單",
+      "w": 390,
+      "x": 0,
+      "y": 8380
+    },
     "YearReview.dc.html": {
       "h": 844,
       "is_interactive": true,
@@ -265,7 +313,8 @@
     "social",
     "me",
     "auth",
-    "trips"
+    "trips",
+    "round2"
   ],
   "notes": {
     "auth": {
@@ -315,6 +364,14 @@
       "w": 240,
       "x": 0,
       "y": 6756
+    },
+    "round2": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "老師的新點子 · 第七批",
+      "w": 240,
+      "x": 0,
+      "y": 8120
     }
   },
   "order": [
@@ -348,7 +405,13 @@
     "TripPlan.dc.html",
     "TripLive.dc.html",
     "Events.dc.html",
-    "EventDetail.dc.html"
+    "EventDetail.dc.html",
+    "Wishlist.dc.html",
+    "Packs.dc.html",
+    "PackDetail.dc.html",
+    "BadgeMap.dc.html",
+    "FriendBadges.dc.html",
+    "AddFriend.dc.html"
   ],
   "pages": [],
   "title": "運動地圖 UI 原型"

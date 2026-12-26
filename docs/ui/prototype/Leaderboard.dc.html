@@ -18,8 +18,8 @@
 <header style="padding: 18px 20px 0">
 <div style="display: flex; align-items: center; justify-content: space-between">
 <h1 style="margin: 0; font-size: 24px; font-weight: 700">社群</h1>
-<button type="button" aria-label="新增好友" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2DAC6; background: #FFFDF8; color: #1E2A20; display: flex; align-items: center; justify-content: center">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"></path></svg></button>
+<a href="AddFriend.dc.html" aria-label="新增好友" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2DAC6; background: #FFFDF8; color: #1E2A20; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"></path></svg></a>
 </div>
 <nav role="tablist" aria-label="社群分類" style="display: flex; margin-top: 8px; border-bottom: 1px solid #E2DAC6">
 <a href="Social.dc.html" role="tab" aria-selected="false" style="flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #5E6658; border-bottom: 3px solid transparent">動態</a>
@@ -34,25 +34,25 @@
 <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="flex: 1; height: 36px; border-radius: 18px; border: 0; background: {{m.bg}}; color: #1E2A20; font-size: 13px; font-weight: {{m.weight}}">{{m.label}}</button>
 </sc-for>
 </div>
-<p style="margin: 0; font-size: 12px; color: #5E6658">好友圈 8 人 · {{period}} · 只計算已驗證的打卡，補登不列入</p>
+<p style="margin: 0; font-size: 12px; color: #5E6658">好友圈 8 人 · {{period}} · 只計算已驗證的打卡，補登不列入。點朋友可以看他的獎章。</p>
 <div style="display: flex; align-items: flex-end; gap: 10px; padding-top: 6px">
 <sc-for list="{{podium}}" as="p" hint-placeholder-count="3">
-<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<a href="{{p.href}}" aria-label="{{p.aria}}" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #1E2A20">
 <span style="width: {{p.size}}; height: {{p.size}}; border-radius: 50%; background: {{p.avatarBg}}; color: #FFFDF8; display: flex; align-items: center; justify-content: center; font-weight: 700; border: 3px solid {{p.ring}}">{{p.initial}}</span>
 <p style="margin: 0; font-size: 14px; font-weight: 700">{{p.who}}</p>
 <p style="margin: 0; font-size: 13px">{{p.value}}</p>
 <div style="width: 100%; height: {{p.h}}; border-radius: 10px 10px 0 0; background: {{p.block}}; color: #FFFDF8; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box; font-size: 20px; font-weight: 700">{{p.rank}}</div>
-</div>
+</a>
 </sc-for>
 </div>
 <div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 4px 14px">
 <sc-for list="{{rest}}" as="r" hint-placeholder-count="5">
-<div style="display: flex; align-items: center; gap: 12px; padding: 10px 8px; margin: 0 -8px; border-radius: 10px; background: {{r.bg}}; border-bottom: {{r.line}}">
+<a href="{{r.href}}" aria-label="{{r.aria}}" style="color: #1E2A20; display: flex; align-items: center; gap: 12px; padding: 10px 8px; margin: 0 -8px; border-radius: 10px; background: {{r.bg}}; border-bottom: {{r.line}}">
 <span style="width: 22px; font-size: 15px; font-weight: 700; color: #5E6658">{{r.rank}}</span>
 <span style="width: 36px; height: 36px; border-radius: 18px; background: {{r.avatarBg}}; color: #FFFDF8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">{{r.initial}}</span>
 <span style="flex: 1; font-size: 15px; font-weight: {{r.weight}}">{{r.who}}</span>
 <span style="font-size: 15px; font-weight: 700">{{r.value}}</span>
-</div>
+</a>
 </sc-for>
 </div>
 <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #DDE7D2; color: #1F3B26; font-size: 13px; line-height: 1.5">{{tip}}</p>
@@ -71,7 +71,8 @@ class Component extends DCLogic {
       ['小安', '#5E6658', 19, 12.0, 52], ['阿凱', '#D07A34', 12, 24.0, 95], ['Mia', '#6E3FA0', 8, 5.2, 22], ['老王', '#2E8540', 5, 0, 10]];
     const M = { lit: ['點亮地點', 2, ' 個', '累積'], week: ['本週距離', 3, ' km', '11/23–11/29'], month: ['本月距離', 4, ' km', '2026 年 11 月'] };
     const [, col, unit, period] = M[metric];
-    const sorted = F.map(f => ({ who: f[0], avatarBg: f[1], v: f[col], initial: f[0].slice(0, 1) })).sort((a, b) => b.v - a.v);
+    const sorted = F.map(f => ({ who: f[0], avatarBg: f[1], v: f[col], initial: f[0].slice(0, 1),
+      href: f[0] === '我' ? 'Achievements.dc.html' : 'FriendBadges.dc.html', aria: f[0] === '我' ? '看我的成就' : '看' + f[0] + '的獎章' })).sort((a, b) => b.v - a.v);
     const fmt = v => (metric === 'lit' ? v : v.toFixed(1)) + unit;
     const RING = ['#B8862B', '#9AA0A6', '#A86B3C'], BLOCK = ['#1F3B26', '#2F5D3A', '#4F7A58'], H = ['96px', '72px', '56px'];
     const top = sorted.slice(0, 3).map((f, i) => ({ ...f, rank: i + 1, value: fmt(f.v), ring: RING[i], block: BLOCK[i], h: H[i], size: i === 0 ? '64px' : '52px' }));

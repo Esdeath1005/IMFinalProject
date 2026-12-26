@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
-<style>body{margin:0}a{text-decoration:none}</style>
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}</style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
 <div style="position: relative; height: 210px; background: #C9D8BE; overflow: hidden">
@@ -25,10 +25,11 @@
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>已點亮</span>
 </div>
 <div style="padding: 18px 20px 0; display: flex; flex-direction: column; gap: 16px">
-<div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px"><div>
 <p style="margin: 0; font-size: 12px; color: #5E6658">南投縣 · 仁愛鄉 · 登山 · 百岳 #37</p>
 <h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700">合歡山主峰</h1>
 </div>
+<button type="button" onClick="{{wish}}" aria-pressed="{{wished}}" style="flex: none; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #2F5D3A; background: {{wishBg}}; color: #2F5D3A; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"></path></svg>{{wishLabel}}</button></div>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 <div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 12px; padding: 8px; text-align: center"><p style="margin: 0; font-size: 11px; color: #5E6658">海拔</p><p style="margin: 2px 0 0; font-size: 14px; font-weight: 700">3,417 m</p></div>
 <div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 12px; padding: 8px; text-align: center"><p style="margin: 0; font-size: 11px; color: #5E6658">步道</p><p style="margin: 2px 0 0; font-size: 14px; font-weight: 700">2.2 km</p></div>
@@ -48,7 +49,7 @@
 </div>
 </section>
 <section>
-<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 700">在這裡可以得到的徽章</h2>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 700">在這裡可以得到的徽章</h2><a href="BadgeMap.dc.html" style="font-size: 13px; color: #2F5D3A; font-weight: 500">在地圖上看</a></div>
 <div style="display: flex; gap: 10px">
 <div style="flex: 1; background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 14px; padding: 10px; display: flex; gap: 10px; align-items: center">
 <span style="width: 36px; height: 36px; border-radius: 18px; background: #DCE6F2; color: #2F6DA8; display: flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 6-10 4 6 3-4 5 8z"></path></svg></span>
@@ -65,17 +66,33 @@
 <a href="TripPlan.dc.html" style="flex: 1; height: 50px; border-radius: 25px; border: 1px solid #2F5D3A; color: #2F5D3A; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center">規劃行程</a>
 <a href="CheckIn.dc.html" style="flex: 2; height: 50px; border-radius: 25px; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">再次打卡</a>
 </div>
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; z-index: 5"><button type="button" onClick="{{closeSheet}}" aria-label="關閉選單" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
+<div role="dialog" aria-label="加入願望清單" style="position: absolute; left: 0; right: 0; bottom: 0; background: #F4F0E6; border-radius: 20px 20px 0 0; padding: 10px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px"><span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C8BFA9"></span>
+<p style="margin: 0; font-size: 18px; font-weight: 700">想什麼時候去合歡山主峰？</p>
+<div role="group" aria-label="年份" style="display: flex; gap: 8px"><sc-for list="{{years}}" as="y" hint-placeholder-count="2"><button type="button" onClick="{{y.pick}}" aria-pressed="{{y.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; border: 1px solid {{y.border}}; background: {{y.bg}}; color: {{y.fg}}">{{y.label}}</button></sc-for></div>
+<div role="group" aria-label="月份，可以不選" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{monthsPick}}" as="m" hint-placeholder-count="12"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}">{{m.label}}</button></sc-for></div>
+<button type="button" onClick="{{addWish}}" style="width: 100%; height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{addLabel}}</button></div></div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sheet: false, year: 2027, month: 1, wish: null }; }
   renderVals() {
+    const s = this.state;
+    const chip = (label, on, pick) => ({ label, pick, on: String(on), bg: on ? '#1F3B26' : '#FFFDF8', fg: on ? '#FFFDF8' : '#1E2A20', border: on ? '#1F3B26' : '#E2DAC6' });
     const V = [
       { date: '2026/01/18', note: '雪季登頂，拍了 12 張照片', tag: 'GPS 已驗證', ok: true },
       { date: '2025/10/05', note: '和登山社一起，日出', tag: 'GPS 已驗證', ok: true },
       { date: '2024/07/12', note: '用舊照片補登', tag: '補登', ok: false },
     ];
-    return { visits: V.map((v, i) => ({ ...v, dot: v.ok ? '#2F5D3A' : '#A85F32', tagFg: v.ok ? '#1F3B26' : '#7A4020',
+    return {
+      wished: String(!!s.wish), wishBg: s.wish ? '#DDE7D2' : 'transparent', wishLabel: s.wish || '加入願望',
+      wish: () => this.setState(s.wish ? { wish: null } : { sheet: true }), sheet: s.sheet, closeSheet: () => this.setState({ sheet: false }),
+      years: [2026, 2027].map(y => chip(y + ' 年', s.year === y, () => this.setState({ year: y, month: y === 2026 ? 12 : s.month }))),
+      monthsPick: Array.from({ length: 12 }, (_, i) => i + 1).filter(m => s.year > 2026 || m === 12).map(m => chip(m + ' 月', s.month === m, () => this.setState({ month: s.month === m ? 0 : m }))),
+      addLabel: '加入 ' + s.year + ' 年' + (s.month ? ' ' + s.month + ' 月' : '') + '的願望',
+      addWish: () => this.setState({ sheet: false, wish: '願望 ' + s.year + (s.month ? '/' + s.month : '') }),
+      visits: V.map((v, i) => ({ ...v, dot: v.ok ? '#2F5D3A' : '#A85F32', tagFg: v.ok ? '#1F3B26' : '#7A4020',
       tagBg: v.ok ? '#DDE7D2' : '#F2E1D3', line: i < V.length - 1 ? '1px solid #EEE8DA' : '0' })) };
   }
 }

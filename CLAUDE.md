@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Graduation project (6-person team): **運動地圖** — a Taiwan outdoor-sports achievement map app (hiking, running, water sports, cycling on one map; focus is collecting and reviewing visits, not navigation). Stack (decided 2026-12-05): Android app in Java, Spring Boot backend, MySQL, admin back office as Thymeleaf pages in the same backend — see `docs/TECH_STACK.md`. Code comments must be bilingual (Chinese + English). The repo holds a runnable skeleton; feature work is split into work packages A–K, grouped into six per-person shares (1: A+B, 2: C+I, 3: D+E, 4: F+G, 5: H+J, 6: K) claimed in `docs/CLAIM.md`.
+Graduation project (6-person team): **運動地圖** — a Taiwan outdoor-sports achievement map app (hiking, running, water sports, cycling on one map; focus is collecting and reviewing visits, not navigation). Stack (decided 2026-12-05): Android app in Java, Spring Boot backend, MySQL, admin back office as Thymeleaf pages in the same backend — see `docs/TECH_STACK.md`. Code comments must be bilingual (Chinese + English). The repo holds a runnable skeleton; feature work is split into work packages A–K, grouped into six per-person shares (1: A+B, 2: C+I, 3: D+E, 4: F+G, 5: H+J, 6: K) claimed in `docs/CLAIM.md`. Round 2 (2026-12-26, the professor's ideas: wish list, theme packs, friends' badges, badge map, elevation profile) is specified in `docs/WORK_PACKAGES_2.md` with the same shares and new packages `goal/` (share 1) and `wish/` (share 3); only the prototype (screens 31–36) exists so far, and each teammate designs one theme pack's content themselves, so do not fill it in for them.
 
 ## Team rules for code changes
 
@@ -45,7 +45,7 @@ Android (`android/`, Gradle wrapper 8.11.1, AGP 8.7.3, compileSdk 35, minSdk 26,
 
 ## UI (finalized prototype)
 
-- Interactive prototype: https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs — 30 app screens plus a web admin page. Each screen can be opened directly at `…#play-<ScreenName>` (e.g. `#play-CheckIn`).
+- Interactive prototype: https://claude.ai/artifact/8UubJRkMxCZjnqx566JhLs — 36 app screens plus a web admin page. Each screen can be opened directly at `…#play-<ScreenName>` (e.g. `#play-CheckIn`).
 - `docs/ui/SCREENS.md` maps every screen to its module and feature numbers (#1–#28) and lists features that still lack a screen (#19 自然探索任務, manual GPX upload for #11).
 - `docs/ui/STYLE_GUIDE.md` documents colors, type sizes, spacing and components; the Android resources in `android/app/src/main/res/values/` implement it.
 - Fixed rules that are easy to break: the four sport colors and their order (登山 `#2E8540` → 水上 `#2F6DA8` → 路跑 `#D07A34` → 自行車 `#8E5BB5`) are used everywhere, including charts; status colors (verified green / 補登 clay / emergency red) are only used for those states and always paired with a text label; leaderboards count only verified check-ins.

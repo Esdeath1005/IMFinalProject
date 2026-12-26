@@ -38,6 +38,25 @@
 <sc-for list="{{stats}}" as="st" hint-placeholder-count="3"><div style="background: #F4F0E6; border-radius: 10px; padding: 8px"><p style="margin: 0; font-size: 11px; color: #5E6658">{{st.label}}</p><p style="margin: 2px 0 0; font-size: 15px; font-weight: 700">{{st.value}}</p></div></sc-for>
 </div>
 <p style="margin: 8px 0 0; font-size: 12px; color: #5E6658">{{how}}</p>
+<sc-if value="{{hasProfile}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #EEE8DA">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h3 style="margin: 0; font-size: 14px; font-weight: 700">爬升剖面圖 · 上山</h3><span style="font-size: 11px; color: #5E6658">{{pf.source}}</span></div>
+<p aria-live="polite" style="margin: 6px 0 4px; font-size: 13px"><b>{{pf.at}}</b> · 海拔 <b>{{pf.ele}}</b> · 約 <b>{{pf.time}}</b> 到</p>
+<div style="position: relative"><svg width="100%" viewBox="0 0 316 106" role="img" aria-label="{{pf.aria}}" style="display: block">
+<path d="M0 14H316M0 57H316" stroke="#E2DAC6" stroke-width="1" stroke-dasharray="3 4" fill="none"></path>
+<path d="{{pf.area}}" fill="#2E8540" fill-opacity="0.16"></path>
+<path d="{{pf.line}}" fill="none" stroke="#2E8540" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="{{pf.steep}}" fill="none" stroke="#1F3B26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M0 100H316" stroke="#C8BFA9" stroke-width="1" fill="none"></path>
+<sc-for list="{{pf.hours}}" as="h" hint-placeholder-count="1"><g><path d="{{h.tick}}" stroke="#5E6658" stroke-width="1" fill="none"></path></g></sc-for>
+<path d="{{pf.cross}}" stroke="#1E2A20" stroke-width="1" fill="none"></path><circle cx="{{pf.cx}}" cy="{{pf.cy}}" r="6" fill="#1F3B26" stroke="#FFFDF8" stroke-width="2"></circle>
+</svg>
+<span style="position: absolute; left: 0; top: 0; font-size: 11px; color: #5E6658">{{pf.top}}</span><span style="position: absolute; left: 0; top: 60%; font-size: 11px; color: #5E6658">{{pf.bottom}}</span></div>
+<div style="position: relative; height: 16px"><sc-for list="{{pf.hours}}" as="h" hint-placeholder-count="2"><span style="position: absolute; left: {{h.left}}; transform: translateX({{h.shift}}); white-space: nowrap; font-size: 11px; color: #5E6658">{{h.label}}</span></sc-for></div>
+<input type="range" min="0" max="100" value="{{pf.pos}}" onChange="{{pf.move}}" onInput="{{pf.move}}" aria-label="拖動看沿途海拔和時間" aria-valuetext="{{pf.valueText}}" style="display: block; width: 100%; height: 44px; margin: 0; accent-color: #1F3B26; touch-action: pan-y">
+<p style="margin: 0; font-size: 12px; color: #5E6658; line-height: 1.6">{{pf.note}}</p>
+</div>
+</sc-if>
 <sc-if value="{{isHike}}" hint-placeholder-val="{{ true }}"><button type="button" style="margin-top: 8px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed #8FA88A; background: none; color: #2F5D3A; font-size: 13px">＋ 加入下一個地點（例如 石門山）</button></sc-if>
 </section>
 <section style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px">
@@ -137,7 +156,7 @@
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { buffer: 30, gear: { 0: true, 1: true, 2: true, 5: true, 6: true }, friends: { 0: true, 1: true }, saved: false,
-    placeId: 1, sheet: false, query: '', sport: null, dist: '', climb: '', duration: 90,
+    placeId: 1, sheet: false, query: '', sport: null, dist: '', climb: '', duration: 90, pos: 50,
     contact: { name: '媽媽', phone: '0912-345-678', friend: false }, contactSheet: false, typing: false, typedName: '', typedPhone: '', typedProblem: false }; }
   renderVals() {
     const s = this.state;
@@ -160,6 +179,33 @@ class Component extends DCLogic {
     const stats = water ? [{ label: '活動時間', value: dur(minutes) }]
       : hike ? [{ label: '來回距離', value: fmtKm(km) }, { label: '爬升', value: '+' + climb + ' m' }, { label: '預估時間', value: dur(minutes) }]
       : [{ label: '距離', value: fmtKm(km) }, { label: '預估時間', value: dur(minutes) }];
+    // 爬升剖面圖（只有登山，上山單程）。合歡山用示範的沿途點；其他地點用距離和爬升推估，畫面標「示意」
+    // Elevation profile (hikes, one way up). Hehuan uses demo track points; others are estimated from distance and climb and labeled so
+    const ele = PL.find(p => p[0] === s.placeId)[5], upKm = km / 2;
+    const real = id === 1, hasProfile = hike && upKm > 0 && climb > 0;
+    let pf = { hours: [] };
+    if (hasProfile) {
+      const FR = real ? [[0, 0], [.12, .08], [.25, .18], [.38, .27], [.5, .36], [.62, .58], [.75, .74], [.88, .9], [1, 1]] : [[0, 0], [.2, .1], [.4, .3], [.6, .56], [.8, .82], [1, 1]];
+      const base = ele != null && ele >= climb ? ele - climb : 0, abs = ele != null && ele >= climb;
+      const hAt = f => { const i = Math.max(1, FR.findIndex(p => p[0] >= f)), a = FR[i - 1], b = FR[i]; return a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]); };
+      // 時間用同一個公式分段算，全程加起來等於預估時間 / Same walking formula per segment, so the total matches the estimate
+      const minAt = f => f * upKm / 2 * 60 + hAt(f) * climb / 300 * 30;
+      const X = f => 6 + f * 304, Y = f => 96 - hAt(f) * 78;
+      const pt = f => X(f).toFixed(1) + ',' + Y(f).toFixed(1);
+      const line = 'M' + FR.map(p => pt(p[0])).join(' L');
+      const seg = FR.slice(1).map((b, i) => ({ a: FR[i][0], b: b[0], g: (b[1] - FR[i][1]) * climb / ((b[0] - FR[i][0]) * upKm * 1000) })).sort((x, y) => y.g - x.g)[0];
+      const f = s.pos / 100, m = v => (abs ? '' : '+') + Math.round(base + v * climb).toLocaleString() + ' m';
+      const total = minAt(1), every = total > 300 ? 120 : 60, hours = [];
+      for (let t = 0; t <= total - (t ? every * 0.4 : 0); t += every) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (minAt(mid) < t) lo = mid; else hi = mid; }
+        hours.push({ left: (X(lo) / 3.16).toFixed(1) + '%', shift: t ? '-50%' : '0', tick: 'M' + X(lo).toFixed(1) + ' 100v5', label: hhmm(start + t) }); }
+      hours.push({ left: '100%', shift: '-100%', tick: 'M' + X(1).toFixed(1) + ' 100v5', label: hhmm(start + Math.round(total)) + ' 登頂' });
+      pf = { source: real ? '示範資料' : '示意，非實測', line, area: line + ' L' + X(1) + ',100 L' + X(0) + ',100 Z', steep: real ? 'M' + pt(seg.a) + ' L' + pt(seg.b) : 'M0 0', hours,
+        top: m(1), bottom: m(0), cx: X(f), cy: Y(f), cross: 'M' + X(f) + ' ' + Y(f) + 'V100', pos: s.pos, move: e => this.setState({ pos: +e.target.value }),
+        at: (f * upKm).toFixed(1) + ' km', ele: m(hAt(f)), time: hhmm(start + Math.round(minAt(f))), valueText: (f * upKm).toFixed(1) + ' 公里，海拔 ' + m(hAt(f)),
+        aria: '從 ' + m(0) + ' 爬到 ' + m(1) + '，單程 ' + upKm.toFixed(1) + ' 公里',
+        note: real ? '深綠粗線是最陡的一段：' + (seg.a * upKm).toFixed(1) + '–' + (seg.b * upKm).toFixed(1) + ' km，平均坡度 ' + Math.round(seg.g * 100) + '%。'
+          : '這條路線還沒有沿途海拔，線條是用距離和爬升推估的。全程平均坡度 ' + Math.round(climb / (upKm * 1000) * 100) + '%。' };
+    }
     const SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2', MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', CLOUD = 'M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z';
     // 天氣（示範）：合歡山用登山預報（12 小時一段），其他用鄉鎮預報（逐時）/ Weather (demo): mountain forecast for Hehuan, township forecast elsewhere
     const mountain = id === 1;
@@ -179,7 +225,7 @@ class Component extends DCLogic {
       routeName: hike ? (id === 1 ? '松雪樓' : '登山口') + ' → ' + name : name,
       routeSub: (hike ? '原路來回' : water ? '水上活動' : '完整路線') + ' · ' + county + town,
       changeAria: '更換地點，目前是 ' + name,
-      isHike: hike, isWater: water,
+      isHike: hike, isWater: water, hasProfile, pf,
       needDist, needClimb, needInputs: needDist || needClimb,
       distLabel: hike ? '來回距離（km）' : '距離（km）', distInput: s.dist, climbInput: s.climb, duration: s.duration,
       missingNote: '這個地點還沒有' + (needDist && needClimb ? '距離和爬升' : needDist ? '距離' : '爬升') + '資料，請自己填。',
@@ -208,7 +254,7 @@ class Component extends DCLogic {
         return { label: k ? SP[k][0] : '全部', on: String(on), bg: on ? '#1F3B26' : '#FFFDF8', fg: on ? '#FFFDF8' : '#1E2A20', border: on ? '#1F3B26' : '#E2DAC6', pick: () => this.setState({ sport: k }) }; }),
       choices: choices.map(p => ({ name: p[1], color: SP[p[4]][1], weight: p[0] === id ? 700 : 400,
         sub: p[2] + p[3] + ' · ' + SP[p[4]][0] + (p[8] ? ' · 百岳 #' + p[8] : '') + (p[0] === id ? ' · 目前選擇' : ''),
-        pick: () => this.setState({ placeId: p[0], sheet: false, saved: false, dist: '', climb: '' }) })),
+        pick: () => this.setState({ placeId: p[0], sheet: false, saved: false, dist: '', climb: '', pos: 50 }) })),
       noChoices: choices.length === 0,
       // 緊急聯絡人：選 App 好友或自己輸入 / Emergency contact: an app friend or a typed name and phone
       contact: { name: c.name, initial: c.name.slice(0, 1), bg: c.friend ? (CF.find(f => f[0] === c.name) || ['', '#5E6658'])[1] : '#E9E3D3', fg: c.friend ? '#FFFDF8' : '#1E2A20',

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>朋友的獎章</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8FA88A transparent}
+.scroll>*{flex-shrink:0}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#8FA88A;border-radius:3px}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="Leaderboard.dc.html" aria-label="返回排行榜" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">朋友的獎章</h1><span style="font-size: 12px; color: #5E6658; padding-right: 8px">示範資料</span></header>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; padding: 4px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div role="group" aria-label="選擇朋友" style="display: flex; gap: 14px">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="border: 0; background: none; padding: 0; min-width: 52px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: {{f.weight}}; color: #1E2A20"><span style="width: 48px; height: 48px; box-sizing: border-box; border-radius: 24px; background: {{f.bg}}; border: 3px solid {{f.ring}}; color: #FFFDF8; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">{{f.initial}}</span>{{f.name}}</button></sc-for>
+</div>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px"><p style="margin: 0; font-size: 18px; font-weight: 700">{{who}}</p><p style="margin: 2px 0 0; font-size: 13px; color: #5E6658">{{title}}</p>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; text-align: center"><sc-for list="{{nums}}" as="x" hint-placeholder-count="3"><div style="background: #F4F0E6; border-radius: 10px; padding: 8px"><p style="margin: 0; font-size: 11px; color: #5E6658">{{x.label}}</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">{{x.value}}</p></div></sc-for></div></sc-if></div>
+<sc-if value="{{locked}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 24px; border: 1px dashed #8FA88A; border-radius: 16px; text-align: center; color: #5E6658; display: flex; flex-direction: column; align-items: center; gap: 10px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path></svg><p style="margin: 0; font-size: 15px; font-weight: 700; color: #1E2A20">{{who}}沒有公開徽章</p><p style="margin: 0; font-size: 13px; line-height: 1.6">對方在隱私設定把徽章改成只有自己看得到。</p></div></sc-if>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="篩選" style="display: flex; background: #E9E3D3; border-radius: 20px; padding: 3px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="flex: 1; height: 36px; border-radius: 18px; border: 0; background: {{t.bg}}; color: #1E2A20; font-size: 13px; font-weight: {{t.weight}}">{{t.label}}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{badges}}" as="b" hint-placeholder-count="9"><button type="button" onClick="{{b.pick}}" style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 14px; padding: 12px 6px; text-align: center; color: #1E2A20; display: flex; flex-direction: column; align-items: center"><span style="width: 52px; height: 52px; box-sizing: border-box; border-radius: 26px; border: 2px solid {{b.ink}}; background: {{b.tint}}; color: {{b.ink}}; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.icon}}"></path></svg></span><span style="margin-top: 8px; font-size: 13px; font-weight: 700">{{b.name}}</span><span style="margin-top: 2px; font-size: 11px; color: {{b.ink}}">{{b.rarity}}</span><span style="margin-top: 6px; font-size: 11px; padding: 2px 8px; border-radius: 10px; color: {{b.tagFg}}; background: {{b.tagBg}}">{{b.tag}}</span></button></sc-for>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; z-index: 5"><button type="button" onClick="{{close}}" aria-label="關閉" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30,42,32,0.45)"></button>
+<div role="dialog" aria-label="徽章詳情" style="position: absolute; left: 0; right: 0; bottom: 0; background: #F4F0E6; border-radius: 20px 20px 0 0; padding: 10px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px"><span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C8BFA9"></span>
+<div style="display: flex; gap: 14px; align-items: center"><span style="width: 60px; height: 60px; flex: none; box-sizing: border-box; border-radius: 30px; border: 2px solid {{d.ink}}; background: {{d.tint}}; color: {{d.ink}}; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{d.icon}}"></path></svg></span><div><p style="margin: 0; font-size: 18px; font-weight: 700">{{d.name}}</p><p style="margin: 2px 0 0; font-size: 13px; color: #5E6658">{{d.desc}}</p></div></div>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px"><div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{who}}</span><b>已獲得</b></div><div style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 10px"><span>我</span><b>{{d.mine}}</b></div><div style="margin-top: 6px; height: 6px; border-radius: 3px; background: #E2DAC6"><div style="width: {{d.pct}}; height: 6px; border-radius: 3px; background: #2F5D3A"></div></div></div>
+<a href="BadgeMap.dc.html" style="height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">在地圖上看哪些地點有關</a></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 0, tab: 'all', pick: null }; }
+  renderVals() {
+    const s = this.state;
+    const MT = 'm3 19 6-10 4 6 3-4 5 8z', SNOW = 'M12 2v20M3.5 7l17 10M20.5 7l-17 10', WAVE = 'M2 10c3-3 5 3 8 0s5 3 8 0 4 0 4 0M2 16c3-3 5 3 8 0s5 3 8 0 4 0 4 0',
+      BIKE = 'M5.5 17.5a3.5 3.5 0 1 0 0-.01M18.5 17.5a3.5 3.5 0 1 0 0-.01M5.5 17.5 9 9h6l3.5 8.5M9 9l3 8.5', STAR = 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+      SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2', MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', PIN = 'M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z',
+      FLAG = 'M5 21V4h13l-3 4 3 4H5', ROUTE = 'M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0-.01M8 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h7';
+    const R = { 普通: ['#5E6658', '#ECE8DD'], 稀有: ['#2F6DA8', '#DCE6F2'], 史詩: ['#6E3FA0', '#E8DEF2'], 傳說: ['#8A5A0E', '#F3E6C8'] };
+    // 徽章：名稱、稀有度、圖示、說明、我目前、目標（跟後端 GamificationSeeder 相同）/ Badges as in the backend seeder, with my progress
+    const B = [['初次點亮', '普通', PIN, '完成第一次打卡', 1, 1], ['百岳初登', '稀有', MT, '登上第一座百岳', 1, 1], ['雪季限定', '史詩', SNOW, '12～2 月在海拔 3,000 公尺以上打卡', 1, 1], ['夜行者', '普通', MOON, '晚上 6 點後出發的運動打卡 3 次', 3, 3],
+      ['北部制霸', '稀有', STAR, '在北部點亮 10 個地點', 7, 10], ['海洋之子', '稀有', WAVE, '水上運動點亮 5 個地點', 1, 5], ['晨跑達人', '普通', SUN, '早上 7 點前路跑打卡 20 次', 12, 20], ['十次出發', '普通', FLAG, '打卡 10 次', 10, 10],
+      ['後山旅人', '稀有', ROUTE, '在花蓮、台東點亮 5 個地點', 2, 5], ['百岳收藏家', '史詩', MT, '登上 3 座百岳', 1, 3], ['兩千里騎士', '史詩', BIKE, '自行車累積 2,000 公里', 1240, 2000], ['百次足跡', '史詩', FLAG, '打卡 100 次', 68, 100]];
+    const F = [['阿哲', '#8E5BB5', '稱號：城市跑者', [0, 1, 2, 3, 4, 7, 8, 9, 10, 11], true], ['小美', '#2F6DA8', '稱號：南方海人', [0, 1, 3, 4, 5, 6, 7, 8], true], ['大熊', '#A85F32', '稱號：北台灣山友', [0, 1, 2, 7, 9], true], ['Mia', '#6E3FA0', '好友', [], false]];
+    const f = F[s.f], have = i => B[i][4] >= B[i][5];
+    const both = f[3].filter(have), only = f[3].filter(i => !have(i));
+    const ids = s.tab === 'both' ? both : s.tab === 'only' ? only : f[3];
+    const d = s.pick !== null ? B[s.pick] : null;
+    const tab = (id, label) => { const on = s.tab === id; return { label, on: String(on), bg: on ? '#FFFDF8' : 'transparent', weight: on ? 700 : 400, pick: () => this.setState({ tab: id }) }; };
+    return {
+      friends: F.map((x, i) => { const on = i === s.f; return { name: x[0], bg: x[1], initial: x[0].slice(0, 1), on: String(on), weight: on ? 700 : 400, ring: on ? '#1F3B26' : 'transparent', pick: () => this.setState({ f: i, tab: 'all', pick: null }) }; }),
+      who: f[0], title: f[2], open: f[4], locked: !f[4],
+      nums: [{ label: f[0] + '的徽章', value: f[3].length }, { label: '我也有', value: both.length }, { label: '我還沒有', value: only.length }],
+      tabs: [tab('all', '全部'), tab('both', '我也有'), tab('only', '我還沒有')],
+      badges: ids.map(i => { const b = B[i], h = have(i); return { name: b[0], rarity: b[1], icon: b[2], ink: R[b[1]][0], tint: R[b[1]][1], tag: h ? '我也有' : '我 ' + Math.floor(b[4] / b[5] * 100) + '%', tagFg: h ? '#1F3B26' : '#5E6658', tagBg: h ? '#DDE7D2' : '#E9E3D3', pick: () => this.setState({ pick: i }) }; }),
+      sheet: !!d, close: () => this.setState({ pick: null }),
+      d: d ? { name: d[0], desc: d[1] + ' · ' + d[3], icon: d[2], ink: R[d[1]][0], tint: R[d[1]][1], mine: d[4] >= d[5] ? '已獲得' : d[4].toLocaleString() + ' / ' + d[5].toLocaleString(), pct: Math.min(100, Math.round(d[4] / d[5] * 100)) + '%' } : {},
+    };
+  }
+}
+</script>
+</body>
+</html>

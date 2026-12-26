@@ -79,8 +79,7 @@ public class BadgeMapActivity extends BaseActivity {
         }
         Api.call(ApiClient.create(PlaceApi.class).listPlaces(), this, list -> {
             if (list != null && !list.isEmpty()) {
-                places = list;
-                showBadge(shown);
+                showBackendPlaces(list);
             }
         }, e -> { });
         Api.call(ApiClient.create(GamificationApi.class).achievements(), this, body -> {
@@ -88,6 +87,12 @@ public class BadgeMapActivity extends BaseActivity {
                 loadPlaces(codeIn(body.badges, wanted), body.badges);
             }
         }, e -> { });
+    }
+
+    /** 地點換成後端的，徽章不變（測試也會用）/ Switch to the backend's places, same badge (also used by tests) */
+    void showBackendPlaces(List<Place> list) {
+        places = list;
+        showBadge(shown);
     }
 
     private static String codeIn(List<Badge> list, @Nullable String code) {
@@ -107,7 +112,7 @@ public class BadgeMapActivity extends BaseActivity {
                 showBackend(all, body);
             }
         }, e -> {
-            if (!demo) {
+            if (!demo && code.equals(wanted)) {
                 wanted = shown.code;
                 Toast.makeText(this, e.message, Toast.LENGTH_SHORT).show();
             }
@@ -135,8 +140,7 @@ public class BadgeMapActivity extends BaseActivity {
     private void showBadge(BadgePlacesApi.BadgePlaces data) {
         boolean sameBadge = shown != null && shown.code.equals(data.code);
         long keep = sameBadge && selected != null ? selected.id : -1;
-        shown = data;
-        wanted = data.code;
+        shown = data;   // 不改 wanted：畫面先顯示別枚時，還是要查使用者想看的那枚 / wanted stays, so the requested badge is still loaded
         selected = null;
         findViewById(R.id.text_demo_label).setVisibility(demo ? View.VISIBLE : View.GONE);
         showChips();

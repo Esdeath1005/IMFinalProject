@@ -39,7 +39,7 @@ import retrofit2.Response;
 /**
  * 畫面 2 地點詳情（工作包 C）。
  * 先用地圖傳來的資料和示範資料立刻顯示，再向後端 GET /api/places/{id} 拿海拔、距離、難度並更新畫面；
- * 連不到後端就維持示範資料。今日天氣來自 GET /api/weather（中央氣象署鄉鎮預報；沒有授權碼時維持示範值）。
+ * 連不到後端就維持示範資料。今日天氣來自 GET /api/weather（中央氣象署鄉鎮預報；沒有授權碼時顯示「—」）。
  * 造訪紀錄來自 GET /api/checkins（第 3 份）；「加入願望」用 /api/wishes（第 3 份，WishSheet）；徽章來自
  * GET /api/achievements/for-place/{id}（第 4 份）。沒登入或拿不到時顯示示範資料並標示。
  *
@@ -89,6 +89,7 @@ public class PlaceDetailActivity extends BaseActivity {
             loadWeather(id);
         }
         placeId = id;
+        placeName = name;
         showLitTag(lit);
         if (Session.isSignedIn()) {
             showVisits(new ArrayList<>(), lit);   // 真的紀錄在 onStart 載入 / Real visits load in onStart
@@ -105,10 +106,11 @@ public class PlaceDetailActivity extends BaseActivity {
         // 規劃這個地點的行程 / Plan a trip to this place
         findViewById(R.id.btn_plan_trip).setOnClickListener(v ->
                 startActivity(new Intent(this, com.sportmap.app.trip.TripPlanActivity.class)
-                        .putExtra(com.sportmap.app.trip.TripPlanActivity.EXTRA_PLACE_ID, id)));
+                        .putExtra(com.sportmap.app.trip.TripPlanActivity.EXTRA_PLACE_ID, placeId)));
     }
 
-    private long placeId;
+    private long placeId;        // 不知道是哪個地點時是 -1 / -1 when the place is unknown
+    private String placeName;
     private String firstBadge;   // 「在地圖上看」先打開這一枚 / The badge the map link opens
     private WishSheet wish;
 
@@ -116,23 +118,42 @@ public class PlaceDetailActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (placeId <= 0 || !Session.isSignedIn()) {
+        if (!Session.isSignedIn()) {
             return;
         }
         Api.call(ApiClient.create(VisitsApi.class).checkIns(), this, all -> {
             List<CheckInApi.Entry> here = new ArrayList<>();
             for (CheckInApi.Entry e : all == null ? new ArrayList<CheckInApi.Entry>() : all) {
-                if (e.placeId == placeId) {
+                // 只知道名稱時（例如從日誌打開後台新增的地點）用名稱比對 / With only a name (e.g. a place added in the back office), match by name
+                if (placeId > 0 ? e.placeId == placeId : placeName.equals(e.placeName)) {
                     here.add(e);
                 }
             }
             showLitTag(!here.isEmpty());
             showVisits(here, false);
+            if (placeId <= 0 && !here.isEmpty()) {
+                foundPlace(here.get(0).placeId);
+            }
         }, e -> {
             ((TextView) findViewById(R.id.text_visits_title)).setText("造訪紀錄");
             clearVisits();
             addVisit("讀不到造訪紀錄", e.message, true, "").setVisibility(View.GONE);
         });
+        if (placeId > 0) {
+            loadBadgesAndWish();
+        }
+    }
+
+    // 從打卡紀錄知道是哪個地點了，補上詳細資料、天氣、徽章和願望 / The check-ins tell which place it is: load the rest
+    private void foundPlace(long id) {
+        placeId = id;
+        loadDetails(id);
+        loadWeather(id);
+        wish = new WishSheet(this, findViewById(R.id.btn_wish), id, placeName);
+        loadBadgesAndWish();
+    }
+
+    private void loadBadgesAndWish() {
         Api.call(ApiClient.create(BadgePlacesApi.class).forPlace(placeId), this, body -> {
             if (body != null && body.badges != null) {
                 showBadges(body.badges, false);
@@ -212,8 +233,8 @@ public class PlaceDetailActivity extends BaseActivity {
         }
     }
 
-    // 示範值；後端有真的預報才換 / Demo value until the backend has a real forecast
-    private String todayWeather = "4°C 晴";
+    // 有真的預報才顯示，不放假的數字 / Shown only when there is a real forecast; never a made-up value
+    private String todayWeather = "—";
     private Place shownPlace;
 
     // 接下來 24 小時的第一筆預報 / The first entry of the next 24 hours
@@ -225,7 +246,7 @@ public class PlaceDetailActivity extends BaseActivity {
                                            @NonNull Response<com.sportmap.app.trip.Weather> response) {
                         com.sportmap.app.trip.Weather w = response.body();
                         if (isFinishing() || w == null || w.demo || w.hours.isEmpty()) {
-                            return;   // 示範資料就保留原本的示範值 / Keep the demo value for demo data
+                            return;   // 沒有真的預報 / No real forecast
                         }
                         com.sportmap.app.trip.Weather.Hour now = w.hours.get(0);
                         todayWeather = (now.temperature != null ? now.temperature + "°C " : "")
@@ -235,7 +256,7 @@ public class PlaceDetailActivity extends BaseActivity {
 
                     @Override
                     public void onFailure(@NonNull Call<com.sportmap.app.trip.Weather> call, @NonNull Throwable t) {
-                        // 連不到後端：保留示範值 / Backend unreachable: keep the demo value
+                        // 連不到後端：維持「—」/ Backend unreachable: keep the dash
                     }
                 });
     }
@@ -281,7 +302,7 @@ public class PlaceDetailActivity extends BaseActivity {
         if (p.difficulty != null) {
             addStat("難度", p.difficulty);
         }
-        // 天氣：後端有中央氣象署資料就換掉示範值 / Weather: replaced by the CWA forecast when the backend has it
+        // 天氣：後端有中央氣象署資料才有數字 / Weather: a value only when the backend has the CWA forecast
         addStat("今日天氣", todayWeather);
     }
 

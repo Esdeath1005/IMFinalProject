@@ -246,7 +246,7 @@ boolean isCompleted(long userId, String packCode, boolean verifiedOnly);
 - 推估由 App 做（`trip/ElevationProfile`）：沒有沿途海拔、但有距離和爬升（資料裡的或使用者自己填的）時，畫一條推估的線，標「示意，非實測」。推估的線看不出哪裡最陡，所以不標最陡段。
 - 連距離或爬升都沒有時不畫圖。
 
-**資料表：** `place_profiles`：`id`、`place_id`、`seq`、`distance_km`、`elevation_m`、`waypoint`、`source`。內容放在 `backend/src/main/resources/data/elevation-profiles.tsv`，後端啟動時自動匯入，**來源一定要寫下來**。目前**四條路線都先用推估**：玉山主峰的 3 個點已經寫在檔案裡，但還沒打開原網頁核對，所以先停用；核對後把那三行開頭的 `#` 刪掉，重開後端就會啟用。合歡山主峰、雪山主峰、七星山還沒找到可靠的沿途海拔。
+**資料表：** `place_profiles`：`id`、`place_id`、`seq`、`distance_km`、`elevationm`、`waypoint`、`source`。內容放在 `backend/src/main/resources/data/elevation-profiles.tsv`，後端啟動時自動匯入，**來源一定要寫下來**。目前**四條路線都先用推估**：玉山主峰的 3 個點已經寫在檔案裡，但還沒打開原網頁核對，所以先停用；核對後把那三行開頭的 `#` 刪掉，重開後端就會啟用（改錯一行時，後端會印出第幾行看不懂並先跳過那條路線）。合歡山主峰、雪山主峰、七星山還沒找到可靠的沿途海拔。
 
 **App 要新增：** `trip/ElevationProfileView`（自己用 Canvas 畫，參考 `stats/LineChartView`，不加套件）和 `map/BadgeMapActivity`（重用 `TaiwanMapView`，多一種「還可以去」的空心圖釘；用 `EXTRA_CODE` 指定徽章）。
 

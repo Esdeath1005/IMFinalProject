@@ -39,6 +39,7 @@ final class WishSheet {
     private final WishApi api = ApiClient.create(WishApi.class);
     @Nullable
     private WishApi.Wish wish;
+    private int changes;   // 加入或移除過幾次 / How many times a wish was added or removed here
     private int year;
     @Nullable
     private Integer month;
@@ -57,22 +58,31 @@ final class WishSheet {
         });
     }
 
-    /** 查今年和明年有沒有這個地點的願望；查不到就維持「加入願望」/ Look for a wish for this place this year and next */
+    /** 查今年和明年有沒有這個地點的願望；查詢失敗就維持原樣 / Look for a wish for this place this year and next; a failure changes nothing */
     void load() {
+        int asked = changes;
         int now = LocalDate.now().getYear();
-        for (int y = now; y <= now + 1; y++) {
-            Api.call(api.year(y), activity, body -> {
-                if (body == null || body.wishes == null || wish != null) {
-                    return;
+        Api.call(api.year(now), activity, first -> Api.call(api.year(now + 1), activity, second -> {
+            if (asked != changes) {
+                return;   // 查詢途中剛加入或移除，以那次的結果為準 / Added or removed meanwhile: that result wins
+            }
+            WishApi.Wish open = openWish(first);
+            // 兩年都沒有就變回「加入願望」（已實現，或在別的畫面移除了）/ None in either year: fulfilled, or removed elsewhere
+            show(open != null ? open : openWish(second));
+        }, e -> { }), e -> { });
+    }
+
+    // 這個地點還沒實現的願望 / This place's wish that is still open
+    @Nullable
+    private WishApi.Wish openWish(@Nullable WishApi.Year year) {
+        if (year != null && year.wishes != null) {
+            for (WishApi.Wish w : year.wishes) {
+                if (w.placeId == placeId && w.fulfilledAt == null) {
+                    return w;
                 }
-                for (WishApi.Wish w : body.wishes) {
-                    if (w.placeId == placeId && w.fulfilledAt == null) {
-                        show(w);
-                        return;
-                    }
-                }
-            }, e -> { });
+            }
         }
+        return null;
     }
 
     private void show(@Nullable WishApi.Wish w) {
@@ -165,6 +175,7 @@ final class WishSheet {
         WishApi.Request request = new WishApi.Request(placeId, year, month);
         Api.call(api.add(request), activity, saved -> {
             sheet.dismiss();
+            changes++;
             if (saved == null) {
                 load();
             } else {
@@ -182,14 +193,23 @@ final class WishSheet {
                 .setTitle("移除這個願望？")
                 .setMessage(placeName + "會從你的願望清單移除。")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("移除", (d, which) -> Api.call(api.remove(wish.id), activity, ok -> {
-                    show(null);
-                    toast("已移除願望");
-                }, e -> toast(problem(e))))
+                .setPositiveButton("移除", (d, which) -> Api.call(api.remove(wish.id), activity, ok -> removed("已移除願望"), e -> {
+                    if (e.status == 404) {
+                        removed("這個願望已經不在清單裡了");   // 在別的畫面移除過 / Already removed elsewhere
+                    } else {
+                        toast(e.message);
+                    }
+                }))
                 .show();
     }
 
-    // 404 = 第 3 份的後端還沒做好 / 404 = share 3's backend is not built yet
+    private void removed(String message) {
+        changes++;
+        show(null);
+        toast(message);
+    }
+
+    // 加入時的 404 = 第 3 份的後端還沒做好 / A 404 when adding = share 3's backend is not built yet
     static String problem(ApiError e) {
         return e.status == 404 ? "願望清單還沒開放，這次沒有存起來" : e.message;
     }

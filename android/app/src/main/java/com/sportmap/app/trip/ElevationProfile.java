@@ -16,6 +16,11 @@ import java.util.List;
  */
 public final class ElevationProfile {
 
+    // 合理的上限，超過就是打錯了；沒有上限時，超大的數字會讓時間刻度算不完 / Sane limits: beyond them it is a typo, and a huge
+    // number would keep the time ticks from ever finishing
+    static final double MAX_UP_KM = 1000;
+    static final int MAX_CLIMB_M = 20000;
+
     // 推估用的形狀：走了幾成的路、爬了幾成的高度（越接近山頂越陡）/ Estimated shape: share of distance → share of climb
     private static final double[][] SHAPE = {{0, 0}, {.2, .1}, {.4, .3}, {.6, .56}, {.8, .82}, {1, 1}};
 
@@ -63,7 +68,8 @@ public final class ElevationProfile {
      */
     @Nullable
     public static ElevationProfile of(@Nullable ElevationApi.Route route, double upKm, int climbM, @Nullable Integer summitM) {
-        if (upKm <= 0 || climbM <= 0) {
+        // 沒填，或數字大到不可能是一趟登山（多打了幾個 0）就不畫 / Not filled in, or far too large for a hike (extra zeros typed)
+        if (!(upKm > 0 && upKm <= MAX_UP_KM) || climbM <= 0 || climbM > MAX_CLIMB_M) {
             return null;
         }
         if (fits(route, upKm)) {

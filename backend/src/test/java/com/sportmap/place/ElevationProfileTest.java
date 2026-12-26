@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -99,11 +100,28 @@ class ElevationProfileTest {
         assertEquals(0, points.findByPlaceIdOrderBySeq(2L).size());
     }
 
+    // 手改檔案改錯時只跳過那條路線，後端照樣能開 / A mistake in the hand-edited file skips that route only
+    @Test
+    void badLinesSkipOnlyTheirRoute() {
+        List<String> problems = new ArrayList<>();
+        Map<String, List<ProfileSeeder.Line>> routes = ProfileSeeder.parse(List.of("\uFEFF# 記事本加的 BOM / BOM added by Notepad",
+                "玉山主峰\t0\t2600\t登山口\t出處", "玉山主峰    8.5    3402    排雲山莊    出處", "玉山主峰\t10.9\t3952\t\t出處",
+                "雪山主峰\t0\t2140\t登山口\t出處", "雪山主峰\t十\t3886\t山頂\t出處",
+                "七星山\t0\t800\t登山口\t出處", "七星山\t2.4\t1120\t\t出處", ""), problems);
+        assertEquals(java.util.Set.of("七星山"), routes.keySet());
+        assertEquals(2, routes.get("七星山").size());
+        assertEquals(2, problems.size());
+        assertTrue(problems.get(0).contains("第 3 行"), problems.get(0));
+    }
+
     // 檔案的每條路線：地點存在、里程遞增、有出處、終點海拔和地點一致
     // Every route in the file: known place, ascending km, a source, and an end that matches the place's elevation
     @Test
     void everyRouteInTheFileIsConsistent() throws Exception {
-        for (Map.Entry<String, List<ProfileSeeder.Line>> route : ProfileSeeder.read().entrySet()) {
+        List<String> problems = new ArrayList<>();
+        Map<String, List<ProfileSeeder.Line>> routes = ProfileSeeder.read(problems);
+        assertEquals(List.of(), problems);
+        for (Map.Entry<String, List<ProfileSeeder.Line>> route : routes.entrySet()) {
             String name = route.getKey();
             Place place = places.findAll().stream().filter(p -> p.getName().equals(name)).findFirst().orElse(null);
             assertNotNull(place, name);

@@ -14,6 +14,17 @@ import java.util.Arrays;
  */
 public class ElevationProfileTest {
 
+    // 多打很多個 0 不能讓畫面卡死 / Many extra zeros must not freeze the screen
+    @Test
+    public void absurdNumbersDrawNothing() {
+        assertNull(ElevationProfile.of(null, 99999999999.0, 300, null));
+        assertNull(ElevationProfile.of(null, Double.POSITIVE_INFINITY, 300, null));
+        assertNull(ElevationProfile.of(null, 3, Integer.MAX_VALUE, null));
+        ElevationProfile most = ElevationProfile.of(null, ElevationProfile.MAX_UP_KM, ElevationProfile.MAX_CLIMB_M, null);
+        int step = ElevationProfileView.tickMinutes(most.minutesAt(1));
+        assertTrue(step > 0 && most.minutesAt(1) / step <= 5);
+    }
+
     static ElevationApi.Route yushan() {
         ElevationApi.Route r = new ElevationApi.Route();
         r.placeId = 2;

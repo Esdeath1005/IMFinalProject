@@ -17,10 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 每次啟動把 resources/data/elevation-profiles.tsv 的沿途海拔放進 place_profiles。
- * 檔案內容改了就整條路線換新；用地點名稱比對，要在 PlaceSeeder（順序 1）之後執行。
+ * 檔案內容改了就整條路線換新，檔案裡刪掉的路線也會從資料庫刪掉；用地點名稱比對，要在 PlaceSeeder（順序 1）之後執行。
  *
  * Loads resources/data/elevation-profiles.tsv into place_profiles on every start. A route whose lines changed is
- * replaced as a whole. Matches places by name, so it runs after PlaceSeeder (order 1).
+ * replaced as a whole, and a route removed from the file is removed from the database. Matches places by name, so it runs after PlaceSeeder (order 1).
  */
 @Component
 @Order(2)
@@ -43,12 +43,14 @@ public class ProfileSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) throws IOException {
-        Map<String, List<Line>> routes = read();
+        load(read());
+    }
+
+    /** 讓資料表和這些路線一致（測試也會用）/ Make the table match these routes (also used by tests) */
+    @Transactional
+    public void load(Map<String, List<Line>> routes) {
         for (Place place : places.findAll()) {
-            List<Line> lines = routes.get(place.getName());
-            if (lines == null) {
-                continue;
-            }
+            List<Line> lines = routes.getOrDefault(place.getName(), List.of());
             List<ProfilePoint> wanted = new ArrayList<>();
             for (Line l : lines) {
                 wanted.add(new ProfilePoint(place.getId(), wanted.size(), l.km(), l.elevationM(), l.waypoint(), l.source()));

@@ -1,6 +1,5 @@
 package com.sportmap.place;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -15,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,8 +37,20 @@ class ElevationProfileTest {
     @Autowired
     private ProfileSeeder seeder;
 
+    // 測試用的路線，不是資料檔的內容 / A route for the tests, not the data file's content
+    private static final Map<String, List<ProfileSeeder.Line>> ROUTE = Map.of("玉山主峰", List.of(
+            new ProfileSeeder.Line(0, 2600, "登山口", "測試來源"), new ProfileSeeder.Line(8.5, 3402, "排雲山莊", "測試來源"),
+            new ProfileSeeder.Line(10.9, 3952, "山頂", "測試來源")));
+
+    // 每個測試結束後換回資料檔的內容 / Back to the data file's content after each test
+    @AfterEach
+    void restore() throws Exception {
+        seeder.run();
+    }
+
     @Test
-    void yushanHasASourcedProfile() throws Exception {
+    void routeWithPointsShowsGradesAndSource() throws Exception {
+        seeder.load(ROUTE);
         // 不用登入 / No sign-in needed
         mockMvc.perform(get("/api/places/2/elevation"))
                 .andExpect(status().isOk())
@@ -50,7 +62,7 @@ class ElevationProfileTest {
                 .andExpect(jsonPath("$.averageGradePercent", is(12)))
                 .andExpect(jsonPath("$.steepest.fromKm", is(8.5)))
                 .andExpect(jsonPath("$.steepest.gradePercent", is(23)))
-                .andExpect(jsonPath("$.source", containsString("hike.taiwan.gov.tw")));
+                .andExpect(jsonPath("$.source", is("測試來源")));
     }
 
     @Test
@@ -74,13 +86,17 @@ class ElevationProfileTest {
         assertEquals(5, v.averageGradePercent());
     }
 
-    // 再啟動一次不會重複；資料庫被改過會換回檔案的內容 / A restart adds nothing; changed rows go back to the file's content
+    // 再匯入不會重複；資料庫被改過會換回來；檔案刪掉的路線也會從資料庫消失
+    // Loading again adds nothing, changed rows are put back, and a route removed from the file disappears
     @Test
-    void seedingAgainKeepsOneCopy() throws Exception {
+    void theTableFollowsTheRoutes() {
+        seeder.load(ROUTE);
         points.deleteAllInBatch(points.findByPlaceIdOrderBySeq(2L).subList(1, 2));
-        seeder.run();
-        seeder.run();
+        seeder.load(ROUTE);
+        seeder.load(ROUTE);
         assertEquals(3, points.findByPlaceIdOrderBySeq(2L).size());
+        seeder.load(Map.of());
+        assertEquals(0, points.findByPlaceIdOrderBySeq(2L).size());
     }
 
     // 檔案的每條路線：地點存在、里程遞增、有出處、終點海拔和地點一致

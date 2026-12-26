@@ -2,11 +2,12 @@
 # Elevations along hiking routes, one way from the trailhead to the summit. Only sourced numbers belong here; for other
 # routes the app estimates a curve from distance and climb and labels it 示意，非實測.
 #
-# 玉山主峰：2026-12-26 由網站的搜尋結果摘要抄下，還沒打開原網頁逐一核對。
-# 玉山主峰: copied on 2026-12-26 from search-result excerpts of the site; not yet checked against the page itself.
-#
 # 欄位（Tab 分隔）/ Tab-separated columns: 地點名稱 place, 里程 km, 海拔 m, 路標 waypoint, 出處 source
 # 同一個地點至少 3 個點，里程由小到大 / At least 3 points per place, km ascending
-玉山主峰	0	2600	塔塔加登山口	臺灣登山申請一站式服務網 hike.taiwan.gov.tw
-玉山主峰	8.5	3402	排雲山莊	臺灣登山申請一站式服務網 hike.taiwan.gov.tw
-玉山主峰	10.9	3952	玉山主峰	臺灣登山申請一站式服務網 hike.taiwan.gov.tw
+#
+# 玉山主峰先停用（2026-12-26 組長決定）：數字是從搜尋結果摘要抄下的，還沒打開原網頁核對。核對後把下面三行開頭的 # 刪掉就會啟用。
+# 玉山主峰 is switched off for now (team lead, 2026-12-26): copied from search-result excerpts, not yet checked against the
+# page itself. Once checked, delete the leading # of the three lines below to enable it.
+#玉山主峰	0	2600	塔塔加登山口	臺灣登山申請一站式服務網 hike.taiwan.gov.tw
+#玉山主峰	8.5	3402	排雲山莊	臺灣登山申請一站式服務網 hike.taiwan.gov.tw
+#玉山主峰	10.9	3952	玉山主峰	臺灣登山申請一站式服務網 hike.taiwan.gov.tw

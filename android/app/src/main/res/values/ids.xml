@@ -81,4 +81,14 @@
     <item name="weather_body" type="id" />
     <item name="text_weather_summary" type="id" />
     <item name="text_weather_warning" type="id" />
+    <!-- 規劃行程：爬升剖面圖 / Trip plan: elevation profile -->
+    <item name="chart_profile" type="id" />
+    <item name="seek_profile" type="id" />
+    <item name="text_profile_kind" type="id" />
+    <item name="text_profile_at" type="id" />
+    <item name="text_profile_note" type="id" />
+    <!-- 地點詳情：加入願望 / Place detail: add to the wish list -->
+    <item name="chips_wish_year" type="id" />
+    <item name="chips_wish_month" type="id" />
+    <item name="btn_save_wish" type="id" />
 </resources>

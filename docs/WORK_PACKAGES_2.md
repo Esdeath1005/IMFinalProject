@@ -223,6 +223,8 @@ boolean isCompleted(long userId, String packCode, boolean verifiedOnly);
 
 ## 第 2 份　爬升剖面圖、徽章地圖（組長）
 
+**進度（2026-12-26）：** 剖面圖、徽章地圖畫面、「加入願望」選單、真的造訪紀錄都做好了。還在等：第 4 份的兩個徽章 API（現在顯示示範資料並標示）、第 3 份的 `/api/wishes`（現在會說「還沒開放」，不會假裝存好）。API 做好後 App 會自動改用真資料，不用再改 App。
+
 **畫面：** 27 規劃行程、34 徽章地圖、1 地圖首頁（「徽章」按鈕）、2 地點詳情（「加入願望」按鈕、「在地圖上看」）
 
 **可以改的資料夾：** App 的 `map/`、`trip/`；後端的 `place/`、`trip/`
@@ -231,18 +233,18 @@ boolean isCompleted(long userId, String packCode, boolean verifiedOnly);
 
 ```json
 {
-  "placeId": 1, "estimated": false, "source": "資料來源名稱與日期",
-  "distanceKm": 2.2, "climbM": 312, "averageGradePercent": 14,
-  "steepest": { "fromKm": 1.1, "toKm": 1.4, "gradePercent": 26 },
-  "points": [ { "km": 0.0, "elevationM": 3105 }, { "km": 2.2, "elevationM": 3417 } ]
+  "placeId": 2, "source": "臺灣登山申請一站式服務網 hike.taiwan.gov.tw",
+  "distanceKm": 10.9, "climbM": 1352, "averageGradePercent": 12,
+  "steepest": { "fromKm": 8.5, "toKm": 10.9, "gradePercent": 23 },
+  "points": [ { "km": 0.0, "elevationM": 2600, "name": "塔塔加登山口" }, { "km": 8.5, "elevationM": 3402, "name": "排雲山莊" }, { "km": 10.9, "elevationM": 3952, "name": "玉山主峰" } ]
 }
 ```
 
-- 有沿途海拔時 `estimated` 是 `false`，並附 `source`。
-- 沒有沿途海拔、但有距離和爬升時，`estimated` 是 `true`，`steepest` 是 `null`，畫面標「示意，非實測」。推估的線看不出哪裡最陡，所以不能標最陡段。
-- 連距離或爬升都沒有時，`points` 是空的，畫面不畫圖；使用者自己填了距離和爬升後，App 用同樣的方式推估。
+- 有沿途海拔時回傳 `points` 和 `source`；沒有就回空的 `points`，`source` 和 `steepest` 是 `null`。
+- 推估由 App 做（`trip/ElevationProfile`）：沒有沿途海拔、但有距離和爬升（資料裡的或使用者自己填的）時，畫一條推估的線，標「示意，非實測」。推估的線看不出哪裡最陡，所以不標最陡段。
+- 連距離或爬升都沒有時不畫圖。
 
-**資料表：** `place_profiles`：`id`、`place_id`、`seq`、`distance_km`、`elevation_m`、`source`。目前只有合歡山主峰、玉山主峰、雪山主峰、七星山有爬升資料，先找這四條的沿途海拔，**來源一定要寫下來**。
+**資料表：** `place_profiles`：`id`、`place_id`、`seq`、`distance_km`、`elevation_m`、`waypoint`、`source`。內容放在 `backend/src/main/resources/data/elevation-profiles.tsv`，後端啟動時自動匯入，**來源一定要寫下來**。目前只有玉山主峰（3 個點，數字從搜尋摘要抄下，**還要打開原網頁核對**）；合歡山主峰、雪山主峰、七星山還沒找到可靠的沿途海拔，先用推估。
 
 **App 要新增：** `trip/ElevationProfileView`（自己用 Canvas 畫，參考 `stats/LineChartView`，不加套件）和 `map/BadgeMapActivity`（重用 `TaiwanMapView`，多一種「還可以去」的空心圖釘；用 `EXTRA_CODE` 指定徽章）。
 
@@ -287,6 +289,8 @@ boolean isCompleted(long userId, String packCode, boolean verifiedOnly);
 
 **資料表：** `wishes`：`id`、`user_id`、`place_id`、`target_year`、`target_month`（可空）、`note`、`created_at`、`fulfilled_at`、`fulfilled_check_in_id`（`user_id` + `place_id` + `target_year` 唯一，重複加入回 409）。
 
+**App 已經在用（地點詳情的「加入願望」，`map/WishApi`）：** `POST` 要回傳新增的那一筆，格式和上面 `wishes` 裡的一筆相同；`GET ?year=` 用來判斷這個地點是不是已經在清單裡。
+
 **規則**
 - 欄位**不能**叫 `year` 或 `month`：測試用的 H2 會建表失敗。
 - 每次 `GET` 時檢查還沒實現的願望：同一個地點、在 `created_at` 之後的第一次打卡就算實現，並存起來。只看真的打卡（`checkin/CheckInRepository`），不要用示範歷史打卡，不然一加入就變成已實現。
@@ -310,17 +314,19 @@ boolean isCompleted(long userId, String packCode, boolean verifiedOnly);
 | 方法 | 路徑 | 登入 | 做什麼 |
 |---|---|---|---|
 | GET | `/api/achievements/{code}/places` | 要 | 這枚徽章和哪些地點有關、哪些已經算進去 |
+| GET | `/api/achievements/for-place/{placeId}` | 要 | 在這個地點打卡能推進哪些徽章，回傳 `{ "badges": [ … ] }`，每一枚的格式和 `/api/achievements` 相同；任何地點都算的徽章不用列（地點詳情用） |
 | GET | `/api/users/{username}/achievements` | 可不登入 | 別人的徽章，格式和 `/api/achievements` 相同 |
 
 ```json
 {
   "code": "NORTH_MASTER", "name": "北部制霸", "description": "在北部點亮 10 個地點", "rarityLabel": "稀有",
-  "current": 7, "target": 10, "earned": false, "anyPlace": false,
+  "current": 7, "target": 10, "unit": "個地點", "earned": false, "anyPlace": false,
   "places": [ { "placeId": 4, "lit": true }, { "placeId": 18, "lit": false } ]
 }
 ```
 
 **規則**
+- `unit` 是進度的單位：`個地點`、`個縣市`、`次`、`km`、`m`，畫面用來寫「再去 3 個地點就能拿到」。
 - `places` 用徽章條件裡和地點有關的部分篩選：`sport`、`region`、`minElevation`，以及 `BAIYUE` 只留百岳。只有時間或次數條件的徽章（例如夜行者），`anyPlace` 是 `true`。
 - `lit` 是我在那裡有**符合全部條件**的打卡。稀有以上只算已驗證，和徽章進度用同一套規則，兩邊數字才會一致。`RuleEvaluator.matches` 目前只有同一個資料夾能用，正好在你的資料夾裡。
 - **看別人的徽章一定要先檢查 `PrivacyService.canView(ownerId, viewerId, Section.BADGES)`**，不行就回 403。因為 `GET /api/users/**` 不用登入就能讀，漏掉就會洩漏隱私。只回傳已獲得的徽章，不回傳別人的進度。

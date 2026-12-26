@@ -32,6 +32,7 @@
 
         <!-- 子畫面 / Sub-screens -->
         <activity android:name=".map.PlaceDetailActivity" />
+        <activity android:name=".map.BadgeMapActivity" />
         <activity android:name=".checkin.CheckInActivity" />
         <activity android:name=".footprint.JournalActivity" />
         <activity android:name=".footprint.YearReviewActivity" />

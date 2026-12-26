@@ -92,6 +92,8 @@ Authorization: Bearer <登入時拿到的 token>
 | I 行程與安全 | `trip/` | `trip/` |
 | J 賽事日曆 | `event/` | `event/` |
 | K 串接與管理後台 | `integration/` | `integration/`、`admin/` |
+| 第二輪 運動清單（第 1 份） | `goal/` | `goal/` |
+| 第二輪 願望清單（第 3 份） | `wish/` | `wish/` |
 
 **共用的部分**（改之前先在群組說）：
 - Android：`common/`（網路連線、資料模型）、`MainActivity.java`、`res/values/`（顏色、尺寸、主題只有組長能改）

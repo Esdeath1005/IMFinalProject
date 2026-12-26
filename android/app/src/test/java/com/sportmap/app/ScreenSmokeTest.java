@@ -555,6 +555,63 @@ public class ScreenSmokeTest {
     }
 
     @Test
+    public void tripPlanElevationProfileFollowsTheTrip() {
+        // 合歡山：推估的剖面，拖到底就是山頂 / 合歡山: an estimated profile whose right end is the summit
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        assertEquals("示意，非實測", ((TextView) activity.findViewById(R.id.text_profile_kind)).getText().toString());
+        android.widget.SeekBar seek = activity.findViewById(R.id.seek_profile);
+        seek.setProgress(100);
+        // 2.2 km ÷ 2 km/h = 66 分＋爬升 312 m 31 分 / 66 min walking + 31 min climbing
+        assertEquals("2.2 km · 海拔 3,417 m · 約 06:37 到", ((TextView) activity.findViewById(R.id.text_profile_at)).getText().toString());
+
+        // 換成日月潭（自行車）就沒有剖面圖，換回玉山又出現 / No profile for 日月潭 (cycling); back for 玉山
+        pickPlace(activity, "日月潭");
+        assertNull(activity.findViewById(R.id.chart_profile));
+        pickPlace(activity, "玉山");
+        assertNotNull(activity.findViewById(R.id.chart_profile));
+        com.sportmap.app.trip.ElevationApi.Route route = new com.sportmap.app.trip.ElevationApi.Route();
+        route.placeId = 2;
+        route.source = "測試來源";
+        route.points = java.util.Arrays.asList(new com.sportmap.app.trip.ElevationApi.Point(0, 2600, null),
+                new com.sportmap.app.trip.ElevationApi.Point(8.5, 3402, null), new com.sportmap.app.trip.ElevationApi.Point(10.9, 3952, null));
+        activity.showElevation(route);
+        assertEquals("依路標海拔", ((TextView) activity.findViewById(R.id.text_profile_kind)).getText().toString());
+        String note = ((TextView) activity.findViewById(R.id.text_profile_note)).getText().toString();
+        assertTrue(note, note.contains("8.5–10.9 km，平均坡度 23%"));
+        assertTrue(note, note.contains("資料來源：測試來源"));
+    }
+
+    private static void pickPlace(TripPlanActivity activity, String query) {
+        activity.findViewById(R.id.btn_change_place).performClick();
+        android.app.Dialog sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        ((android.widget.EditText) sheet.findViewById(R.id.input_place_search)).setText(query);
+        ((LinearLayout) sheet.findViewById(R.id.list_place_choices)).getChildAt(0).performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
+    @Test
+    public void tripPlanProfileAppearsOnceDistanceAndClimbAreTyped() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), TripPlanActivity.class)
+                .putExtra(TripPlanActivity.EXTRA_PLACE_ID, 14L);   // 基隆山 / No distance or climb data
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class, intent).setup().get();
+        assertNull(activity.findViewById(R.id.chart_profile));
+        ((android.widget.EditText) activity.findViewById(R.id.input_distance)).setText("3");
+        ((android.widget.EditText) activity.findViewById(R.id.input_climb)).setText("300");
+        assertNotNull(activity.findViewById(R.id.chart_profile));
+        ((android.widget.EditText) activity.findViewById(R.id.input_climb)).setText("");
+        assertNull(activity.findViewById(R.id.chart_profile));
+    }
+
+    @Test
+    public void mapOpensTheBadgeMap() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        activity.findViewById(R.id.btn_badge_map).performClick();
+        assertEquals(com.sportmap.app.map.BadgeMapActivity.class.getName(),
+                org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity().getComponent().getClassName());
+    }
+
+    @Test
     public void longPressingATripAsksBeforeDeleting() {
         TripsActivity activity = Robolectric.buildActivity(TripsActivity.class).setup().get();
         ShadowLooper.idleMainLooper();

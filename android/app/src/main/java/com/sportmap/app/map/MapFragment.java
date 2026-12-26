@@ -95,6 +95,8 @@ public class MapFragment extends Fragment {
         view.findViewById(R.id.btn_view_place).setOnClickListener(v -> openPlaceDetail());
         view.findViewById(R.id.btn_trips).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), com.sportmap.app.trip.TripsActivity.class)));
+        view.findViewById(R.id.btn_badge_map).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), BadgeMapActivity.class)));
 
         loadPlaces(view);
     }
@@ -244,6 +246,11 @@ public class MapFragment extends Fragment {
      */
     public static boolean isLit(Place p, @Nullable Set<Long> lit) {
         return lit != null ? lit.contains(p.id) : DemoData.LIT_PLACES.contains(p.name);
+    }
+
+    /** 用地圖目前知道的點亮資料 / With the lit data the map currently knows */
+    static boolean isLitNow(Place p) {
+        return isLit(p, litIds);
     }
 
     private boolean isLit(Place p) {

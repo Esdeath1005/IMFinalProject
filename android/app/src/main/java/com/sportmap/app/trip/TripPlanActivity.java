@@ -1,7 +1,9 @@
 package com.sportmap.app.trip;
 
+import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -13,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29,6 +32,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.sportmap.app.R;
 import com.sportmap.app.common.demo.DemoData;
 import com.sportmap.app.common.model.Place;
+import com.sportmap.app.common.network.Api;
 import com.sportmap.app.common.network.ApiClient;
 import com.sportmap.app.common.network.PlaceApi;
 import com.sportmap.app.common.ui.SimplePageActivity;
@@ -333,6 +337,7 @@ public class TripPlanActivity extends SimplePageActivity {
             }
         }
         renderRoute();
+        loadElevation();
         loadWeather();
         if (returnLabel != null) {
             returnLabel.setText(hike ? "預計下山時間" : "預計結束時間");
@@ -556,6 +561,8 @@ public class TripPlanActivity extends SimplePageActivity {
         LinearLayout card = routeCard;
         card.removeViews(1, card.getChildCount() - 1);   // 留下標題 / Keep the title
         boolean hike = "HIKE".equals(place.sportType);
+        profileBox = null;
+        profileChart = null;
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -625,6 +632,10 @@ public class TripPlanActivity extends SimplePageActivity {
                 : "水上活動依海況差很多，請自己填預計活動時間。";
         card.addView(text(how, 12, false, R.color.text_secondary), matchWrap(8));
         if (hike) {
+            profileBox = new LinearLayout(this);
+            profileBox.setOrientation(LinearLayout.VERTICAL);
+            card.addView(profileBox, matchWrap(0));
+            renderProfile();
             MaterialButton add = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             add.setText("＋ 加入下一個地點（例如 石門山）");
             add.setTextColor(Ui.color(this, R.color.forest));
@@ -635,6 +646,136 @@ public class TripPlanActivity extends SimplePageActivity {
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40));
             alp.topMargin = Ui.dp(this, 8);
             card.addView(add, alp);
+        }
+    }
+
+    // ===== 爬升剖面圖 / Elevation profile =====
+    private LinearLayout profileBox;
+    private ElevationProfileView profileChart;
+    private ElevationProfile profile;
+    private TextView profileAt;
+    private SeekBar profileSeek;
+    @Nullable
+    private ElevationApi.Route route;   // 後端的沿途海拔，只給 route.placeId 那個地點用 / Route points, valid for route.placeId only
+    private long routeAskedFor = -1;
+
+    // 向後端拿這座山的沿途海拔；沒有資料或連不到，就維持用距離和爬升推估的線
+    // Ask the backend for this hike's route points; without data or a connection the estimated curve stays
+    private void loadElevation() {
+        if (!"HIKE".equals(place.sportType) || routeAskedFor == place.id) {
+            return;
+        }
+        long id = place.id;
+        routeAskedFor = id;
+        Api.call(ApiClient.create(ElevationApi.class).route(id), this, body -> {
+            if (body != null && id == place.id) {
+                showElevation(body);
+            }
+        }, e -> routeAskedFor = -1);
+    }
+
+    /** 換成後端的沿途海拔（測試也會用）/ Use the backend's route points (also used by tests) */
+    public void showElevation(ElevationApi.Route loaded) {
+        route = loaded;
+        renderProfile();
+    }
+
+    // 依目前的距離和爬升重畫剖面圖；資料不夠就不顯示 / Redraw the profile for the current distance and climb; hidden without data
+    private void renderProfile() {
+        if (profileBox == null) {
+            return;
+        }
+        ElevationApi.Route own = route != null && route.placeId == place.id ? route : null;
+        profile = ElevationProfile.of(own, distanceKm / 2, climbM, place.elevationM);
+        profileBox.removeAllViews();
+        profileChart = null;
+        if (profile == null) {
+            return;
+        }
+        View divider = new View(this);
+        divider.setBackgroundColor(Ui.color(this, R.color.divider));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 1));
+        dlp.topMargin = Ui.dp(this, 14);
+        profileBox.addView(divider, dlp);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(text("爬升剖面圖 · 上山", 14, true, R.color.text_primary),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView kind = text(profile.estimated ? "示意，非實測" : "依路標海拔", 11, false, R.color.text_secondary);
+        kind.setId(R.id.text_profile_kind);
+        header.addView(kind);
+        profileBox.addView(header, matchWrap(12));
+
+        profileAt = text("", 13, true, R.color.text_primary);
+        profileAt.setId(R.id.text_profile_at);
+        profileBox.addView(profileAt, matchWrap(6));
+
+        profileChart = new ElevationProfileView(this);
+        profileChart.setId(R.id.chart_profile);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 136));
+        clp.topMargin = Ui.dp(this, 4);
+        profileBox.addView(profileChart, clp);
+
+        profileSeek = new SeekBar(this);
+        profileSeek.setId(R.id.seek_profile);
+        profileSeek.setMax(100);
+        profileSeek.setProgress(50);
+        profileSeek.setContentDescription("拖動看沿途海拔和時間");
+        profileSeek.setProgressTintList(ColorStateList.valueOf(Ui.color(this, R.color.forest_dark)));
+        profileSeek.setThumbTintList(ColorStateList.valueOf(Ui.color(this, R.color.forest_dark)));
+        profileBox.addView(profileSeek, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 44)));
+        profileSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                updateProfile();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+            }
+        });
+        // 直接在圖上拖動也可以 / Dragging on the chart works too
+        profileChart.setOnMoveListener(f -> profileSeek.setProgress((int) Math.round(f * 100)));
+
+        TextView note = text(profileNote(), 12, false, R.color.text_secondary);
+        note.setId(R.id.text_profile_note);
+        profileBox.addView(note, matchWrap(0));
+        updateProfile();
+    }
+
+    private String profileNote() {
+        String rest = "時間不含休息。";
+        int end = profile.steepestEnd();
+        if (end < 0) {
+            return String.format(Locale.US, "這條路線還沒有沿途海拔，線條是用距離和爬升推估的。全程平均坡度 %d%%。%s",
+                    Math.round(profile.averageGrade()), rest);
+        }
+        return String.format(Locale.US, "深綠粗線是最陡的一段：%.1f–%.1f km，平均坡度 %d%%。%s\n資料來源：%s",
+                profile.pointAt(end - 1) * profile.upKm, profile.pointAt(end) * profile.upKm,
+                Math.round(profile.grade(end)), rest, profile.source);
+    }
+
+    // 更新標記位置的海拔與預計到達時間 / Update the elevation and arrival time at the marker
+    private void updateProfile() {
+        if (profileChart == null) {
+            return;
+        }
+        LocalDateTime start = parseStart("2026/1/1", timeField == null ? hhmm(START_MINUTES) : fieldText(timeField));
+        int startMinutes = start == null ? -1 : start.getHour() * 60 + start.getMinute();
+        double f = profileSeek.getProgress() / 100.0;
+        profileChart.setProfile(profile, startMinutes);
+        profileChart.setPosition(f);
+        String at = ElevationProfileView.km(f * profile.upKm) + " · "
+                + (profile.absolute ? "海拔 " : "比登山口高 ") + ElevationProfileView.meters(profile, profile.heightAt(f)).replace("+", "")
+                + " · 約 " + ElevationProfileView.clock(startMinutes, profile.minutesAt(f)) + " 到";
+        profileAt.setText(at);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            profileSeek.setStateDescription(at);   // TalkBack 念海拔和時間，不念百分比 / TalkBack reads the elevation and time, not a percentage
         }
     }
 
@@ -667,6 +808,7 @@ public class TripPlanActivity extends SimplePageActivity {
                 }
                 listener.onNumber(Math.max(0, v));
                 updateEstimate();
+                renderProfile();
                 updateReturn();
             }
         });
@@ -790,6 +932,7 @@ public class TripPlanActivity extends SimplePageActivity {
     }
 
     private void updateReturn() {
+        updateProfile();   // 出發時間變了，剖面圖的時間跟著變 / The profile's times follow the start time
         if (returnTime == null) {
             return;   // 時間卡片還沒建立 / The time card is not built yet
         }

@@ -286,8 +286,8 @@ public class AchievementsFragment extends Fragment {
         return s.toString();
     }
 
-    // 後端的圖示代碼 → 圖示 / Backend icon key to drawable
-    static int iconRes(String key) {
+    // 後端的圖示代碼 → 圖示（徽章地圖也會用）/ Backend icon key to drawable (also used by the badge map)
+    public static int iconRes(String key) {
         if (key == null) {
             return R.drawable.ic_star;
         }
@@ -307,7 +307,7 @@ public class AchievementsFragment extends Fragment {
         }
     }
 
-    private int rarityInk(String rarity) {
+    public static int rarityInk(String rarity) {
         switch (rarity == null ? "" : rarity) {
             case "稀有": return R.color.rarity_rare;
             case "史詩": return R.color.rarity_epic;
@@ -316,7 +316,7 @@ public class AchievementsFragment extends Fragment {
         }
     }
 
-    private int rarityBg(String rarity) {
+    public static int rarityBg(String rarity) {
         switch (rarity == null ? "" : rarity) {
             case "稀有": return R.color.rarity_rare_bg;
             case "史詩": return R.color.rarity_epic_bg;

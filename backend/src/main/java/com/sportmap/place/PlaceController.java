@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
  * GET /api/places?q=山       名稱、縣市或鄉鎮含有「山」/ name, county or township contains the text
  *   三個參數可以一起用，例如 ?sport=HIKE&county=南投縣 / The parameters can be combined
  * GET /api/places/{id}       單一地點詳情，找不到回 404 / one place, 404 if not found
+ * GET /api/places/{id}/elevation 登山口到山頂的沿途海拔 / elevations from the trailhead to the summit
  * GET /api/places/baiyue     台灣百岳 100 座 / Taiwan's 100 peaks
  * GET /api/places/counties   各縣市地點數 / place count per county
  */
@@ -29,10 +30,13 @@ public class PlaceController {
 
     private final PlaceRepository placeRepository;
     private final BaiyuePeakRepository baiyueRepository;
+    private final ProfilePointRepository profileRepository;
 
-    public PlaceController(PlaceRepository placeRepository, BaiyuePeakRepository baiyueRepository) {
+    public PlaceController(PlaceRepository placeRepository, BaiyuePeakRepository baiyueRepository,
+                           ProfilePointRepository profileRepository) {
         this.placeRepository = placeRepository;
         this.baiyueRepository = baiyueRepository;
+        this.profileRepository = profileRepository;
     }
 
     @GetMapping
@@ -69,5 +73,14 @@ public class PlaceController {
     public Place get(@PathVariable Long id) {
         return placeRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到這個地點 / Place not found"));
+    }
+
+    /**
+     * 爬升剖面：沒有沿途海拔的地點回傳空的 points，找不到地點回 404。
+     * Elevation profile: empty points when the place has no route data, 404 for an unknown place.
+     */
+    @GetMapping("/{id}/elevation")
+    public ElevationView elevation(@PathVariable Long id) {
+        return ElevationView.of(get(id).getId(), profileRepository.findByPlaceIdOrderBySeq(id));
     }
 }

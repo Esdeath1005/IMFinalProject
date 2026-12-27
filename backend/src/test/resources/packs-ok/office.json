@@ -1,0 +1,86 @@
+{
+  "code": "office",
+  "version": 1,
+  "name": "下班動一動",
+  "audience": "給上班族",
+  "story": "坐了一整天，下班先別急著回家。平日晚上動 30 分鐘就算數。",
+  "designer": "範例",
+  "icon": "briefcase",
+  "tasks": [
+    {
+      "title": "平日 18 點後打卡",
+      "hint": "任何地點、任何運動",
+      "type": "CHECKINS",
+      "target": 3,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hourFrom": 18,
+      "hourTo": 24
+    },
+    {
+      "title": "大佳河濱路跑打卡",
+      "hint": "指定地點",
+      "type": "CHECKINS",
+      "target": 1,
+      "places": [
+        "大佳河濱路跑"
+      ]
+    },
+    {
+      "title": "平日累積公里",
+      "hint": "任何運動",
+      "type": "DISTANCE_KM",
+      "target": 15,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "title": "愛河河畔路跑打卡",
+      "hint": "指定地點",
+      "type": "CHECKINS",
+      "target": 1,
+      "places": [
+        "愛河河畔路跑"
+      ]
+    },
+    {
+      "title": "參加揪團",
+      "hint": "在社群報名並完成",
+      "type": "GROUP_JOIN",
+      "target": 1
+    }
+  ],
+  "badge": {
+    "code": "PACK_OFFICE",
+    "name": "下班俠",
+    "description": "完成「下班動一動」全部任務",
+    "rarity": "RARE",
+    "icon": "briefcase"
+  },
+  "extraBadges": [
+    {
+      "code": "MOON_RIDER",
+      "name": "月光騎士",
+      "description": "晚上 6 點後騎車打卡 5 次",
+      "rarity": "COMMON",
+      "icon": "bike",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 5,
+        "sport": "BIKE",
+        "hourFrom": 18,
+        "hourTo": 4
+      }
+    }
+  ]
+}

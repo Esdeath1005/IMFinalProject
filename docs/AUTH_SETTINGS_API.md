@@ -179,6 +179,17 @@ public List<CheckIn> mine(@AuthenticationPrincipal AuthPrincipal me) {
 | GET | `/api/app/info` | 公開：條款、隱私權政策、幫助中心連結、開源授權 |
 | POST | `/api/feedback` | `{category: BUG｜SUGGESTION｜OTHER, message, appVersion, deviceModel}` |
 
+### 運動清單（主題包，第二輪，要登入）
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| GET | `/api/packs` | 上架中的主題包，加上我已經開始的（就算後來下架）。`nextStep` 還沒開始或已完成時是 `null` |
+| GET | `/api/packs/{code}` | 任務、進度、專屬徽章。找不到或已下架回 404 `PACK_NOT_FOUND` |
+| POST | `/api/packs/{code}/start` | 開始，回傳和詳情相同的內容。重複按不會重新計算 |
+
+- `completedAt` 有值代表任務全部完成（補登也算）；`badge.earned` 只看已驗證的打卡。兩個可能不同，畫面要說明原因。
+- 回傳範例和檔案格式見 `docs/WORK_PACKAGES_2.md`，程式在 `goal/`。
+
 ### 方案（模擬金流）
 
 | 方案 | 價格 | 內容 |
@@ -201,6 +212,8 @@ public List<CheckIn> mine(@AuthenticationPrincipal AuthPrincipal me) {
 | 第 3、5 份 | `PrivacyService.canView(ownerId, viewerId, Section.FOOTPRINTS / PHOTOS / STATS / BADGES)` | 看別人的足跡、照片、統計、徽章前檢查 |
 | 第 5 份（社群） | 實作 `FriendshipChecker` | 好友判斷，隱私的「僅好友」才會生效 |
 | 第 5 份 | `PrivacyService.showOnLeaderboard`、`canSendFriendRequest`、`isBlockedEitherWay` | 排行榜、加好友、動態過濾封鎖 |
+| 第 5 份 | 實作 `goal/GroupJoinCounter` | 主題包的揪團任務才會有次數，還沒實作時是 0 |
+| 第 4 份 | `goal/PackFiles.load()` | 讀主題包檔案裡的徽章 |
 | 第 4 份（統計） | `SubscriptionService.entitlements(userId).advancedStats()` | 進階統計只給 Pro |
 
 ## 六、展示腳本（給教授看，約 8 分鐘）
@@ -215,7 +228,7 @@ public List<CheckIn> mine(@AuthenticationPrincipal AuthPrincipal me) {
 
 ## 七、資料表
 
-`users`、`user_sports`、`user_sessions`、`login_history`、`linked_accounts`、`verification_codes`、`privacy_settings`、`privacy_zones`、`blocked_users`、`notifications`、`notification_preferences`、`user_preferences`、`subscriptions`、`payments`、`feedback`。由 JPA 自動建立（`ddl-auto: update`）。
+`users`、`user_sports`、`user_sessions`、`login_history`、`linked_accounts`、`verification_codes`、`privacy_settings`、`privacy_zones`、`blocked_users`、`notifications`、`notification_preferences`、`user_preferences`、`subscriptions`、`payments`、`feedback`；主題包：`theme_packs`、`theme_pack_tasks`、`user_packs`。由 JPA 自動建立（`ddl-auto: update`）。
 
 ## 八、改了哪些共用檔案（請在群組說一聲）
 

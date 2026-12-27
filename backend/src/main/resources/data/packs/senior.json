@@ -1,0 +1,80 @@
+{
+  "code": "senior",
+  "version": 1,
+  "name": "早安慢慢行",
+  "audience": "給喜歡慢慢走的長輩",
+  "story": "不趕路、不比快。趁早晨涼爽，找條平路走走，再約老朋友一起去。",
+  "designer": "第 3 份",
+  "icon": "tea",
+  "tasks": [
+    {
+      "title": "早起動一動",
+      "hint": "早上 6 點到 10 點之間打卡，任何運動都算",
+      "type": "CHECKINS",
+      "target": 3,
+      "hourFrom": 6,
+      "hourTo": 10
+    },
+    {
+      "title": "到水邊散散步",
+      "hint": "愛河河畔、蘭潭環湖、大佳河濱，擇一打卡，用走的就可以",
+      "type": "CHECKINS",
+      "target": 1,
+      "places": ["愛河河畔路跑", "蘭潭環湖路跑", "大佳河濱路跑"]
+    },
+    {
+      "title": "騎兩條自行車道",
+      "hint": "淡水金色水岸、東豐綠廊、旗津海岸、冬山河，選兩條不同的",
+      "type": "PLACES",
+      "target": 2,
+      "places": ["淡水金色水岸自行車道", "東豐自行車綠廊", "旗津海岸自行車道", "冬山河自行車道"]
+    },
+    {
+      "title": "一週動兩次",
+      "hint": "同一週內打卡 2 次，任何運動都算",
+      "type": "CHECKINS",
+      "target": 2,
+      "perWeek": true
+    },
+    {
+      "title": "約老朋友一起",
+      "hint": "在社群報名並完成 1 次揪團",
+      "type": "GROUP_JOIN",
+      "target": 1
+    }
+  ],
+  "badge": {
+    "code": "PACK_SENIOR",
+    "name": "慢行達人",
+    "description": "完成「早安慢慢行」全部任務",
+    "rarity": "RARE",
+    "icon": "tea"
+  },
+  "extraBadges": [
+    {
+      "code": "SENIOR_MORNING_WALK",
+      "name": "晨光散步",
+      "description": "早上 5 點到 10 點登山打卡 5 次",
+      "rarity": "COMMON",
+      "icon": "sun",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 5,
+        "sport": "HIKE",
+        "hourFrom": 5,
+        "hourTo": 10
+      }
+    },
+    {
+      "code": "SENIOR_FIVE_COUNTIES",
+      "name": "五縣漫遊",
+      "description": "在 5 個縣市打卡",
+      "rarity": "COMMON",
+      "icon": "route",
+      "rule": {
+        "type": "COUNTIES",
+        "target": 5
+      }
+    }
+  ]
+}

@@ -233,7 +233,7 @@
 ```json
 {
   "id": 57, "status": "DELIVERED", "deliveryType": "FRIEND",
-  "sender": { "username": "trail_lin", "displayName": "林小徑", "avatarUrl": null },
+  "sender": { "username": "trail_walker", "displayName": "山林小徑", "avatarUrl": null },
   "message": "雲海在腳下，下次換你來。", "handwriting": true, "photoUrl": "/api/postcards/57/photo",
   "postmark": { "place": "合歡山主峰", "elevationM": 3417, "date": "2026-12-28", "weather": "晴", "temperature": 3, "design": "SNOW" },
   "stamp": { "placeId": 1, "sport": "HIKE", "rarity": "EPIC", "rarityLabel": "史詩" },

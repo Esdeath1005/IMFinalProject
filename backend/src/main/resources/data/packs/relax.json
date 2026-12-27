@@ -8,6 +8,13 @@
   "icon": "wave",
   "tasks": [
     {
+      "title": "去森林走走",
+      "hint": "任何步道都算",
+      "type": "CHECKINS",
+      "target": 2,
+      "sport": "HIKE"
+    },
+    {
       "title": "去水邊放空",
       "hint": "去過 3 個不同的水上地點",
       "type": "PLACES",

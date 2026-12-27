@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>元件：明信片</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 350px; height: 236px; box-sizing: border-box; position: relative; overflow: hidden; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<sc-if value="{{isFront}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="{{alt}}" style="position: absolute; inset: 8px; border-radius: 6px; overflow: hidden; background: {{sky}}">
+<svg width="334" height="220" viewBox="0 0 334 220" aria-hidden="true" style="display: block">
+<circle cx="258" cy="50" r="19" fill="#FFFDF8" opacity="0.9"></circle>
+<path d="{{far}}" fill="{{farC}}"></path><path d="{{snow}}" fill="#FFFDF8"></path><path d="{{mid}}" fill="{{midC}}"></path><path d="{{near}}" fill="{{nearC}}"></path>
+</svg>
+<span style="position: absolute; left: 10px; bottom: 9px; font-size: 13px; font-weight: 700; color: #FFFDF8; background: rgba(31,59,38,0.8); padding: 3px 9px; border-radius: 8px">{{place}}</span>
+<span style="position: absolute; right: 10px; top: 9px; font-size: 11px; color: #1E2A20; background: rgba(255,253,248,0.88); padding: 2px 8px; border-radius: 8px">示範照片</span>
+</div>
+</sc-if>
+<sc-if value="{{isBack}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 14px; top: 14px; bottom: 12px; width: 188px; box-sizing: border-box; padding-right: 10px; border-right: 1px solid #E2DAC6; overflow: hidden">
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: {{msgC}}; font-family: {{font}}; white-space: pre-wrap; overflow-wrap: anywhere">{{message}}</p>
+</div>
+<div style="position: absolute; right: 12px; top: 12px; width: 62px; height: 74px; box-sizing: border-box; padding: 4px; background: #F4F0E6; border: 2px dotted {{rarC}}">
+<div style="height: 44px; background: {{stampBg}}; overflow: hidden"><svg width="50" height="44" viewBox="0 0 50 44" aria-hidden="true" style="display: block"><path d="{{stampArt}}" fill="{{sportC}}"></path></svg></div>
+<p style="margin: 1px 0 0; text-align: center; font-size: 11px; line-height: 16px; font-weight: 700; color: {{rarC}}">{{rarity}}</p>
+</div>
+<div style="position: absolute; left: 212px; top: 68px; width: 100px; height: 100px; transform: rotate(-9deg)">
+<div style="width: 100px; height: 100px; box-sizing: border-box; border-radius: 50px; border: 2px solid #1F3B26; outline: 1px solid #1F3B26; outline-offset: -6px; background: rgba(255,253,248,0.82); color: #1F3B26; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 11px; line-height: 15px; font-weight: 500; animation: {{anim}}">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{season}}"></path></svg>
+<span style="font-size: 12px; font-weight: 700">{{place}}</span>
+<sc-if value="{{hasElev}}" hint-placeholder-val="{{ true }}"><span>{{elev}}</span></sc-if>
+<span>{{date}}</span><span>{{weather}}</span>
+</div>
+</div>
+<div style="position: absolute; left: 214px; right: 14px; bottom: 12px; font-size: 12px; line-height: 20px">
+<p style="margin: 0; border-bottom: 1px solid #E2DAC6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #5E6658">給 </span>{{to}}</p>
+<p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #5E6658">來自 </span>{{from}}</p>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":"enum","options":["hehuan","xueshan","liuqiu"],"default":"hehuan"},"side":{"editor":"enum","options":["back","front"],"default":"back"},"$preview":{"width":350,"height":236}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    // 三個地點的郵戳與畫面；沒有海拔的地點不印海拔 / Postmark and art per place; no elevation line when unknown
+    const S = {
+      hehuan: { place: '合歡山主峰', elev: '3417m', date: '2026.12.28', weather: '晴 3°C', rarity: '史詩', rarC: '#6E3FA0', sportC: '#2E8540', stampBg: '#DDE7D2', stampArt: 'M0 44 14 16l9 12 9-18 18 34z',
+        sky: '#B9D0DC', farC: '#8FA5A8', midC: '#DDE6E4', nearC: '#2F5D3A', far: 'M0 140 70 70l45 40 62-72 66 74 42-34 49 50v92H0z', snow: 'M177 38l-31 36 17-5 13 9 12-10 21 6z', mid: 'M0 172 80 128l74 28 96-40 84 38v66H0z', near: 'M0 206 74 178l88 20 92-30 80 24v28H0z', season: 'M12 2v20M3.5 7l17 10M20.5 7l-17 10' },
+      xueshan: { place: '雪山主峰', elev: '3886m', date: '2026.12.26', weather: '多雲 1°C', rarity: '傳說', rarC: '#8A5A0E', sportC: '#2E8540', stampBg: '#F3E6C8', stampArt: 'M0 44 25 6l25 38z',
+        sky: '#E9CFB4', farC: '#8C8794', midC: '#5D7467', nearC: '#1F3B26', far: 'M0 160 60 112l40 14 74-98 80 104 30-18 50 46v60H0z', snow: 'M174 28l-34 45 19-7 14 12 15-13 21 9z', mid: 'M0 180 70 140l70 30 90-46 104 52v44H0z', near: 'M0 204 90 172l80 28 94-24 70 20v24H0z', season: 'M12 2v20M3.5 7l17 10M20.5 7l-17 10' },
+      liuqiu: { place: '小琉球浮潛', elev: null, date: '2026.08.15', weather: '晴 30°C', rarity: '稀有', rarC: '#2F6DA8', sportC: '#2F6DA8', stampBg: '#DCE6F2', stampArt: 'M0 24q6-7 12 0t13 0 13 0 12 0v20H0z',
+        sky: '#CFE3EC', farC: '#6FA3C4', midC: '#2F6DA8', nearC: '#E3D3AE', far: 'M0 110h334v110H0z', snow: 'M236 110q10-34 44-36 30 4 42 36z', mid: 'M0 142q28-12 56 0t56 0 56 0 56 0 56 0 54 0v78H0z', near: 'M0 196q90-30 190-8t144-14v46H0z', season: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19' },
+    };
+    const s = S[p.scene] || S.hehuan;
+    const front = p.side === 'front';
+    const msg = p.message ?? '雲海在腳下，風很大，手機快凍僵了。下次換你來，我在山屋等你煮泡麵。';
+    return { ...s, isFront: front, isBack: !front, hasElev: !!s.elev, alt: s.place + '的示範照片',
+      message: msg || '還沒寫字', msgC: msg ? '#1E2A20' : '#5E6658',
+      font: (p.hand ?? true) ? "'LXGW WenKai TC', 'Noto Sans TC', serif" : "'Noto Sans TC', sans-serif",
+      to: p.to ?? '小美', from: p.from ?? '山林小徑', anim: p.anim || 'none' };
+  }
+}
+</script>
+</body>
+</html>

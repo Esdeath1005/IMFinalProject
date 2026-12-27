@@ -36,6 +36,7 @@ public interface CheckInApi {
         public String placeName;
         public boolean verified;
         public int visitNumber;     // 第幾次造訪 / Visit number
+        public String checkedInAt;  // 寄明信片要算剩多少時間 / Postcards count the time left from here
     }
 
     /** 防作弊沒通過（HTTP 422）/ Anti-cheat rejection (HTTP 422) */

@@ -338,7 +338,7 @@ public class ScreenSmokeTest {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_profile);
         ShadowLooper.idleMainLooper();
-        assertEquals(9, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 5 列＋4 條分隔線 / 5 rows + 4 dividers
+        assertEquals(11, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 6 列＋5 條分隔線 / 6 rows + 5 dividers
         activity.findViewById(R.id.link_all_badges).performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(R.id.nav_achievements, ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).getSelectedItemId());
@@ -1282,5 +1282,26 @@ public class ScreenSmokeTest {
         packs.getChildAt(1).performClick();
         activity.findViewById(R.id.btn_publish).performClick();
         assertTrue(((TextView) activity.findViewById(R.id.text_published)).getText().toString().contains("揪團交朋友"));
+    }
+
+    // 明信片三個畫面（沒登入時的示範資料）；完整流程在 postcard/PostcardScreensTest
+    // The three postcard screens with demo data; the full flow is in postcard/PostcardScreensTest
+    @Test
+    public void postcardScreensOpen() {
+        com.sportmap.app.postcard.PostcardInboxActivity inbox =
+                Robolectric.buildActivity(com.sportmap.app.postcard.PostcardInboxActivity.class).setup().get();
+        inbox.findViewById(R.id.btn_postcard_fast_forward).performClick();
+        ((TabLayout) inbox.findViewById(R.id.postcard_tabs)).getTabAt(1).select();
+        assertNotNull(inbox.findViewById(R.id.list_postcard_sent));
+
+        Intent bear = com.sportmap.app.postcard.PostcardDetailActivity.intent(inbox, -1, false);
+        com.sportmap.app.postcard.PostcardDetailActivity detail =
+                Robolectric.buildActivity(com.sportmap.app.postcard.PostcardDetailActivity.class, bear).setup().get();
+        detail.findViewById(R.id.btn_postcard_flip).performClick();
+        detail.findViewById(R.id.btn_postcard_reply).performClick();
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+
+        assertNotNull(Robolectric.buildActivity(com.sportmap.app.postcard.PostcardWriteActivity.class).setup().get()
+                .findViewById(R.id.page_content));
     }
 }

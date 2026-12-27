@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 相機 App 只能寫進這個資料夾（寫明信片拍照用）/ The only folder the camera app may write to (postcard photos) -->
+<paths>
+    <cache-path name="postcards" path="postcards/" />
+</paths>

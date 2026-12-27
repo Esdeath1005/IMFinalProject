@@ -42,6 +42,7 @@ import java.util.List;
 public class ProfileFragment extends Fragment {
 
     private TextView notificationBadge;
+    private TextView postcardStatus;
 
     @Nullable
     @Override
@@ -71,6 +72,7 @@ public class ProfileFragment extends Fragment {
 
         LinearLayout settings = view.findViewById(R.id.list_settings);
         addNavRow(settings, R.drawable.ic_check, "運動清單", "完成主題包拿徽章", false, com.sportmap.app.goal.PacksActivity.class);
+        postcardStatus = addNavRow(settings, R.drawable.ic_mail, "明信片", "", false, com.sportmap.app.postcard.PostcardInboxActivity.class);
         notificationBadge = addNavRow(settings, R.drawable.ic_bell, "通知", Session.isSignedIn() ? "" : "3", true, NotificationsActivity.class);
         addNavRow(settings, R.drawable.ic_sync, "Strava／Garmin 串接", "2 個地點待確認", false, IntegrationsActivity.class);
         addNavRow(settings, R.drawable.ic_shield, "隱私與雲端同步", "", false, PrivacyActivity.class);
@@ -104,6 +106,8 @@ public class ProfileFragment extends Fragment {
                 setCount(notificationBadge, page.unreadCount);
             }
         }, e -> { });
+        Api.call(ApiClient.create(com.sportmap.app.postcard.PostcardApi.class).inbox(), getViewLifecycleOwner(), inbox ->
+                postcardStatus.setText(com.sportmap.app.postcard.PostcardTexts.summary(inbox)), e -> { });
     }
 
     private void showProfile(View view, String name, String username, String avatarUrl, String bio, List<String> sportCodes) {

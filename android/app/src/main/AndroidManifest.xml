@@ -67,5 +67,19 @@
         <!-- 運動清單（第二輪第 1 份）/ Theme packs (round 2, share 1) -->
         <activity android:name=".goal.PacksActivity" />
         <activity android:name=".goal.PackDetailActivity" />
+        <!-- 足跡明信片 / Footprint postcards -->
+        <activity android:name=".postcard.PostcardWriteActivity" />
+        <activity android:name=".postcard.PostcardInboxActivity" />
+        <activity android:name=".postcard.PostcardDetailActivity" />
+        <!-- 讓相機 App 把照片寫進我們的暫存資料夾 / Lets the camera app write the photo into our cache folder -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/postcard_paths" />
+        </provider>
     </application>
 </manifest>

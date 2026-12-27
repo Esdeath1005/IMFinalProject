@@ -1,6 +1,6 @@
 # 足跡明信片：規格、資料表與 API
 
-**狀態：第 1 階段的後端已完成（2026-12-28，`backend/…/postcard/`），App 還沒寫。** App 和第 2、3 階段還沒有人認領。第 1 階段的原型畫面已經做好：https://claude.ai/artifact/FUzeiciqUViqRsN4oGYtzf （私人連結，原始檔在 `docs/ui/proposals/postcards/`）。要先決定的事在第一節。
+**狀態：第 1 階段的後端和 App 畫面都已完成（2026-12-28，兩邊都在 `postcard/`）。** 還沒在真的手機上試過拍照和 GPS。負責人還沒決定，第 2、3 階段還沒開始。第 1 階段的原型畫面已經做好：https://claude.ai/artifact/FUzeiciqUViqRsN4oGYtzf （私人連結，原始檔在 `docs/ui/proposals/postcards/`）。要先決定的事在第一節。
 
 一句話：在親自到達的地點寄出一張數位明信片，郵戳由通過驗證的打卡產生，代表「我真的在這裡」。
 
@@ -56,7 +56,7 @@
 - 從**打卡時間**起算 2 小時內。App 沒有持續定位，不知道使用者什麼時候離開，所以不能從「離開地點」起算。
 - 照片的拍攝時間要在打卡前 30 分鐘到寄出之間，位置要在地點 200 公尺內〔補〕。
 - 一次打卡可以寄很多張，例如同時寄給三個朋友〔補〕。
-- 打完卡斷線時，App 把寫好的明信片存在手機，連上網再送出。超過 2 小時後端會拒絕，App 要顯示原因，並保留文字和照片。
+- 打完卡斷線時，App 把寫好的明信片存在手機，連上網再送出。超過 2 小時後端會拒絕，App 要顯示原因，並保留文字和照片。**目前 App 只做到一半：** 送出失敗時草稿留在畫面上，按「再送一次」重送（不會寄兩張）；離開這個畫面草稿就不見了，也不會自動重送。
 
 ### 郵戳
 
@@ -307,15 +307,16 @@ App 串接要注意：
 
 第 1 階段和第 2 階段可以給不同的人做，但資料表和照片 API 要由第 1 階段的人先做好。
 
-**要別人配合的地方**（不要自己改別人的資料夾）
+**App 已經改到別人的檔案（2026-12-28），請負責人看過：** 第 3 份 `checkin/CheckInActivity`、`CheckInApi`、`activity_check_in.xml`（GPS 打卡完成頁的「寄明信片」）；第 1 份 `profile/ProfileFragment`（「明信片」入口）、`NotificationsActivity`（點通知打開明信片）；組長 `AndroidManifest.xml`（三個畫面和拍照用的 `FileProvider`）、`res/values/ids_postcard.xml`。
+
+**還要別人配合的地方**（不要自己改別人的資料夾）
 
 | 需要什麼 | 找誰 |
 |---|---|
-| 打卡完成頁加「寄明信片」按鈕，並傳入打卡 id | 第 3 份 |
 | 地點詳情加明信片架和路況快報的入口；補準座標 | 第 2 份 |
-| `NotificationType` 加 `POSTCARD`（現在先用 `FRIEND_ACTIVITY` 和 `SYSTEM`）。**注意：** MySQL 把這欄建成 `ENUM`，加新類型後舊的資料表不會自動更新，存通知會失敗；每台電腦都要先執行 `ALTER TABLE notifications MODIFY type VARCHAR(20) NOT NULL`，`notification_preferences` 也要檢查。App 通知中心加圖示；「我的」加「明信片」入口 | 第 1 份 |
+| `NotificationType` 加 `POSTCARD`（現在先用 `FRIEND_ACTIVITY` 和 `SYSTEM`）。**注意：** MySQL 把這欄建成 `ENUM`，加新類型後舊的資料表不會自動更新，存通知會失敗；每台電腦都要先執行 `ALTER TABLE notifications MODIFY type VARCHAR(20) NOT NULL`，`notification_preferences` 也要檢查。加了類型後，通知設定才能單獨開關明信片 | 第 1 份 |
 | 後台選單與登入 | 第 6 份（登入要等第 1 份的 `users.role`） |
-| `AndroidManifest.xml` 註冊畫面；開相機需要的 `FileProvider`；手寫風字體檔（要確認授權） | 組長 |
+| 手寫風字體檔：確認授權和檔案大小後，放成 `res/font/postcard_handwriting`（.ttf），App 會自動改用；放之前用系統的襯線字體 | 組長 |
 | 年度回顧加「今年寄出的明信片」（年度回顧現在還是示範資料） | 第 3 份 |
 
 **和現有功能的關係**

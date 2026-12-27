@@ -28,6 +28,7 @@ import com.sportmap.app.profile.ProfileModels.Channel;
 import com.sportmap.app.profile.ProfileModels.Notification;
 import com.sportmap.app.profile.ProfileModels.NotificationPage;
 import com.sportmap.app.profile.ProfileModels.NotificationSettings;
+import com.sportmap.app.postcard.PostcardDetailActivity;
 import com.sportmap.app.social.GroupDetailActivity;
 
 import java.time.Instant;
@@ -62,6 +63,8 @@ public class NotificationsActivity extends SimplePageActivity {
             {"本週", R.drawable.ic_snow, R.color.rarity_epic_bg, R.color.rarity_epic, "季節限定開始！12/1–2/28 在合歡山打卡可得「雪季限定」徽章", "12/1", false, PlaceDetailActivity.class},
             {"本週", R.drawable.ic_star, R.color.rarity_rare_bg, R.color.rarity_rare, "團體挑戰「12 月合力點亮 30 個地點」已完成 60%", "11/30", false, null},
     };
+
+    private static final String POSTCARD_LINK = "sportmap://postcards/";
 
     private final ProfileApi api = ApiClient.create(ProfileApi.class);
     private boolean demoAllRead = false;
@@ -165,7 +168,8 @@ public class NotificationsActivity extends SimplePageActivity {
                 g.setPadding(0, Ui.dp(this, 8), 0, 0);
                 content.addView(g);
             }
-            int[] style = style(n.type);
+            boolean postcard = n.link != null && n.link.startsWith(POSTCARD_LINK);
+            int[] style = postcard ? new int[]{R.drawable.ic_mail, R.color.sage, R.color.forest_dark} : style(n.type);
             String body = n.title + (n.body == null || n.body.isEmpty() ? "" : "\n" + n.body);
             View row = itemView(style[0], style[1], style[2], body, Pages.ago(n.createdAt), !n.read);
             row.setOnClickListener(v -> {
@@ -221,6 +225,13 @@ public class NotificationsActivity extends SimplePageActivity {
         }
         if (link.startsWith("sportmap://onboarding")) {
             return new Intent(this, ProfileEditActivity.class);
+        }
+        if (link.startsWith(POSTCARD_LINK)) {
+            try {
+                return PostcardDetailActivity.intent(this, Long.parseLong(link.substring(POSTCARD_LINK.length())), false);
+            } catch (NumberFormatException e) {
+                return null;
+            }
         }
         return null;
     }

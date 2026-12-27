@@ -1,6 +1,7 @@
 package com.sportmap.admin;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,10 +34,12 @@ public class AdminPlaceService {
 
     private final PlaceRepository places;
     private final AdminActionRepository actions;
+    private final AdminCheckInQueries checkIns;
 
-    public AdminPlaceService(PlaceRepository places, AdminActionRepository actions) {
+    public AdminPlaceService(PlaceRepository places, AdminActionRepository actions, AdminCheckInQueries checkIns) {
         this.places = places;
         this.actions = actions;
+        this.checkIns = checkIns;
     }
 
     /**
@@ -58,6 +61,19 @@ public class AdminPlaceService {
     @Transactional(readOnly = true)
     public List<Place> search(SportType sport, PlaceStatus status, String q) {
         return places.adminSearch(sport, status, q);
+    }
+
+    /**
+     * 每個地點的累積打卡數（SQL group by，補登也算）；沒打過卡的地點不在 Map 裡。
+     * Check-ins per place (SQL group by, backfills included); places without any are missing from the map.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> checkinCounts() {
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : checkIns.countByPlace()) {
+            counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+        }
+        return counts;
     }
 
     @Transactional(readOnly = true)

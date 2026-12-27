@@ -39,8 +39,8 @@
         <td style="font-weight: 700" th:text="${p.name}">合歡山主峰</td>
         <td><span th:text="${p.county}">南投縣</span> <span class="muted" th:text="${p.township}">仁愛鄉</span></td>
         <td><span class="dot" th:style="|background: ${sportColors[p.sportType]}|"></span><span th:text="${sportLabels[p.sportType]}">登山</span></td>
-        <!-- 打卡功能（第 3 份）完成前沒有資料 / No data until check-ins (share 3) exist -->
-        <td class="muted" title="打卡功能完成後顯示">—</td>
+        <!-- 累積打卡（補登也算）/ Total check-ins, backfills included -->
+        <td th:text="${#numbers.formatInteger(checkinCounts.getOrDefault(p.id, 0L), 1, 'COMMA')}">968</td>
         <td class="muted" th:text="${sourceLabels[p.source]}">官方資料</td>
         <td><span class="tag" th:classappend="${p.status}" th:text="${statusLabels[p.status]}">上架中</span></td>
         <td>

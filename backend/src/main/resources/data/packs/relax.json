@@ -15,15 +15,6 @@
       "sport": "WATER"
     },
     {
-      "title": "走一趟拉拉山巨木步道",
-      "hint": "指定地點，在巨木下慢慢走",
-      "type": "CHECKINS",
-      "target": 1,
-      "places": [
-        "拉拉山巨木步道"
-      ]
-    },
-    {
       "title": "看一次黃昏",
       "hint": "傍晚 4 點到 7 點之間打卡",
       "type": "CHECKINS",

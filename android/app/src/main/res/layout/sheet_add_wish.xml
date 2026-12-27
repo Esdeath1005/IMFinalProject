@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 新增願望：下方滑出的選單 / Add a wish: bottom sheet -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_sheet"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/page_padding"
+    android:paddingTop="16dp"
+    android:paddingBottom="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="新增願望"
+        android:textColor="@color/text_primary"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:labelFor="@id/input_wish_search"
+        android:text="搜尋地點或縣市"
+        android:textAppearance="@style/TextAppearance.SportMap.Secondary" />
+
+    <EditText
+        android:id="@+id/input_wish_search"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/min_touch"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_month"
+        android:hint="例如 玉山、花蓮"
+        android:imeOptions="actionDone"
+        android:inputType="text"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_secondary"
+        android:textSize="@dimen/text_body" />
+
+    <!-- 高度由程式依螢幕大小設定 / Height is set in code from the screen size -->
+    <ScrollView
+        android:id="@+id/scroll_wish_places"
+        android:layout_width="match_parent"
+        android:layout_height="260dp"
+        android:layout_marginTop="6dp">
+
+        <LinearLayout
+            android:id="@+id/list_wish_places"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/text_wish_month_question"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textAppearance="@style/TextAppearance.SportMap.Secondary" />
+
+    <!-- 12 個月，6 欄 2 列，由程式建立 / Twelve months in 2 rows of 6, built in code -->
+    <LinearLayout
+        android:id="@+id/grid_wish_add_months"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_wish_submit"
+        style="@style/Widget.SportMap.Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height"
+        android:layout_marginTop="12dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 選中的月份格 / Selected month cell -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/sage" />
+    <stroke android:width="2dp" android:color="@color/forest" />
+    <corners android:radius="@dimen/radius_small" />
+</shape>

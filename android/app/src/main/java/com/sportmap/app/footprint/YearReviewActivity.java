@@ -70,7 +70,7 @@ public class YearReviewActivity extends BaseActivity {
     private void show(int newPage) {
         page = newPage;
         animateBackground(BACKGROUNDS[page]);
-        ((TextView) findViewById(R.id.text_page)).setText("2026 年度回顧 · " + (page + 1) + " / " + PAGES);
+        ((TextView) findViewById(R.id.text_page)).setText("2026 年度回顧 · " + (page + 1) + " / " + PAGES + " · 示範資料");
         ((MaterialButton) findViewById(R.id.btn_next_page)).setText(page == PAGES - 1 ? "從頭再看" : "下一頁");
         renderProgress();
 

@@ -85,6 +85,23 @@ public class TimelineFragmentTest {
         assertTrue(texts(list).contains("雪季登頂"));
     }
 
+    // 年度回顧和去年今天還沒接後端，後端正常時也要標示範資料
+    // The year review and on-this-day cards are not wired up yet, so they stay labeled even with a working backend
+    @Test
+    public void unfinishedCardsAreLabeledAsDemo() {
+        open(Response.success(new ArrayList<>()));
+        List<String> texts = texts(activity.findViewById(R.id.footprints_container));
+        assertTrue(texts.contains("年度回顧已完成 · 示範資料"));
+        assertTrue(texts.contains("去年今天 · 2025/12/05 · 示範資料"));
+
+        YearReviewActivity review = Robolectric.buildActivity(YearReviewActivity.class).setup().get();
+        for (int page = 1; page <= 5; page++) {
+            assertEquals("2026 年度回顧 · " + page + " / 5 · 示範資料",
+                    ((TextView) review.findViewById(R.id.text_page)).getText().toString());
+            review.findViewById(R.id.btn_next_page).performClick();
+        }
+    }
+
     @Test
     public void filterBySportKeepsBackendRows() {
         open(Response.success(Arrays.asList(

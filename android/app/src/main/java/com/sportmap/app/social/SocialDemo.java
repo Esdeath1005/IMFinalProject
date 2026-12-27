@@ -28,8 +28,10 @@ final class SocialDemo {
 
     static MemberView member(String name) {
         int index = java.util.Arrays.asList(DemoData.FRIENDS).indexOf(name);
-        return new MemberView(index + 1, name, String.format(Locale.US, "#%06X", DemoData.avatarColor(name) & 0xFFFFFF),
+        MemberView m = new MemberView(index + 1, name, String.format(Locale.US, "#%06X", DemoData.avatarColor(name) & 0xFFFFFF),
                 "我".equals(name));
+        m.username = FriendsDemo.usernameOf(name);   // 有帳號的示範好友 / Demo friends with an account
+        return m;
     }
 
     // ---------- 動態 / Feed ----------
@@ -142,6 +144,7 @@ final class SocialDemo {
             s.joined = Integer.parseInt(g[6]);
             s.maxMembers = Integer.parseInt(g[7]);
             s.full = s.joined >= s.maxMembers;
+            s.packCode = i == 0 || i == 3 ? "friends" : i == 1 ? "office" : null;   // 和後端示範資料相同 / Same as the backend
             list.add(s);
         }
         return list;

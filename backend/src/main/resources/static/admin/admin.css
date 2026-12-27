@@ -39,3 +39,15 @@ input[readonly] { background: #EFEADF; }
 .legend div { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; }
 .legend span { flex: 1; }
+/* 打卡審核卡片 / Check-in review cards */
+.reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.decided { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.decided.APPROVED { background: #DDE7D2; color: #1F3B26; }
+.decided.REJECTED { background: #F2E1D3; color: #7A4020; }
+/* 長條圖（綠色、從 0 開始、旁邊寫數字）/ Bar charts: one green, from zero, value beside each bar */
+.hbar { width: 100%; min-height: 40px; padding: 0 8px; border-radius: 8px; color: #1E2A20; display: flex; align-items: center; gap: 12px; font-size: 14px; text-decoration: none; box-sizing: border-box; }
+.hbar.on { background: #EFEADF; font-weight: 700; }
+.hbar .track { flex: 1; height: 18px; border-left: 1px solid #C8BFA9; }
+.hbar .fill { display: block; height: 18px; background: #2F5D3A; border-radius: 0 4px 4px 0; }
+.hbar b { flex: 0 0 84px; text-align: right; font-weight: 500; }
+.demo { font-size: 12px; padding: 3px 10px; border-radius: 10px; background: #E9E3D3; color: #5E6658; }

@@ -3,9 +3,9 @@
 <body>
 <!--
   後台左側選單，每一頁用 th:replace="~{admin/fragments :: menu('places')}" 插入，參數是目前這頁。
-  打卡審核、使用者管理要等第 3、1 份，先顯示「開發中」。
+  使用者管理要等第 1 份加管理員角色（users.role），先顯示「開發中」。
   The admin side menu. Each page inserts it with th:replace and passes its own key.
-  Check-in review and user management wait for shares 3 and 1, so they show as 開發中 (in progress).
+  User management waits for share 1's admin role (users.role), so it shows as 開發中 (in progress).
 -->
 <aside th:fragment="menu(active)" style="width: 220px; flex-shrink: 0; background: #1F3B26; color: #FFFDF8; padding: 24px 16px; box-sizing: border-box">
   <p style="margin: 0 8px; font-size: 18px; font-weight: 700">運動地圖</p>
@@ -14,8 +14,9 @@
     <a th:each="m : ${ {
           {'overview', '數據總覽', '/admin'},
           {'places', '地點管理', '/admin/places'},
-          {'review', '打卡審核', ''},
+          {'review', '打卡審核', '/admin/checkins'},
           {'users', '使用者管理', ''},
+          {'packs', '主題包管理', '/admin/packs'},
           {'alerts', '行程安全紀錄', '/admin/trip-alerts'} } }"
        th:href="${m[2] == '' ? null : m[2]}"
        th:attr="aria-current=${m[0] == active ? 'page' : null}"

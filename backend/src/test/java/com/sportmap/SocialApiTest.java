@@ -322,7 +322,8 @@ class SocialApiTest {
                 null, null, null, null, 1, now, now));
         try {
             assertEquals(before + 1, valueOf(call(get("/api/leaderboard").param("metric", "PLACES")), "我"));
-            double km = gpsPlace.getDistanceKm() == null ? 0 : gpsPlace.getDistanceKm();
+            // 和統計頁一樣：登山算來回 / Same as the stats page: hikes count the round trip
+            double km = com.sportmap.stats.CheckinRecord.of(0, 1, gpsPlace, now, null, null, null, true).distanceKm();
             assertEquals(weekBefore + km, valueOf(call(get("/api/leaderboard").param("metric", "WEEK")), "我"), 0.11);
         } finally {
             checkInRepository.delete(verified);

@@ -48,9 +48,9 @@
           <td th:text="${#temporals.format(a.createdAt, 'yyyy/MM/dd HH:mm')}">2026/12/13 16:00</td>
           <td th:text="|#${a.adminUserId}|">#1</td>
           <td th:text="${a.actionName}">下架</td>
-          <td><a th:if="${a.targetType == 'PLACE'}" th:href="@{/admin/places/{id}/edit(id=${a.targetId})}" th:text="${a.detail}" style="color: #2F5D3A">合歡山主峰</a></td>
+          <td><a th:if="${a.targetType == 'PLACE'}" th:href="@{/admin/places/{id}/edit(id=${a.targetId})}" th:text="${a.detail}" style="color: #2F5D3A">合歡山主峰</a><a th:if="${a.targetType == 'CHECKIN'}" href="/admin/checkins" th:text="${a.detail}" style="color: #2F5D3A">打卡</a><a th:if="${a.targetType == 'PACK'}" href="/admin/packs" th:text="${a.detail}" style="color: #2F5D3A">主題包</a></td>
         </tr>
-        <tr th:if="${#lists.isEmpty(actions)}"><td colspan="4" class="muted">還沒有任何操作。到「地點管理」新增、編輯或下架地點就會記在這裡。</td></tr>
+        <tr th:if="${#lists.isEmpty(actions)}"><td colspan="4" class="muted">還沒有任何操作。在地點管理、打卡審核或主題包管理做的操作都會記在這裡。</td></tr>
       </table>
     </div>
   </section>

@@ -70,6 +70,7 @@ public class ProfileFragment extends Fragment {
         addWallBadge(wall, "夜行者", "普通", R.drawable.ic_moon, R.color.rarity_common, R.color.rarity_common_bg);
 
         LinearLayout settings = view.findViewById(R.id.list_settings);
+        addNavRow(settings, R.drawable.ic_check, "運動清單", "完成主題包拿徽章", false, com.sportmap.app.goal.PacksActivity.class);
         notificationBadge = addNavRow(settings, R.drawable.ic_bell, "通知", Session.isSignedIn() ? "" : "3", true, NotificationsActivity.class);
         addNavRow(settings, R.drawable.ic_sync, "Strava／Garmin 串接", "2 個地點待確認", false, IntegrationsActivity.class);
         addNavRow(settings, R.drawable.ic_shield, "隱私與雲端同步", "", false, PrivacyActivity.class);

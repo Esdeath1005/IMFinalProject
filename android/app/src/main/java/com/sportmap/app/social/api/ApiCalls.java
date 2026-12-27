@@ -76,6 +76,42 @@ public final class ApiCalls {
         });
     }
 
+    /** 失敗時拿到 HTTP 狀態碼（連不到後端是 0）/ Receives the HTTP status on failure (0 when unreachable) */
+    public interface OnError {
+        void accept(int status);
+    }
+
+    /**
+     * 和 send 一樣，但失敗時不跳提示，而是把狀態碼交給畫面自己處理（例如 403 顯示「沒有公開徽章」）。
+     * Like send, but on failure hands the status code to the screen instead of a toast (e.g. 403 → private badges).
+     */
+    public static <T> void sendWithStatus(Call<T> call, Alive alive, OnSuccess<T> onSuccess, OnError onError) {
+        call.enqueue(new Callback<T>() {
+            @Override
+            public void onResponse(@NonNull Call<T> c, @NonNull Response<T> response) {
+                onMain(() -> {
+                    if (!alive.check()) {
+                        return;
+                    }
+                    if (response.isSuccessful() && response.body() != null) {
+                        onSuccess.accept(response.body());
+                    } else {
+                        onError.accept(response.code());
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<T> c, @NonNull Throwable t) {
+                onMain(() -> {
+                    if (alive.check()) {
+                        onError.accept(0);
+                    }
+                });
+            }
+        });
+    }
+
     /**
      * 確保在主執行緒更新畫面（手機上 Retrofit 本來就會回到主執行緒，這裡是保險）。
      * Make sure screen updates run on the main thread (Retrofit already does this on phones; this is a safety net).

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>主題包管理 · 運動地圖 管理後台</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<aside th:replace="~{admin/fragments :: menu('packs')}"></aside>
+<main>
+<div class="wrap">
+  <div class="head"><h1>主題包管理</h1><span class="muted"><span th:text="${#lists.size(packs)}">6</span> 個主題包</span><span class="demo">示範資料</span></div>
+  <p class="muted" style="margin: 0; font-size: 14px">主題包的內容由組員設計。這裡可以上下架、調整任務目標，並看哪個主題最受歡迎、大家卡在哪個任務。目前是示範數字，第 1 份的主題包功能完成後改成真的統計。</p>
+  <p class="notice" th:if="${message}" th:text="${message}" style="margin: 0">已儲存</p>
+  <p class="notice" th:if="${error}" th:text="${error}" style="margin: 0; background: #F2E1D3; color: #7A4020">目標至少要是 1</p>
+
+  <div class="row">
+    <!-- 開始人數長條圖：同一個綠色、從 0 開始、每條旁邊寫數字 / Starters: one green, from zero, value beside each bar -->
+    <section class="card" style="flex: 1 1 380px; min-width: 0">
+      <h2 style="margin: 0">開始人數</h2>
+      <p class="muted" style="margin: 2px 0 10px">點一列看該主題的任務</p>
+      <a th:each="p : ${packs}" class="hbar" th:classappend="${p.code == selected.code} ? on"
+         th:href="@{/admin/packs(pack=${p.code})}"
+         th:attr="aria-current=${p.code == selected.code ? 'true' : null},aria-label=|${p.name}，${p.started} 人開始|">
+        <span style="flex: 0 0 84px" th:text="${p.name}">下班動一動</span>
+        <span class="track"><span class="fill" th:style="|width: ${p.started * 100.0 / maxStarted}%|"></span></span>
+        <b th:text="|${p.started} 人|">96 人</b>
+      </a>
+    </section>
+    <!-- 選到的主題包：每個任務幾人完成 / Selected pack: how many finished each task -->
+    <section class="card" style="flex: 1 1 380px; min-width: 0">
+      <h2 style="margin: 0" th:text="|${selected.name}：每個任務有幾人完成|">下班動一動：每個任務有幾人完成</h2>
+      <p class="muted" style="margin: 2px 0 10px"
+         th:with="w=${selected.hardestTask}"
+         th:text="|最少人完成的是「${w.title}」，${selected.started} 人中只有 ${w.finished} 人（${T(java.lang.Math).round(w.finished * 100.0 / selected.started)}%）|">最少人完成的是…</p>
+      <div th:each="t : ${selected.tasks}" class="hbar" th:attr="aria-label=|${t.title}，${t.finished} 人完成|">
+        <span style="flex: 0 0 150px" th:text="${t.title}">平日 18 點後打卡</span>
+        <span class="track"><span class="fill" th:style="|width: ${t.finished * 100.0 / selected.started}%|"></span></span>
+        <b th:text="|${t.finished} 人|">71 人</b>
+      </div>
+    </section>
+  </div>
+
+  <div class="card table">
+    <table>
+      <thead><tr><th>主題包</th><th>設計</th><th>任務數</th><th>開始人數</th><th>完成人數</th><th>完成率</th><th>狀態</th><th>操作</th></tr></thead>
+      <tbody>
+      <tr th:each="p : ${packs}">
+        <td style="font-weight: 700" th:text="${p.name}">下班動一動</td>
+        <td class="muted" th:text="${p.designer}">範例</td>
+        <td th:text="${#lists.size(p.tasks)}">5</td>
+        <td th:text="${p.started}">96</td>
+        <td th:text="${p.completed}">14</td>
+        <td th:text="|${p.completionRate}%|">15%</td>
+        <td><span class="tag" th:classappend="${p.listed} ? LISTED : HIDDEN" th:text="${p.listed} ? '上架中' : '已下架'">上架中</span></td>
+        <td>
+          <div class="actions">
+            <a class="btn" th:href="@{/admin/packs(pack=${p.code},edit=true)}">編輯任務</a>
+            <form method="post" th:action="@{/admin/packs/{c}/listed(c=${p.code})}">
+              <button th:if="${p.listed}" type="submit" name="to" value="false" class="btn warn">下架</button>
+              <button th:unless="${p.listed}" type="submit" name="to" value="true" class="btn">重新上架</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 編輯任務目標 / Edit task goals -->
+  <section class="card" th:if="${editing}" id="edit">
+    <h2 th:text="|編輯任務：${selected.name}|">編輯任務：下班動一動</h2>
+    <form method="post" th:action="@{/admin/packs/{c}/targets(c=${selected.code})}">
+      <div th:each="t, i : ${selected.tasks}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEE8DA">
+        <label th:for="|target${i.index}|" style="flex: 1 1 200px; font-size: 14px" th:text="${t.title}">平日 18 點後打卡</label>
+        <span class="muted">目標</span>
+        <input type="number" min="1" required th:id="|target${i.index}|" th:name="|target${i.index}|" th:value="${t.target}" style="width: 120px; margin: 0">
+        <span class="muted" style="min-width: 24px" th:text="${t.unit}">次</span>
+      </div>
+      <p class="muted" style="margin: 12px 0">改了目標，正在進行的人會用新目標重算；已經拿到的徽章不會收回。</p>
+      <div style="display: flex; gap: 10px">
+        <button type="submit" class="btn primary">儲存</button>
+        <a class="btn" style="height: 44px; border-radius: 22px; padding: 0 22px" th:href="@{/admin/packs(pack=${selected.code})}">關閉</a>
+      </div>
+    </form>
+  </section>
+</div>
+</main>
+</body>
+</html>

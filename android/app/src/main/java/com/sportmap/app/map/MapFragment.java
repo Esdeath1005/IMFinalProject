@@ -23,6 +23,7 @@ import com.sportmap.app.common.demo.DemoData;
 import com.sportmap.app.common.model.Place;
 import com.sportmap.app.common.network.ApiClient;
 import com.sportmap.app.common.network.PlaceApi;
+import com.sportmap.app.common.network.Session;
 import com.sportmap.app.common.ui.Sports;
 import com.sportmap.app.common.ui.Ui;
 
@@ -63,10 +64,12 @@ public class MapFragment extends Fragment {
     // 後端說已點亮的地點 id；null = 還不知道，用示範清單 / Lit place ids from the backend; null = unknown, use the demo list
     @Nullable
     private static Set<Long> litIds;
+    private static long litUserId;       // litIds 是誰的 / Whose litIds these are
     // 「連不到後端」只提示一次 / Show the "backend unreachable" notice only once
     private static boolean demoNoticeShown;
     private String sportFilter = null;   // null = 全部 / all
     private Place selected;
+    private boolean justCreated;
 
     @Nullable
     @Override
@@ -95,8 +98,22 @@ public class MapFragment extends Fragment {
         view.findViewById(R.id.btn_view_place).setOnClickListener(v -> openPlaceDetail());
         view.findViewById(R.id.btn_trips).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), com.sportmap.app.trip.TripsActivity.class)));
+        view.findViewById(R.id.btn_badge_map).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), BadgeMapActivity.class)));
 
+        justCreated = true;
         loadPlaces(view);
+    }
+
+    // 從打卡或其他畫面回來時重新查點亮，剛打卡的地點會馬上亮
+    // Reload the lit places when returning from check-in or another screen, so a new check-in lights up at once
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (!justCreated && reuseCache(cachedPlaces, cachedIsDemo)) {
+            loadLit(requireView());
+        }
+        justCreated = false;   // 剛建立時 loadPlaces 已經查過 / On creation loadPlaces already asked
     }
 
     // 圖例前面的小圓點 / Small dot in front of a legend label
@@ -185,11 +202,16 @@ public class MapFragment extends Fragment {
     // 向後端拿已點亮的地點（依打卡，補登也算）；要登入，失敗就維持示範清單
     // Ask the backend which places are lit (from check-ins, backfills included); needs sign-in, else keep the demo list
     private void loadLit(View root) {
+        if (!Session.isSignedIn()) {
+            return;
+        }
+        long user = Session.userId();
         ApiClient.create(LitPlacesApi.class).litPlaces().enqueue(new Callback<List<Long>>() {
             @Override
             public void onResponse(@NonNull Call<List<Long>> call, @NonNull Response<List<Long>> response) {
                 if (isAdded() && response.isSuccessful() && response.body() != null) {
                     litIds = new HashSet<>(response.body());
+                    litUserId = user;
                     renderLit(root);
                 }
             }
@@ -210,11 +232,14 @@ public class MapFragment extends Fragment {
             }
         }
         ((TextView) root.findViewById(R.id.text_lit_count)).setText("已點亮 " + lit + " / " + places.size() + " 個地點");
-        ((TextView) root.findViewById(R.id.text_county_count)).setText(countyProgress(places, litIds));
+        ((TextView) root.findViewById(R.id.text_county_count)).setText(countyProgress(places, currentLit()));
         ProgressBar progress = root.findViewById(R.id.progress_lit);
         progress.setMax(Math.max(1, places.size()));
         progress.setProgress(lit);
         refreshMarkers();
+        if (selected != null) {
+            showSelectedInfo();
+        }
     }
 
     /**
@@ -246,8 +271,19 @@ public class MapFragment extends Fragment {
         return lit != null ? lit.contains(p.id) : DemoData.LIT_PLACES.contains(p.name);
     }
 
+    // 目前登入者的點亮資料；登出或換帳號後不會用到上一個人的 / The signed-in user's lit places, never a previous account's
+    @Nullable
+    private static Set<Long> currentLit() {
+        return Session.isSignedIn() && Session.userId() == litUserId ? litIds : null;
+    }
+
+    /** 用地圖目前知道的點亮資料 / With the lit data the map currently knows */
+    static boolean isLitNow(Place p) {
+        return isLit(p, currentLit());
+    }
+
     private boolean isLit(Place p) {
-        return isLit(p, litIds);
+        return isLitNow(p);
     }
 
     // 依篩選更新地圖上的 pin / Update the pins shown for the current filter
@@ -271,10 +307,7 @@ public class MapFragment extends Fragment {
     // 點 pin 後顯示下方卡片 / Show the bottom card for a tapped pin
     private void select(Place p) {
         selected = p;
-        boolean lit = isLit(p);
-        textSelectedName.setText(p.name);
-        textSelectedInfo.setText(p.county + " · " + Sports.label(p.sportType) + " · " + (lit ? "已點亮" : "尚未造訪"));
-        Ui.tint(imageSelectedIcon, lit ? R.color.forest : R.color.text_secondary);
+        showSelectedInfo();
         mapView.setSelected(p);
         // 卡片從下方滑入 / Slide the card up into view
         if (cardSelected.getVisibility() != View.VISIBLE) {
@@ -283,6 +316,13 @@ public class MapFragment extends Fragment {
             cardSelected.setTranslationY(Ui.dp(requireContext(), 24));
             cardSelected.animate().alpha(1f).translationY(0f).setDuration(200).start();
         }
+    }
+
+    private void showSelectedInfo() {
+        boolean lit = isLit(selected);
+        textSelectedName.setText(selected.name);
+        textSelectedInfo.setText(selected.county + " · " + Sports.label(selected.sportType) + " · " + (lit ? "已點亮" : "尚未造訪"));
+        Ui.tint(imageSelectedIcon, lit ? R.color.forest : R.color.text_secondary);
     }
 
     private void openPlaceDetail() {

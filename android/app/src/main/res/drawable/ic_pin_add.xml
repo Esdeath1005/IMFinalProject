@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 徽章地圖：還可以去的地點（空心＋加號）/ Badge map: a place still to visit (hollow with a plus) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="36dp"
+    android:viewportWidth="32" android:viewportHeight="36">
+    <path android:pathData="M16,35s11,-11.5 11,-20A11,11 0,0 0,5 15c0,8.5 11,20 11,20z"
+        android:fillColor="@color/surface" android:strokeColor="@color/text_secondary" android:strokeWidth="2" />
+    <path android:pathData="M16,11v8M12,15h8" android:strokeColor="@color/text_secondary"
+        android:strokeWidth="2.6" android:strokeLineCap="round" />
+</vector>

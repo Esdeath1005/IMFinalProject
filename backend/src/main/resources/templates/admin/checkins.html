@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>打卡審核 · 運動地圖 管理後台</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<aside th:replace="~{admin/fragments :: menu('review')}"></aside>
+<main>
+<div class="wrap">
+  <div class="head"><h1>打卡審核</h1><span class="muted"><span th:text="${pending}">4</span> 筆待審核</span></div>
+  <p class="muted" style="margin: 0; font-size: 14px">系統自動標記的可疑打卡：已經通過打卡門檻，但接近邊緣。通過就維持「已驗證」；駁回會改為「補登」，不列入排行榜，地點仍保留在使用者的地圖上。</p>
+  <p class="notice" th:if="${message}" th:text="${message}" style="margin: 0">已通過打卡</p>
+
+  <div class="reviews">
+    <div class="card" th:each="r : ${cards}">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span class="tag PENDING" th:text="${r.rule}">定位精準度低</span>
+        <span class="muted" style="margin-left: auto" th:text="|${r.method} · ${#temporals.format(r.checkedInAt, 'yyyy/MM/dd HH:mm')}|">GPS · 2026/12/26 08:12</span>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 16px; font-weight: 700" th:text="|${r.user} · ${r.place}|">山林小徑 · 合歡山主峰</p>
+      <p style="margin: 4px 0 0; font-size: 14px; line-height: 1.6" th:text="${r.detail}">GPS 精準度 ±80 m，門檻是 100 m。</p>
+      <form method="post" th:action="@{/admin/checkins/{id}/decision(id=${r.id})}" style="margin: 12px 0 0">
+        <div th:if="${r.pending}" style="display: flex; gap: 8px">
+          <button type="submit" name="to" value="REJECTED" class="btn warn" style="flex: 1; height: 40px; border-radius: 20px; justify-content: center">駁回（改為補登）</button>
+          <button type="submit" name="to" value="APPROVED" class="btn primary" style="flex: 1; height: 40px; border-radius: 20px; justify-content: center">通過</button>
+        </div>
+        <div th:unless="${r.pending}" class="decided" th:classappend="${r.status}">
+          <b style="flex: 1" th:text="${r.status.name() == 'APPROVED' ? '已通過，維持已驗證' : '已駁回，改為補登'}">已通過</b>
+          <button type="submit" name="to" value="PENDING" class="btn" style="height: 32px; border-color: currentColor; color: inherit">復原</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <p class="card muted" th:if="${#lists.isEmpty(cards)}" style="margin: 0">目前沒有可疑打卡。精準度超過 50 m、距離地點超過 150 m、時速超過 120 km、照片早 3 天以上，或同一天第 5 次打卡，都會出現在這裡。</p>
+</div>
+</main>
+</body>
+</html>

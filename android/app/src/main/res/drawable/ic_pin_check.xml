@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 徽章地圖：已算進徽章的地點（森林綠＋打勾）/ Badge map: a place that counts (forest green with a check) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="36dp"
+    android:viewportWidth="32" android:viewportHeight="36">
+    <path android:pathData="M16,35s11,-11.5 11,-20A11,11 0,0 0,5 15c0,8.5 11,20 11,20z"
+        android:fillColor="@color/forest" android:strokeColor="@color/surface" android:strokeWidth="2" />
+    <path android:pathData="M11.5,15l3.2,3.2 6,-6.4" android:strokeColor="@color/surface"
+        android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

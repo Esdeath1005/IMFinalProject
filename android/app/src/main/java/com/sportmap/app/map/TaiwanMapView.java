@@ -62,6 +62,9 @@ public class TaiwanMapView extends View {
 
     private final List<Place> places = new ArrayList<>();
     private final List<Boolean> litFlags = new ArrayList<>();
+    // 徽章地圖：無關的地點只畫小點，不能點 / Badge map: unrelated places are small dots that cannot be tapped
+    private final List<Place> dots = new ArrayList<>();
+    private boolean badgeMode;
     private Place selected;
     private OnPinClickListener listener;
     // 選中 pin 的放大倍率，會用動畫從 1 變到 1.3 / Scale of the selected pin, animated from 1 to 1.3
@@ -83,6 +86,9 @@ public class TaiwanMapView extends View {
     private final List<Integer> drawOrder = new ArrayList<>();
     private final Drawable litPin;
     private final Drawable unvisitedPin;
+    private final Drawable countedPin;
+    private final Drawable candidatePin;
+    private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public TaiwanMapView(Context context) {
         this(context, null);
@@ -108,6 +114,9 @@ public class TaiwanMapView extends View {
         pinHeight = basePinHeight;
         litPin = tintedPin(context, R.color.forest);
         unvisitedPin = tintedPin(context, R.color.pin_unvisited);
+        countedPin = ContextCompat.getDrawable(context, R.drawable.ic_pin_check);
+        candidatePin = ContextCompat.getDrawable(context, R.drawable.ic_pin_add);
+        dotPaint.setColor(Ui.color(context, R.color.moss));
     }
 
     private static Drawable tintedPin(Context context, int colorRes) {
@@ -125,6 +134,28 @@ public class TaiwanMapView extends View {
      * Sets the places to show; lit[i] says whether places[i] is lit.
      */
     public void setPlaces(List<Place> newPlaces, List<Boolean> lit) {
+        badgeMode = false;
+        dots.clear();
+        show(newPlaces, lit);
+    }
+
+    /**
+     * 徽章地圖：有關的地點畫打勾（已算進）或加號（還可以去）的 pin，無關的只畫小點。
+     * Badge map: related places get a check pin (counts) or a plus pin (still to visit); unrelated ones are small dots.
+     */
+    public void setBadgePlaces(List<Place> related, List<Boolean> counted, List<Place> unrelated) {
+        badgeMode = true;
+        dots.clear();
+        dots.addAll(unrelated);
+        show(related, counted);
+        int done = 0;
+        for (boolean c : counted) {
+            done += c ? 1 : 0;
+        }
+        setContentDescription("徽章地圖，" + related.size() + " 個地點有關，已算進 " + done + " 個");
+    }
+
+    private void show(List<Place> newPlaces, List<Boolean> lit) {
         places.clear();
         places.addAll(newPlaces);
         litFlags.clear();
@@ -216,6 +247,9 @@ public class TaiwanMapView extends View {
         canvas.drawPath(outlinePath, coastPaint);
         canvas.drawPath(ridgePath, ridgePaint);
 
+        for (Place p : dots) {
+            canvas.drawCircle(x(p.longitude), y(p.latitude), Ui.dp(getContext(), 3), dotPaint);
+        }
         // 先畫沒選中的，再畫選中的（放大 1.3 倍，在最上層）/ Unselected pins first, then the selected one enlarged on top
         for (int i : drawOrder) {
             if (places.get(i) != selected) {
@@ -224,7 +258,9 @@ public class TaiwanMapView extends View {
         }
         if (selected != null) {
             int i = places.indexOf(selected);
-            drawPin(canvas, selected, litFlags.get(i), selectedScale);
+            if (i >= 0) {   // 清單外的地點不畫 / Skip a place that is not on the map
+                drawPin(canvas, selected, litFlags.get(i), selectedScale);
+            }
         }
     }
 
@@ -234,7 +270,7 @@ public class TaiwanMapView extends View {
         int h = Math.round(pinHeight * factor);
         int cx = Math.round(x(p.longitude));
         int bottom = Math.round(y(p.latitude));
-        Drawable d = lit ? litPin : unvisitedPin;
+        Drawable d = badgeMode ? (lit ? countedPin : candidatePin) : (lit ? litPin : unvisitedPin);
         d.setBounds(cx - w / 2, bottom - h, cx + w / 2, bottom);
         d.draw(canvas);
     }

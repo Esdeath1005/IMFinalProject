@@ -15,9 +15,15 @@ public final class SocialDtos {
     }
 
     /** 會員頭像 / A member's avatar */
-    public record MemberView(Long id, String name, String avatarColor, boolean me) {
+    public record MemberView(Long id, String name, String avatarColor, boolean me, String username) {
+        // username 是登入帳號的使用者名稱，示範好友沒有帳號就是 null（點了也看不到獎章）
+        // username is the account's user name; null for demo friends without an account
         static MemberView of(Member m) {
-            return new MemberView(m.id, m.name, m.avatarColor, m.isViewer());
+            return new MemberView(m.id, m.name, m.avatarColor, m.isViewer(), null);
+        }
+
+        MemberView withUsername(String username) {
+            return new MemberView(id, name, avatarColor, me, username);
         }
     }
 
@@ -47,7 +53,7 @@ public final class SocialDtos {
     /** 揪團卡片 / Group-up card in the list */
     public record GroupSummary(Long id, String sportType, String title, String when, String meetingPoint,
                                String level, MemberView host, long joined, int maxMembers, boolean full,
-                               boolean joinedByMe) {
+                               boolean joinedByMe, String packCode) {
     }
 
     /** 詳情頁的一列資訊 / One info row on a detail page */
@@ -58,13 +64,13 @@ public final class SocialDtos {
     public record GroupDetail(Long id, String sportType, String title, String level, MemberView host,
                               long hostGroupCount, List<InfoRow> rows, List<MemberView> members,
                               int maxMembers, boolean full, boolean joinedByMe, boolean hostIsMe,
-                              String notice, List<CommentView> comments) {
+                              String notice, List<CommentView> comments, String packCode) {
     }
 
     /** 發起揪團時 App 送來的表單 / Form sent by the app when creating a group-up */
     public record CreateGroupRequest(String title, String sportType, String placeName, String date, String time,
                                      String meetingPoint, Integer maxMembers, String level, String scope,
-                                     String description) {
+                                     String description, String packCode) {
     }
 
     /** 挑戰的成員貢獻 / A member's contribution to a challenge */

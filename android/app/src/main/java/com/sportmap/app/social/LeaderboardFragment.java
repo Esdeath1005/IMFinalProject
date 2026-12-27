@@ -101,7 +101,7 @@ public class LeaderboardFragment extends Fragment {
         board.animate().alpha(1f).setDuration(180).start();
 
         TextView note = text("好友圈 " + data.circleSize + " 人 · " + data.period + " · 只計算已驗證的打卡，補登不列入"
-                + (online ? "" : " · 示範資料"), 12, false, R.color.text_secondary);
+                + (online ? "" : " · 示範資料") + " · 點朋友看他的獎章", 12, false, R.color.text_secondary);
         note.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 6));
         board.addView(note);
 
@@ -170,6 +170,7 @@ public class LeaderboardFragment extends Fragment {
         lp.topMargin = Ui.dp(c, 6);
         col.addView(block, lp);
         col.setContentDescription("第 " + (rank + 1) + " 名 " + name + " " + row.valueLabel);
+        openBadgesOnClick(col, row);
         return col;
     }
 
@@ -192,7 +193,29 @@ public class LeaderboardFragment extends Fragment {
         n.setPadding(Ui.dp(c, 12), 0, 0, 0);
         row.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(text(data.valueLabel, 15, true, R.color.text_primary));
+        openBadgesOnClick(row, data);
         return row;
+    }
+
+    /*
+     * 點朋友 → 朋友的獎章（畫面 35）。只有有帳號的朋友才有徽章；示範好友沒有帳號就提示一下。
+     * Tap a friend → their badges (screen 35). Only friends with an account have badges.
+     */
+    private void openBadgesOnClick(View view, RankRow row) {
+        if (row.member.me) {
+            return;
+        }
+        view.setClickable(true);
+        view.setTag("leader_row_" + row.member.name);
+        view.setOnClickListener(v -> {
+            if (row.member.username == null) {
+                ApiCalls.toast(requireContext(), row.member.name + "是示範好友，沒有帳號，所以沒有徽章");
+                return;
+            }
+            startActivity(new android.content.Intent(requireContext(), FriendBadgesActivity.class)
+                    .putExtra(FriendBadgesActivity.EXTRA_USERNAME, row.member.username)
+                    .putExtra(FriendBadgesActivity.EXTRA_NAME, row.member.name));
+        });
     }
 
     /*

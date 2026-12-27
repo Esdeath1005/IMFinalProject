@@ -32,7 +32,7 @@ import com.sportmap.social.SocialDtos.TextRequest;
  * 揪團 API（畫面 11～13，功能 #27）。
  * Group-up API (screens 11–13, feature #27).
  *
- * GET    /api/groups?sport=HIKE        揪團列表，可依運動篩選 / list, optional sport filter
+ * GET    /api/groups?sport=HIKE&pack=friends  揪團列表，可依運動、主題包篩選 / list, optional sport and pack filters
  * GET    /api/groups/{id}              揪團詳情 / detail
  * POST   /api/groups                   發起揪團 / create
  * POST   /api/groups/{id}/join         報名 / sign up
@@ -61,13 +61,14 @@ public class GroupController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public List<GroupSummary> list(@RequestParam(required = false) SportType sport) {
+    public List<GroupSummary> list(@RequestParam(required = false) SportType sport,
+                                   @RequestParam(required = false) String pack) {
         Member me = currentMember.get();
-        return groupRepository.search(sport).stream().map(g -> {
+        return groupRepository.search(sport, pack == null || pack.isBlank() ? null : pack.trim()).stream().map(g -> {
             long joined = memberRepository.countByGroupUp(g);
             return new GroupSummary(g.id, g.sportType.name(), g.title, TimeLabels.dateTime(g.startAt),
                     g.meetingPoint, g.level, MemberView.of(g.host), joined, g.maxMembers,
-                    joined >= g.maxMembers, memberRepository.findByGroupUpAndMember(g, me).isPresent());
+                    joined >= g.maxMembers, memberRepository.findByGroupUpAndMember(g, me).isPresent(), g.packCode);
         }).toList();
     }
 
@@ -98,6 +99,7 @@ public class GroupController {
                 r.scope() == null || r.scope().isBlank() ? "好友" : r.scope().trim());
         g.placeName = blankToNull(r.placeName());
         g.description = blankToNull(r.description());
+        g.packCode = packCode(r.packCode());
         g = groupRepository.save(g);
         memberRepository.save(new GroupMember(g, me));   // 發起人自己也算一位 / The host counts as a member
 
@@ -165,7 +167,7 @@ public class GroupController {
         return new GroupDetail(g.id, g.sportType.name(), g.title, g.level, MemberView.of(g.host),
                 groupRepository.countByHost(g.host), rows, members, g.maxMembers, members.size() >= g.maxMembers,
                 joined, g.host.id.equals(me.id), g.description,
-                FeedController.commentViews(commentRepository.findByGroupUpOrderByCreatedAtAscIdAsc(g)));
+                FeedController.commentViews(commentRepository.findByGroupUpOrderByCreatedAtAscIdAsc(g)), g.packCode);
     }
 
     private GroupUp find(Long id) {
@@ -190,6 +192,15 @@ public class GroupController {
             throw bad(field + "太長，最多 " + max + " 字 / " + field + " is too long");
         }
         return value.trim();
+    }
+
+    // 主題包代碼：小寫英文，15 個字以內；空白代表不標 / Pack code: lower-case letters, up to 15; blank = none
+    static String packCode(String value) {
+        String code = blankToNull(value);
+        if (code != null && !code.matches("[a-z]{1,15}")) {
+            throw bad("主題包代碼只能是 15 個字以內的小寫英文 / Pack code must be up to 15 lower-case letters");
+        }
+        return code;
     }
 
     private static String blankToNull(String value) {

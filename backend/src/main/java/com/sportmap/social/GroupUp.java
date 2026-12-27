@@ -72,6 +72,10 @@ public class GroupUp {
     @Column(nullable = false)
     public int maxMembers;
 
+    // 標的主題包代碼（例如 friends），可以不標 / Theme pack code such as friends; optional
+    @Column(name = "pack_code", length = 15)
+    public String packCode;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "host_id")
     public Member host;

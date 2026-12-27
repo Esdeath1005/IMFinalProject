@@ -11,6 +11,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.sportmap.checkin.CheckIn;
+import com.sportmap.stats.CheckinRecord;
 
 import jakarta.persistence.EntityManager;
 
@@ -18,12 +19,13 @@ import jakarta.persistence.EntityManager;
  * 排行榜與團體挑戰的資料來源：把兩種「已驗證」的運動合在一起。
  * 1. 第 3 份的真實打卡（checkins 資料表，verified = true）：有登入帳號的會員（例如「我」）在 App 上打卡就會算進來。
  * 2. 社群的運動紀錄（activity_records，verified = true）：示範好友的紀錄，以及「示範打卡」按鈕新增的紀錄。
- * 補登（verified = false）兩邊都不算。打卡沒有記錄距離，所以用地點的路線長度（places.distance_km）當作公里數。
+ * 補登（verified = false）兩邊都不算。打卡沒有記錄距離，公里數用統計頁的 CheckinRecord.of（登山算來回）。
  *
  * The data behind the leaderboard and group challenges, merging two kinds of verified activity:
  * 1. share 3's real check-ins (checkins, verified = true) of members linked to an account, such as 我;
  * 2. social activity records (activity_records, verified = true): the demo friends and the demo check-in button.
- * Back-fills (verified = false) count in neither. Check-ins carry no distance, so the place's route length is used.
+ * Back-fills (verified = false) count in neither. Check-ins carry no distance, so CheckinRecord.of from the stats page
+ * is used (hikes count the round trip).
  */
 @Component
 public class SocialActivities {
@@ -72,9 +74,12 @@ public class SocialActivities {
                     .setParameter("to", to)
                     .getResultList();
             for (CheckIn c : checkIns) {
-                Double km = c.getPlace().getDistanceKm();
+                // 公里數用統計頁同一套算法（登山算來回），兩邊數字才會一致
+                // Same distance rule as the stats page (hikes count the round trip) so both agree
+                double km = CheckinRecord.of(c.getId(), c.getUserId(), c.getPlace(), c.getCheckedInAt(), null, null,
+                        null, true).distanceKm();
                 result.add(new Activity(byUser.get(c.getUserId()).id, c.getPlace().getId(), c.getPlace().getCounty(),
-                        km == null ? 0 : km, c.getCheckedInAt()));
+                        km, c.getCheckedInAt()));
             }
         }
         result.sort(Comparator.comparing(Activity::at).thenComparing(Activity::placeId));

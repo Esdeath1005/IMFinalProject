@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 足跡分頁：上方切換「日誌／統計」，下面放對應內容
-     Footprints tab: a Journal / Stats switch on top, the chosen content below -->
+<!-- 足跡分頁：上方切換「日誌／統計／願望」，下面放對應內容
+     Footprints tab: a Journal / Stats / Wishes switch on top, the chosen content below -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,9 +22,12 @@
             android:text="我的足跡"
             android:textAppearance="@style/TextAppearance.SportMap.PageTitle" />
 
-        <include
+        <!-- 選項由 SegmentGroup 建立 / Options are built by SegmentGroup -->
+        <LinearLayout
             android:id="@+id/segment"
-            layout="@layout/view_segment" />
+            android:orientation="horizontal"
+            android:layout_width="168dp"
+            android:layout_height="wrap_content" />
     </LinearLayout>
 
     <FrameLayout

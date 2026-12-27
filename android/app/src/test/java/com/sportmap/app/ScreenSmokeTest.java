@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -337,7 +338,7 @@ public class ScreenSmokeTest {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_profile);
         ShadowLooper.idleMainLooper();
-        assertEquals(7, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 4 列＋3 條分隔線 / 4 rows + 3 dividers
+        assertEquals(9, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 5 列＋4 條分隔線 / 5 rows + 4 dividers
         activity.findViewById(R.id.link_all_badges).performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(R.id.nav_achievements, ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).getSelectedItemId());
@@ -552,6 +553,63 @@ public class ScreenSmokeTest {
         // 3 km ÷ 2 km/h = 90 分＋爬升 300 m 30 分 / 90 min walking + 30 min for 300 m climb
         assertEquals("2 時 0 分", ((TextView) activity.findViewById(R.id.text_estimate)).getText().toString());
         assertEquals("07:30", ((TextView) activity.findViewById(R.id.text_return_time)).getText().toString());
+    }
+
+    @Test
+    public void tripPlanElevationProfileFollowsTheTrip() {
+        // 合歡山：推估的剖面，拖到底就是山頂 / 合歡山: an estimated profile whose right end is the summit
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class).setup().get();
+        assertEquals("示意，非實測", ((TextView) activity.findViewById(R.id.text_profile_kind)).getText().toString());
+        android.widget.SeekBar seek = activity.findViewById(R.id.seek_profile);
+        seek.setProgress(100);
+        // 2.2 km ÷ 2 km/h = 66 分＋爬升 312 m 31 分 / 66 min walking + 31 min climbing
+        assertEquals("2.2 km · 海拔 3,417 m · 約 06:37 到", ((TextView) activity.findViewById(R.id.text_profile_at)).getText().toString());
+
+        // 換成日月潭（自行車）就沒有剖面圖，換回玉山又出現 / No profile for 日月潭 (cycling); back for 玉山
+        pickPlace(activity, "日月潭");
+        assertNull(activity.findViewById(R.id.chart_profile));
+        pickPlace(activity, "玉山");
+        assertNotNull(activity.findViewById(R.id.chart_profile));
+        com.sportmap.app.trip.ElevationApi.Route route = new com.sportmap.app.trip.ElevationApi.Route();
+        route.placeId = 2;
+        route.source = "測試來源";
+        route.points = java.util.Arrays.asList(new com.sportmap.app.trip.ElevationApi.Point(0, 2600, null),
+                new com.sportmap.app.trip.ElevationApi.Point(8.5, 3402, null), new com.sportmap.app.trip.ElevationApi.Point(10.9, 3952, null));
+        activity.showElevation(route);
+        assertEquals("依路標海拔", ((TextView) activity.findViewById(R.id.text_profile_kind)).getText().toString());
+        String note = ((TextView) activity.findViewById(R.id.text_profile_note)).getText().toString();
+        assertTrue(note, note.contains("8.5–10.9 km，平均坡度 23%"));
+        assertTrue(note, note.contains("資料來源：測試來源"));
+    }
+
+    private static void pickPlace(TripPlanActivity activity, String query) {
+        activity.findViewById(R.id.btn_change_place).performClick();
+        android.app.Dialog sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        ((android.widget.EditText) sheet.findViewById(R.id.input_place_search)).setText(query);
+        ((LinearLayout) sheet.findViewById(R.id.list_place_choices)).getChildAt(0).performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
+    @Test
+    public void tripPlanProfileAppearsOnceDistanceAndClimbAreTyped() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), TripPlanActivity.class)
+                .putExtra(TripPlanActivity.EXTRA_PLACE_ID, 14L);   // 基隆山 / No distance or climb data
+        TripPlanActivity activity = Robolectric.buildActivity(TripPlanActivity.class, intent).setup().get();
+        assertNull(activity.findViewById(R.id.chart_profile));
+        ((android.widget.EditText) activity.findViewById(R.id.input_distance)).setText("3");
+        ((android.widget.EditText) activity.findViewById(R.id.input_climb)).setText("300");
+        assertNotNull(activity.findViewById(R.id.chart_profile));
+        ((android.widget.EditText) activity.findViewById(R.id.input_climb)).setText("");
+        assertNull(activity.findViewById(R.id.chart_profile));
+    }
+
+    @Test
+    public void mapOpensTheBadgeMap() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        activity.findViewById(R.id.btn_badge_map).performClick();
+        assertEquals(com.sportmap.app.map.BadgeMapActivity.class.getName(),
+                org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity().getComponent().getClassName());
     }
 
     @Test
@@ -1130,5 +1188,99 @@ public class ScreenSmokeTest {
         assertNotNull(activity.findViewById(R.id.text_finished));
         activity.findViewById(R.id.btn_demo_finish).performClick();
         assertEquals(null, activity.findViewById(R.id.text_finished));
+    }
+
+    // ===== 第二輪：運動清單 / Round 2: theme packs =====
+
+    /** 沒登入時用示範資料走一遍：開始 → 完成每個任務 → 拿到徽章 / Not signed in: start, finish every task, get the badge */
+    @Test
+    public void themePacksDemoFlow() {
+        android.app.Activity list = Robolectric.buildActivity(com.sportmap.app.goal.PacksActivity.class).setup().get();
+        assertTrue(allText(list.findViewById(R.id.page_content)).contains("體態鍛鍊"));
+
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), com.sportmap.app.goal.PackDetailActivity.class)
+                .putExtra(com.sportmap.app.goal.PackDetailActivity.EXTRA_CODE, "body");
+        android.app.Activity detail = Robolectric.buildActivity(com.sportmap.app.goal.PackDetailActivity.class, intent).setup().get();
+        LinearLayout bottom = detail.findViewById(R.id.page_bottom);
+        bottom.getChildAt(0).performClick();   // 開始這個主題 / start
+        for (int i = 0; i < 4; i++) {
+            bottom.getChildAt(0).performClick();   // 示範：完成任務 / demo: finish a task
+        }
+        String all = allText(detail.findViewById(R.id.page_content));
+        assertTrue(all, all.contains("4 / 4 個任務"));
+        assertTrue(all, all.contains("拿到「全能鍛鍊者」"));
+        bottom.getChildAt(0).performClick();   // 重新示範 / start over
+        assertTrue(allText(detail.findViewById(R.id.page_content)).contains("0 / 4 個任務"));
+    }
+
+    // ===== 第二輪第 5 份：加好友、朋友的獎章（後端沒開時用示範資料）/ Round 2 share 5: friends and their badges =====
+
+    @Test
+    public void socialAddFriendButtonOpensAddFriend() {
+        MainActivity activity = openSocial();
+        activity.findViewById(R.id.btn_add_friend).performClick();
+        Intent next = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+        assertEquals(com.sportmap.app.social.AddFriendActivity.class.getName(), next.getComponent().getClassName());
+    }
+
+    @Test
+    public void addFriendSearchSendAndAccept() {
+        com.sportmap.app.social.AddFriendActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.social.AddFriendActivity.class).setup().get();
+        View root = activity.getWindow().getDecorView();
+        ((android.widget.EditText) root.findViewWithTag("friend_search_input")).setText("rain");
+        root.findViewWithTag("friend_search_button").performClick();
+        View add = root.findViewWithTag("friend_add_rain_run");
+        assertNotNull(add);
+        add.performClick();
+        assertTrue(allText(root).contains("取消邀請"));
+        // 接受阿德的邀請 → 出現「看朋友的獎章」/ Accept 阿德 → the badge link appears
+        root.findViewWithTag("friend_accept_ade_bike").performClick();
+        assertNotNull(root.findViewWithTag("friend_accepted_link"));
+    }
+
+    @Test
+    public void friendBadgesFilterAndPrivateFriend() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), com.sportmap.app.social.FriendBadgesActivity.class)
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_USERNAME, "zhe_run")
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_NAME, "阿哲");
+        com.sportmap.app.social.FriendBadgesActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.social.FriendBadgesActivity.class, intent).setup().get();
+        View root = activity.getWindow().getDecorView();
+        assertTrue(allText(root).contains("阿哲 的徽章"));
+        // 切到「我還沒有」：每一列都標「我還沒有」/ "I don't have it": every row is tagged so
+        ViewGroup filter = (ViewGroup) root.findViewWithTag("friend_badge_filter");
+        filter.getChildAt(1).performClick();
+        String list = allText(root.findViewWithTag("friend_badges_list"));
+        assertFalse(list.contains("我也有"));
+        assertTrue(list.contains("我還沒有"));
+
+        Intent bear = new Intent(ApplicationProvider.getApplicationContext(), com.sportmap.app.social.FriendBadgesActivity.class)
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_USERNAME, "bear_hike")
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_NAME, "大熊");
+        com.sportmap.app.social.FriendBadgesActivity hidden =
+                Robolectric.buildActivity(com.sportmap.app.social.FriendBadgesActivity.class, bear).setup().get();
+        assertNotNull(hidden.getWindow().getDecorView().findViewWithTag("friend_badges_hidden"));
+    }
+
+    @Test
+    public void leaderboardTapFriendOpensBadges() {
+        MainActivity activity = openSocial();
+        ((TabLayout) activity.findViewById(R.id.social_tabs)).getTabAt(1).select();
+        ShadowLooper.idleMainLooper();
+        activity.getWindow().getDecorView().findViewWithTag("leader_row_阿哲").performClick();
+        Intent next = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+        assertEquals(com.sportmap.app.social.FriendBadgesActivity.class.getName(), next.getComponent().getClassName());
+        assertEquals("zhe_run", next.getStringExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_USERNAME));
+    }
+
+    @Test
+    public void groupCreateHasThemePackChips() {
+        GroupCreateActivity activity = Robolectric.buildActivity(GroupCreateActivity.class).setup().get();
+        ViewGroup packs = activity.findViewById(R.id.chips_pack);
+        assertEquals(7, packs.getChildCount());
+        packs.getChildAt(1).performClick();
+        activity.findViewById(R.id.btn_publish).performClick();
+        assertTrue(((TextView) activity.findViewById(R.id.text_published)).getText().toString().contains("揪團交朋友"));
     }
 }

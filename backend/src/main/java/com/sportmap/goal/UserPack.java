@@ -49,6 +49,11 @@ public class UserPack {
         this.startedAt = startedAt;
     }
 
+    /** 記下完成時間 / Record when it was completed */
+    void complete(LocalDateTime at) {
+        this.completedAt = at;
+    }
+
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
     public ThemePack getPack() { return pack; }

@@ -3,7 +3,7 @@
   "version": 1,
   "name": "慢下來充電",
   "audience": "給需要喘口氣的人",
-  "story": "不比速度、不算配速。走進巨木森林、吹吹海風，讓腦袋安靜一下就好。",
+  "story": "忙了一整週，週末換你休息。去林間走走、到水邊吹風，等太陽慢慢下山。",
   "designer": "第 6 份",
   "icon": "wave",
   "tasks": [
@@ -11,40 +11,41 @@
       "title": "去森林走走",
       "hint": "任何步道都算",
       "type": "CHECKINS",
-      "target": 2,
+      "target": 1,
       "sport": "HIKE"
     },
     {
-      "title": "去水邊放空",
-      "hint": "去過 3 個不同的水上地點",
-      "type": "PLACES",
-      "target": 3,
+      "title": "到水邊吹風",
+      "hint": "任何水上地點都算",
+      "type": "CHECKINS",
+      "target": 1,
       "sport": "WATER"
     },
     {
-      "title": "看一次黃昏",
+      "title": "等一場黃昏",
       "hint": "傍晚 4 點到 7 點之間打卡",
       "type": "CHECKINS",
-      "target": 3,
+      "target": 1,
       "hourFrom": 16,
       "hourTo": 19
     },
     {
-      "title": "週末出門走走",
-      "hint": "星期六或星期日打卡",
+      "title": "把週末留給自己",
+      "hint": "同一個週末的星期六、星期日都打卡",
       "type": "CHECKINS",
-      "target": 3,
+      "target": 2,
       "weekdays": [
         6,
         7
-      ]
+      ],
+      "perWeek": true
     }
   ],
   "badge": {
     "code": "PACK_RELAX",
     "name": "充電完成",
     "description": "完成「慢下來充電」全部任務",
-    "rarity": "EPIC",
+    "rarity": "RARE",
     "icon": "wave"
   },
   "extraBadges": [

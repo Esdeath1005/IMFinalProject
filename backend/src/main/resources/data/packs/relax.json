@@ -1,0 +1,87 @@
+{
+  "code": "relax",
+  "version": 1,
+  "name": "慢下來充電",
+  "audience": "給需要喘口氣的人",
+  "story": "不比速度、不算配速。走進巨木森林、吹吹海風，讓腦袋安靜一下就好。",
+  "designer": "第 6 份",
+  "icon": "wave",
+  "tasks": [
+    {
+      "title": "走一趟拉拉山巨木步道",
+      "hint": "指定地點，在千年巨木下慢慢走",
+      "type": "CHECKINS",
+      "target": 1,
+      "places": [
+        "拉拉山巨木步道"
+      ]
+    },
+    {
+      "title": "騎十七公里海岸線",
+      "hint": "指定地點，邊騎邊看海",
+      "type": "CHECKINS",
+      "target": 1,
+      "places": [
+        "十七公里海岸線"
+      ]
+    },
+    {
+      "title": "去水邊放空",
+      "hint": "任何水上地點",
+      "type": "CHECKINS",
+      "target": 2,
+      "sport": "WATER"
+    },
+    {
+      "title": "週末出門走走",
+      "hint": "星期六或星期日打卡",
+      "type": "CHECKINS",
+      "target": 3,
+      "weekdays": [
+        6,
+        7
+      ]
+    },
+    {
+      "title": "換個輕鬆的地方",
+      "hint": "難度「入門」的不同地點",
+      "type": "PLACES",
+      "target": 3,
+      "difficulty": "入門"
+    }
+  ],
+  "badge": {
+    "code": "PACK_RELAX",
+    "name": "充飽電了",
+    "description": "完成「慢下來充電」全部任務",
+    "rarity": "RARE",
+    "icon": "wave"
+  },
+  "extraBadges": [
+    {
+      "code": "SUNSET_CHASER",
+      "name": "追夕陽的人",
+      "description": "傍晚 4 點到 7 點之間打卡 5 次",
+      "rarity": "COMMON",
+      "icon": "sun",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 5,
+        "hourFrom": 16,
+        "hourTo": 19
+      }
+    },
+    {
+      "code": "TIDE_LISTENER",
+      "name": "聽浪人",
+      "description": "去過 3 個不同的水上地點",
+      "rarity": "COMMON",
+      "icon": "wave",
+      "rule": {
+        "type": "PLACES",
+        "target": 3,
+        "sport": "WATER"
+      }
+    }
+  ]
+}

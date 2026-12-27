@@ -18,8 +18,8 @@ final class FriendsDemo {
     }
 
     /**
-     * 主題包代碼 → 顯示名稱，和 data/packs/ 裡的名稱一樣（date、office 還沒有人認領）。
-     * Theme pack code to display name, matching data/packs/ (nobody has claimed date or office yet).
+     * 主題包代碼 → 顯示名稱，和 data/packs/ 裡的名稱一樣（date 還沒有人認領）。
+     * Theme pack code to display name, matching data/packs/ (nobody has claimed date yet).
      */
     static final String[] PACK_CODES = {"friends", "body", "date", "senior", "office", "relax"};
     static final String[] PACK_NAMES = {"揪團交朋友", "體態鍛鍊", "約會", "早安慢慢行", "下班動一動", "慢下來充電"};

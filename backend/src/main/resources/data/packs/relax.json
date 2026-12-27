@@ -8,10 +8,10 @@
   "icon": "battery",
   "tasks": [
     {
-      "title": "往山上走",
-      "hint": "登山累積爬升 300 公尺（目前合歡山、七星山、玉山、雪山有爬升資料）",
-      "type": "CLIMB_M",
-      "target": 300,
+      "title": "去森林走走",
+      "hint": "任何步道都算",
+      "type": "CHECKINS",
+      "target": 1,
       "sport": "HIKE"
     },
     {

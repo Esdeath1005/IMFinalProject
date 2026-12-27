@@ -1,5 +1,5 @@
 {
-  "code": "office",
+  "code": "sample",
   "version": 1,
   "name": "下班動一動",
   "audience": "給上班族",
@@ -61,7 +61,7 @@
     }
   ],
   "badge": {
-    "code": "PACK_OFFICE",
+    "code": "PACK_SAMPLE",
     "name": "下班俠",
     "description": "完成「下班動一動」全部任務",
     "rarity": "RARE",
@@ -69,7 +69,7 @@
   },
   "extraBadges": [
     {
-      "code": "MOON_RIDER",
+      "code": "SAMPLE_RIDER",
       "name": "月光騎士",
       "description": "晚上 6 點後騎車打卡 5 次",
       "rarity": "COMMON",

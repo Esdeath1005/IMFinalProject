@@ -47,7 +47,7 @@ class PackSeederTest {
     @Test
     void filtersAreStored() {
         seeder.importPacks(PackFiles.load("classpath*:packs-ok/*.json"));
-        List<ThemePackTask> tasks = reload("office").getTasks();
+        List<ThemePackTask> tasks = reload("sample").getTasks();
         assertEquals("1,2,3,4,5", tasks.get(0).getWeekdays());
         assertEquals(18, tasks.get(0).getHourFrom());
         assertEquals("大佳河濱路跑", tasks.get(1).getPlaceNames());

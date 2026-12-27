@@ -124,7 +124,7 @@ class PackProgressServiceTest {
     @Test
     void noOutingsCountAsZero() {
         seeder.importPacks(PackFiles.load("classpath*:packs-ok/*.json"));
-        UserPack up = start(USER, "office", START);
+        UserPack up = start(USER, "sample", START);
         checkIn("大佳河濱路跑", 0, true);
         assertEquals(List.of(0, 1, 5, 0, 0), currents(up));
     }

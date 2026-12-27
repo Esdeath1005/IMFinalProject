@@ -19,13 +19,13 @@ import com.sportmap.place.SportType;
 class PackFilesTest {
 
     // 文件裡的範例 / The example from the docs
-    private static PackFile office() {
+    private static PackFile sample() {
         return PackFiles.load("classpath*:packs-ok/*.json").get(0);
     }
 
     @Test
     void readsTheDocumentedExample() {
-        PackFile p = office();
+        PackFile p = sample();
         assertEquals("下班動一動", p.name());
         assertEquals(5, p.tasks().size());
         assertEquals(List.of(1, 2, 3, 4, 5), p.tasks().get(0).weekdays());
@@ -75,7 +75,7 @@ class PackFilesTest {
     }
 
     private static List<String> problemsWith(PackFile.Task task) {
-        PackFile p = office();
+        PackFile p = sample();
         return PackFiles.problems(new PackFile(p.code(), 1, p.name(), p.audience(), p.story(), p.designer(), p.icon(),
                 List.of(p.tasks().get(0), p.tasks().get(1), task), p.badge(), p.extraBadges()));
     }

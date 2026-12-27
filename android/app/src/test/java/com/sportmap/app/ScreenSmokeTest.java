@@ -337,7 +337,7 @@ public class ScreenSmokeTest {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).setSelectedItemId(R.id.nav_profile);
         ShadowLooper.idleMainLooper();
-        assertEquals(7, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 4 列＋3 條分隔線 / 4 rows + 3 dividers
+        assertEquals(9, ((LinearLayout) activity.findViewById(R.id.list_settings)).getChildCount());   // 5 列＋4 條分隔線 / 5 rows + 4 dividers
         activity.findViewById(R.id.link_all_badges).performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(R.id.nav_achievements, ((BottomNavigationView) activity.findViewById(R.id.bottom_nav)).getSelectedItemId());
@@ -1130,5 +1130,28 @@ public class ScreenSmokeTest {
         assertNotNull(activity.findViewById(R.id.text_finished));
         activity.findViewById(R.id.btn_demo_finish).performClick();
         assertEquals(null, activity.findViewById(R.id.text_finished));
+    }
+
+    // ===== 第二輪：運動清單 / Round 2: theme packs =====
+
+    /** 沒登入時用示範資料走一遍：開始 → 完成每個任務 → 拿到徽章 / Not signed in: start, finish every task, get the badge */
+    @Test
+    public void themePacksDemoFlow() {
+        android.app.Activity list = Robolectric.buildActivity(com.sportmap.app.goal.PacksActivity.class).setup().get();
+        assertTrue(allText(list.findViewById(R.id.page_content)).contains("體態鍛鍊"));
+
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), com.sportmap.app.goal.PackDetailActivity.class)
+                .putExtra(com.sportmap.app.goal.PackDetailActivity.EXTRA_CODE, "body");
+        android.app.Activity detail = Robolectric.buildActivity(com.sportmap.app.goal.PackDetailActivity.class, intent).setup().get();
+        LinearLayout bottom = detail.findViewById(R.id.page_bottom);
+        bottom.getChildAt(0).performClick();   // 開始這個主題 / start
+        for (int i = 0; i < 4; i++) {
+            bottom.getChildAt(0).performClick();   // 示範：完成任務 / demo: finish a task
+        }
+        String all = allText(detail.findViewById(R.id.page_content));
+        assertTrue(all, all.contains("4 / 4 個任務"));
+        assertTrue(all, all.contains("拿到「全能鍛鍊者」"));
+        bottom.getChildAt(0).performClick();   // 重新示範 / start over
+        assertTrue(allText(detail.findViewById(R.id.page_content)).contains("0 / 4 個任務"));
     }
 }

@@ -21,6 +21,13 @@ import com.sportmap.checkin.CheckInRepository;
 import com.sportmap.common.CurrentUser;
 import com.sportmap.place.Place;
 import com.sportmap.place.PlaceRepository;
+import com.sportmap.place.SportType;
+import com.sportmap.social.CurrentMember;
+import com.sportmap.social.GroupMember;
+import com.sportmap.social.GroupMemberRepository;
+import com.sportmap.social.GroupUp;
+import com.sportmap.social.GroupUpRepository;
+import com.sportmap.social.Member;
 
 /**
  * 用真的打卡資料表算主題包進度，每個測試結束後復原。2026-11-02 是星期一。
@@ -46,6 +53,12 @@ class PackProgressServiceTest {
     private CheckInRepository checkIns;
     @Autowired
     private PlaceRepository places;
+    @Autowired
+    private CurrentMember members;
+    @Autowired
+    private GroupUpRepository groups;
+    @Autowired
+    private GroupMemberRepository groupMembers;
 
     /** 設計時手算的 7 次打卡，真的能完成體態主題包 / The seven check-ins planned by hand do finish the body pack */
     @Test
@@ -107,13 +120,35 @@ class PackProgressServiceTest {
         assertTrue(service.progress(up).get(1).done());
     }
 
-    /** 第 5 份還沒實作揪團次數時當成 0，其他任務照算 / Without share 5's counter GROUP_JOIN is 0 and the rest still works */
+    /** 沒參加過揪團時，揪團任務是 0，其他任務照算 / With no outing joined GROUP_JOIN is 0 and the rest still works */
     @Test
-    void worksWithoutAGroupJoinCounter() {
+    void noOutingsCountAsZero() {
         seeder.importPacks(PackFiles.load("classpath*:packs-ok/*.json"));
         UserPack up = start(USER, "office", START);
         checkIn("大佳河濱路跑", 0, true);
         assertEquals(List.of(0, 1, 5, 0, 0), currents(up));
+    }
+
+    /**
+     * 第 5 份的揪團會推進主題包任務：集合時間過了才算，還沒到的和開始之前的都不算。
+     * Share 5's group-ups move the task: only meetings after the start whose time has passed count.
+     */
+    @Test
+    void joinedOutingsMoveTheTask() {
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Taipei"));
+        UserPack up = start(CurrentUser.DEMO_USER_ID, "friends", now.minusDays(10));
+        int before = currents(up).get(0);
+        joinOuting(now.minusDays(20));
+        joinOuting(now.plusDays(3));
+        assertEquals(before, currents(up).get(0));
+        joinOuting(now.minusDays(1));
+        assertEquals(before + 1, currents(up).get(0));
+    }
+
+    private void joinOuting(LocalDateTime at) {
+        Member me = members.forUser(CurrentUser.DEMO_USER_ID);
+        GroupUp group = groups.save(new GroupUp(SportType.HIKE, "測試揪團", at, "集合點", "新手友善", 10, me, "好友"));
+        groupMembers.save(new GroupMember(group, me));
     }
 
     private void finishBody(boolean verified) {

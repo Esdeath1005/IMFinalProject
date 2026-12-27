@@ -17,9 +17,12 @@ final class FriendsDemo {
     private FriendsDemo() {
     }
 
-    /** 主題包代碼 → 顯示名稱 / Theme pack code to display name */
+    /**
+     * 主題包代碼 → 顯示名稱，和 data/packs/ 裡的名稱一樣（date、office 還沒有人認領）。
+     * Theme pack code to display name, matching data/packs/ (nobody has claimed date or office yet).
+     */
     static final String[] PACK_CODES = {"friends", "body", "date", "senior", "office", "relax"};
-    static final String[] PACK_NAMES = {"揪團交朋友", "提升體態", "約會", "長輩", "下班動一動", "紓壓"};
+    static final String[] PACK_NAMES = {"揪團交朋友", "體態鍛鍊", "約會", "早安慢慢行", "下班動一動", "慢下來充電"};
 
     static String packName(String code) {
         for (int i = 0; i < PACK_CODES.length; i++) {

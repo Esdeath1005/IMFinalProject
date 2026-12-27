@@ -63,8 +63,16 @@ class AdminCheckInsTest {
         return reviews.findAll().stream().filter(r -> r.getCheckInId() == c.getId()).findFirst().orElseThrow();
     }
 
+    // 其他測試留下的可疑打卡也會被掃到，所以只比增加了幾筆
+    // Check-ins left by other tests are scanned too, so the tests only compare how many were added
+    private long alreadyPending() throws Exception {
+        mockMvc.perform(get("/admin/checkins")).andExpect(status().isOk());
+        return reviews.count();
+    }
+
     @Test
     void edgeCasesAreFlaggedAndNormalOnesAreNot() throws Exception {
+        long before = alreadyPending();
         LocalDateTime t = LocalDateTime.of(2026, 12, 1, 8, 0);
         CheckIn normal = gps(place("七星山"), 10, 20, t);
         CheckIn blurry = gps(place("七星山"), 80, 20, t.plusDays(1));
@@ -77,7 +85,7 @@ class AdminCheckInsTest {
                 .andExpect(content().string(containsString("定位精準度低")))
                 .andExpect(content().string(containsString("距離接近門檻")))
                 .andExpect(content().string(containsString("移動速度異常")))
-                .andExpect(content().string(containsString("3</span> 筆待審核")));
+                .andExpect(content().string(containsString(">" + (before + 3) + "</span> 筆待審核")));
 
         List<Long> flagged = reviews.findFlaggedCheckInIds();
         assertFalse(flagged.contains(normal.getId()));
@@ -85,11 +93,12 @@ class AdminCheckInsTest {
 
         // 再打開一次不會重複標記 / Opening the page again flags nothing twice
         mockMvc.perform(get("/admin/checkins")).andExpect(status().isOk());
-        assertEquals(3, reviews.count());
+        assertEquals(before + 3, reviews.count());
     }
 
     @Test
     void rejectMakesABackfillAndUndoRestoresIt() throws Exception {
+        long pending = alreadyPending();
         CheckIn c = gps(place("七星山"), 90, 20, LocalDateTime.of(2026, 12, 3, 9, 0));
         mockMvc.perform(get("/admin/checkins"));
         long id = reviewOf(c).getId();
@@ -101,7 +110,7 @@ class AdminCheckInsTest {
         assertEquals(ReviewStatus.REJECTED, reviews.findById(id).orElseThrow().getStatus());
         mockMvc.perform(get("/admin/checkins"))
                 .andExpect(content().string(containsString("已駁回，改為補登")))
-                .andExpect(content().string(containsString("0</span> 筆待審核")));
+                .andExpect(content().string(containsString(">" + pending + "</span> 筆待審核")));
 
         mockMvc.perform(post("/admin/checkins/" + id + "/decision").param("to", "PENDING"));
         assertTrue(checkIns.findById(c.getId()).orElseThrow().isVerified());

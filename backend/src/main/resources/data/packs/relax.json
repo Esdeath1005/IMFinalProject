@@ -22,10 +22,10 @@
       "sport": "WATER"
     },
     {
-      "title": "等一場黃昏",
+      "title": "看三次黃昏",
       "hint": "傍晚 4 點到 7 點之間打卡",
       "type": "CHECKINS",
-      "target": 1,
+      "target": 3,
       "hourFrom": 16,
       "hourTo": 19
     },

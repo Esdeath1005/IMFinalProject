@@ -1,0 +1,65 @@
+{
+  "code": "relax",
+  "version": 1,
+  "name": "慢下來充電",
+  "audience": "給需要喘口氣的人",
+  "story": "忙了一整週，週末換你休息。去林間走走、到水邊吹風，等太陽慢慢下山。",
+  "designer": "第 6 份",
+  "icon": "battery",
+  "tasks": [
+    {
+      "title": "去森林走走",
+      "hint": "任何步道都算",
+      "type": "CHECKINS",
+      "target": 1,
+      "sport": "HIKE"
+    },
+    {
+      "title": "到水邊吹風",
+      "hint": "任何水上地點打卡 1 次",
+      "type": "CHECKINS",
+      "target": 1,
+      "sport": "WATER"
+    },
+    {
+      "title": "看三次黃昏",
+      "hint": "傍晚 4 點到 7 點之間打卡",
+      "type": "CHECKINS",
+      "target": 3,
+      "hourFrom": 16,
+      "hourTo": 19
+    },
+    {
+      "title": "把週末留給自己",
+      "hint": "同一個週末打卡 2 次，星期六或星期日都算",
+      "type": "CHECKINS",
+      "target": 2,
+      "weekdays": [
+        6,
+        7
+      ],
+      "perWeek": true
+    }
+  ],
+  "badge": {
+    "code": "PACK_RELAX",
+    "name": "充電完成",
+    "description": "完成「慢下來充電」全部任務",
+    "rarity": "RARE",
+    "icon": "battery"
+  },
+  "extraBadges": [
+    {
+      "code": "RELAX_FOREST_CALL",
+      "name": "森林召喚",
+      "description": "登山打卡 20 次",
+      "rarity": "COMMON",
+      "icon": "mountain",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 20,
+        "sport": "HIKE"
+      }
+    }
+  ]
+}

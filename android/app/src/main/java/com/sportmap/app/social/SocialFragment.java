@@ -48,8 +48,9 @@ public class SocialFragment extends Fragment {
             public void onTabReselected(TabLayout.Tab tab) {
             }
         });
+        // 右上角加好友（畫面 36）/ Add friends at the top right (screen 36)
         view.findViewById(R.id.btn_add_friend).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "新增好友功能開發中", Toast.LENGTH_SHORT).show());
+                startActivity(new android.content.Intent(requireContext(), AddFriendActivity.class)));
         if (savedInstanceState == null) {
             show(0);
         }

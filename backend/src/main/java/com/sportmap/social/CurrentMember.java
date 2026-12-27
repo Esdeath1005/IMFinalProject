@@ -29,7 +29,12 @@ public class CurrentMember {
 
     @Transactional
     public Member get() {
-        long userId = CurrentUser.id();
+        return forUser(CurrentUser.id());
+    }
+
+    /** 任一個帳號對應的會員，沒有就建立（接受好友邀請時用）/ The member of any account, created if missing */
+    @Transactional
+    public Member forUser(long userId) {
         return memberRepository.findByUserId(userId).orElseGet(() -> create(userId));
     }
 

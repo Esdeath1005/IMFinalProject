@@ -82,3 +82,41 @@
 1. **第 1 份（登入）**：社群與賽事 API 都要登入（`/api/demo/**` 除外）。`CurrentMember` 依登入 token 找出會員；第一次使用的帳號會自動建立會員。`SocialFriendshipChecker` 實作了 `profile.FriendshipChecker`，隱私設定的「只有好友」會用 `friendships` 判斷。
 2. **第 3 份（打卡）**：使用者在 App 上真的打卡（verified）後，排行榜和團體挑戰就會算進去，不用另外串接。`DemoActivityController` 和排行榜下面的示範卡片只是為了在會議上不到現場也能示範，可以保留或拿掉。
 3. **第 6 份（管理後台）**：可以直接查 `posts`、`comments` 做檢舉處理，`group_ups` 做揪團管理。
+
+## 第二輪（2026-12）：加好友、朋友的獎章、主題包「揪團交朋友」
+
+規格在 `docs/WORK_PACKAGES_2.md` 的「第 5 份」。
+
+| 畫面 | 做什麼 | 後端 |
+|---|---|---|
+| 36 加好友 | 用使用者名稱搜尋（至少 2 個字）、收到的邀請（接受／拒絕）、送出的邀請（取消）、可能認識的人（只列有共同好友的人） | `/api/friends/**`（`FriendController`） |
+| 35 朋友的獎章 | 選朋友、看他已獲得的徽章，篩「我還沒有」「我也有」；點徽章看我的進度、跳到徽章地圖 | 第 4 份的 `GET /api/users/{username}/achievements`，403 顯示「沒有公開徽章」 |
+| 10 排行榜 | 點朋友 → 朋友的獎章；有帳號的好友照他的隱私設定決定要不要上榜 | 排行榜每列多了 `member.username` |
+| 13 發起揪團 | 可以標主題包（`group_ups.pack_code`），列表顯示「主題包：○○」 | `GET /api/groups?pack=friends` |
+| 9／11／14 | 右上角「加好友」 | |
+
+**規則：** 送邀請前檢查 `PrivacyService.canSendFriendRequest` 和 `isBlockedEitherWay`；被封鎖、停用、設成不能搜尋的人不會出現在搜尋。收到邀請、對方接受各發一則 `FRIEND_ACTIVITY` 通知。接受後雙向寫進 `friendships`。
+
+**給其他份：**
+- 第 1 份：`social/SocialGroupJoinCounter.joinedSince(userId, since)` 已經照規格寫好（報名了、集合時間已過才算）。你們在 `goal/` 加上 `GroupJoinCounter` 介面後，在這個類別加上 `implements GroupJoinCounter` 就接上了。
+- 第 4 份：朋友的獎章畫面等你們的 `GET /api/users/{username}/achievements`；還沒好時顯示示範資料並提示。
+- 第 2 份：徽章詳情的「在地圖上看哪些地點有關」用名稱找 `map.BadgeMapActivity`（附 `badge_code`），還沒合併時只提示，不會閃退。
+
+**示範帳號（密碼都是 hiking2026，`DemoFriendSeeder`）：**
+
+| 帳號 | 名字 | 狀態 |
+|---|---|---|
+| zhe_run | 阿哲 | 「我」的好友，有真的打卡，所以有徽章 |
+| mei_sea | 小美 | 同上 |
+| bear_hike | 大熊 | 好友，但徽章設成只有自己看得到（展示隱私） |
+| rain_run | 小雨 | 不是好友，2 位共同好友（展示「用另一個帳號接受」用這個） |
+| river_ogawa | 河岸小川 | 不是好友，3 位共同好友 |
+| shan_shan | 山山 | 不是好友，1 位共同好友 |
+| sea_hai | 阿海 | 不接受好友邀請 |
+| ade_bike | 阿德 | 已經邀請「我」，等著接受 |
+
+**順便修正：** 排行榜的打卡公里改用統計頁的 `stats/CheckinRecord.of`（登山算來回），兩邊數字一致。
+
+**主題包：** `backend/src/main/resources/data/packs/friends.json`「揪團交朋友」，專屬徽章「揪團達人」（史詩），另外兩枚一般徽章「黃昏同行」「中台灣玩家」。
+
+**展示：** 社群右上角加好友 → 搜尋 rain → 送出邀請 → 用 rain_run@example.com 登入接受 → 回到「我」→ 排行榜點阿哲 → 切「我還沒有」→ 點一枚 → 在地圖上看相關地點。點大熊會看到「沒有公開徽章」。

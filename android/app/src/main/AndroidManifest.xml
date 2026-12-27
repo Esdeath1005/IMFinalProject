@@ -37,6 +37,8 @@
         <activity android:name=".footprint.JournalActivity" />
         <activity android:name=".footprint.YearReviewActivity" />
         <activity android:name=".social.GroupDetailActivity" />
+        <activity android:name=".social.FriendBadgesActivity" />
+        <activity android:name=".social.AddFriendActivity" />
         <activity android:name=".social.GroupCreateActivity" />
         <activity android:name=".profile.ProfileEditActivity" />
         <activity android:name=".profile.NotificationsActivity" />

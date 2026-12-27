@@ -18,6 +18,7 @@ public final class SocialModels {
         public String name;
         public String avatarColor;   // 例如 #8E5BB5 / e.g. #8E5BB5
         public boolean me;
+        public String username;     // 登入帳號的使用者名稱，示範好友沒有帳號是 null / Account user name; null without one
 
         public MemberView() {
         }
@@ -104,6 +105,7 @@ public final class SocialModels {
         public int maxMembers;
         public boolean full;
         public boolean joinedByMe;
+        public String packCode;      // 標的主題包，例如 friends / Theme pack such as friends
     }
 
     /** 詳情頁的一列資訊 / One info row on a detail page */
@@ -136,6 +138,7 @@ public final class SocialModels {
         public boolean hostIsMe;
         public String notice;
         public List<CommentView> comments = new ArrayList<>();
+        public String packCode;
     }
 
     /** 發起揪團的表單 / Group-up creation form */
@@ -150,6 +153,7 @@ public final class SocialModels {
         public String level;
         public String scope;
         public String description;
+        public String packCode;      // 不標就是 null / null for none
     }
 
     /** 挑戰的成員貢獻 / A member's contribution */
@@ -192,5 +196,113 @@ public final class SocialModels {
         public String message;
         public String placeName;
         public boolean verified;
+    }
+
+    // ===== 第二輪：好友與獎章 / Round 2: friends and badges =====
+
+    /** 好友 / A friend */
+    public static class FriendView {
+        public long memberId;
+        public String name;
+        public String avatarColor;
+        public String username;
+        public boolean hasAccount;
+
+        public FriendView() {
+        }
+
+        public FriendView(String name, String avatarColor, String username) {
+            this.name = name;
+            this.avatarColor = avatarColor;
+            this.username = username;
+            this.hasAccount = username != null;
+        }
+    }
+
+    /** 搜尋結果、可能認識的人；status：NONE、SENT、RECEIVED、FRIEND / Search hit or suggestion */
+    public static class PersonView {
+        public String username;
+        public String displayName;
+        public String avatarUrl;
+        public int mutualFriends;
+        public boolean canRequest;
+        public String status;
+
+        public PersonView() {
+        }
+
+        public PersonView(String username, String displayName, int mutualFriends, boolean canRequest, String status) {
+            this.username = username;
+            this.displayName = displayName;
+            this.mutualFriends = mutualFriends;
+            this.canRequest = canRequest;
+            this.status = status;
+        }
+    }
+
+    /** 一則好友邀請 / One friend request */
+    public static class RequestView {
+        public long id;
+        public String username;
+        public String displayName;
+        public int mutualFriends;
+        public String when;
+
+        public RequestView() {
+        }
+
+        public RequestView(long id, String username, String displayName, int mutualFriends, String when) {
+            this.id = id;
+            this.username = username;
+            this.displayName = displayName;
+            this.mutualFriends = mutualFriends;
+            this.when = when;
+        }
+    }
+
+    /** 收到的和送出的邀請 / Received and sent requests */
+    public static class RequestsView {
+        public List<RequestView> received = new ArrayList<>();
+        public List<RequestView> sent = new ArrayList<>();
+    }
+
+    /** 送出邀請 / Send-request body */
+    public static class SendRequest {
+        public String username;
+
+        public SendRequest(String username) {
+            this.username = username;
+        }
+    }
+
+    /** 一枚徽章（第 4 份 /api/achievements 的格式）/ One badge, in share 4's /api/achievements format */
+    public static class BadgeView {
+        public String code;
+        public String name;
+        public String description;
+        public String rarityLabel;   // 普通、稀有、史詩、傳說
+        public String icon;
+        public int current;
+        public int target;
+        public boolean earned;
+
+        public BadgeView() {
+        }
+
+        public BadgeView(String code, String name, String description, String rarityLabel, String icon, boolean earned) {
+            this.code = code;
+            this.name = name;
+            this.description = description;
+            this.rarityLabel = rarityLabel;
+            this.icon = icon;
+            this.earned = earned;
+        }
+    }
+
+    /** 徽章清單 / Badge list */
+    public static class AchievementsView {
+        public int earned;
+        public int total;
+        public List<BadgeView> badges = new ArrayList<>();
     }
 }

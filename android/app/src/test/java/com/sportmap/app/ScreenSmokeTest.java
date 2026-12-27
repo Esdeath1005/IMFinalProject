@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -1130,5 +1131,76 @@ public class ScreenSmokeTest {
         assertNotNull(activity.findViewById(R.id.text_finished));
         activity.findViewById(R.id.btn_demo_finish).performClick();
         assertEquals(null, activity.findViewById(R.id.text_finished));
+    }
+
+    // ===== 第二輪第 5 份：加好友、朋友的獎章（後端沒開時用示範資料）/ Round 2 share 5: friends and their badges =====
+
+    @Test
+    public void socialAddFriendButtonOpensAddFriend() {
+        MainActivity activity = openSocial();
+        activity.findViewById(R.id.btn_add_friend).performClick();
+        Intent next = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+        assertEquals(com.sportmap.app.social.AddFriendActivity.class.getName(), next.getComponent().getClassName());
+    }
+
+    @Test
+    public void addFriendSearchSendAndAccept() {
+        com.sportmap.app.social.AddFriendActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.social.AddFriendActivity.class).setup().get();
+        View root = activity.getWindow().getDecorView();
+        ((android.widget.EditText) root.findViewWithTag("friend_search_input")).setText("rain");
+        root.findViewWithTag("friend_search_button").performClick();
+        View add = root.findViewWithTag("friend_add_rain_run");
+        assertNotNull(add);
+        add.performClick();
+        assertTrue(allText(root).contains("取消邀請"));
+        // 接受阿德的邀請 → 出現「看朋友的獎章」/ Accept 阿德 → the badge link appears
+        root.findViewWithTag("friend_accept_ade_bike").performClick();
+        assertNotNull(root.findViewWithTag("friend_accepted_link"));
+    }
+
+    @Test
+    public void friendBadgesFilterAndPrivateFriend() {
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(), com.sportmap.app.social.FriendBadgesActivity.class)
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_USERNAME, "zhe_run")
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_NAME, "阿哲");
+        com.sportmap.app.social.FriendBadgesActivity activity =
+                Robolectric.buildActivity(com.sportmap.app.social.FriendBadgesActivity.class, intent).setup().get();
+        View root = activity.getWindow().getDecorView();
+        assertTrue(allText(root).contains("阿哲 的徽章"));
+        // 切到「我還沒有」：每一列都標「我還沒有」/ "I don't have it": every row is tagged so
+        ViewGroup filter = (ViewGroup) root.findViewWithTag("friend_badge_filter");
+        filter.getChildAt(1).performClick();
+        String list = allText(root.findViewWithTag("friend_badges_list"));
+        assertFalse(list.contains("我也有"));
+        assertTrue(list.contains("我還沒有"));
+
+        Intent bear = new Intent(ApplicationProvider.getApplicationContext(), com.sportmap.app.social.FriendBadgesActivity.class)
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_USERNAME, "bear_hike")
+                .putExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_NAME, "大熊");
+        com.sportmap.app.social.FriendBadgesActivity hidden =
+                Robolectric.buildActivity(com.sportmap.app.social.FriendBadgesActivity.class, bear).setup().get();
+        assertNotNull(hidden.getWindow().getDecorView().findViewWithTag("friend_badges_hidden"));
+    }
+
+    @Test
+    public void leaderboardTapFriendOpensBadges() {
+        MainActivity activity = openSocial();
+        ((TabLayout) activity.findViewById(R.id.social_tabs)).getTabAt(1).select();
+        ShadowLooper.idleMainLooper();
+        activity.getWindow().getDecorView().findViewWithTag("leader_row_阿哲").performClick();
+        Intent next = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+        assertEquals(com.sportmap.app.social.FriendBadgesActivity.class.getName(), next.getComponent().getClassName());
+        assertEquals("zhe_run", next.getStringExtra(com.sportmap.app.social.FriendBadgesActivity.EXTRA_USERNAME));
+    }
+
+    @Test
+    public void groupCreateHasThemePackChips() {
+        GroupCreateActivity activity = Robolectric.buildActivity(GroupCreateActivity.class).setup().get();
+        ViewGroup packs = activity.findViewById(R.id.chips_pack);
+        assertEquals(7, packs.getChildCount());
+        packs.getChildAt(1).performClick();
+        activity.findViewById(R.id.btn_publish).performClick();
+        assertTrue(((TextView) activity.findViewById(R.id.text_published)).getText().toString().contains("揪團交朋友"));
     }
 }

@@ -164,7 +164,8 @@ public class GroupsFragment extends Fragment {
         dot.setBackgroundResource(R.drawable.bg_circle);
         Ui.tintBackground(dot, Sports.color(g.sportType));
         top.addView(dot, new LinearLayout.LayoutParams(Ui.dp(c, 8), Ui.dp(c, 8)));
-        TextView sport = small(Sports.label(g.sportType) + " · " + g.level, R.color.text_secondary);
+        TextView sport = small(Sports.label(g.sportType) + " · " + g.level
+                + (g.packCode == null ? "" : " · 主題包：" + FriendsDemo.packName(g.packCode)), R.color.text_secondary);
         sport.setPadding(Ui.dp(c, 6), 0, 0, 0);
         top.addView(sport, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         String statusText = g.joinedByMe ? "已報名" : full ? "已額滿" : "報名中";

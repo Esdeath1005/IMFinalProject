@@ -19,6 +19,7 @@ import com.sportmap.common.CurrentUser;
 import com.sportmap.place.Place;
 import com.sportmap.place.PlaceRepository;
 import com.sportmap.place.SportType;
+import com.sportmap.stats.CheckinRecord;
 
 /**
  * 啟動時放入社群的示範資料（在 PlaceSeeder 之後執行，因為要用到地點）。
@@ -179,7 +180,8 @@ public class SocialSeeder {
             for (int j = 0; j < places.size() && lit.size() < target; j++) {
                 Place p = places.get((j + i * 5) % places.size());
                 if (lit.add(p.getId())) {
-                    double km = p.getDistanceKm() != null ? p.getDistanceKm() : 5.0;
+                    // 和統計頁同一套公里算法（登山算來回）/ Same distance rule as the stats page
+                    double km = CheckinRecord.of(0, 0, p, LocalDateTime.now(), null, null, null, true).distanceKm();
                     record(name, p, km, today.minusDays(40 + k * 11L).atTime(8, 0), true);
                     k++;
                 }
@@ -195,26 +197,31 @@ public class SocialSeeder {
     // ---------- 揪團 / Group-ups ----------
 
     private void seedGroups() {
-        GroupUp g1 = group(SportType.HIKE, "12/20 七星山日出團", LocalDateTime.of(2026, 12, 20, 4, 30), "小油坑停車場",
+        // 日期跟著第一次啟動的日子走：下個週六、週日開始，展示時一定是「接下來」的揪團
+        // Dates follow the first start: from the coming weekend, so the demo always shows upcoming group-ups
+        LocalDate saturday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.SATURDAY));
+        GroupUp g1 = group(SportType.HIKE, "七星山日出團", saturday.plusDays(1).atTime(4, 30), "小油坑停車場",
                 "新手友善", 10, "阿哲", "好友");
         g1.endNote = "約 09:00 下山";
         g1.levelNote = "爬升約 450 m";
         g1.route = "小油坑 → 七星主峰 → 東峰，來回 3.8 km";
         g1.placeName = "七星山";
         g1.description = "請攜帶頭燈與保暖衣物。山上清晨約 8°C，下雨會在前一天晚上 8 點通知取消。";
+        g1.packCode = "friends";
         joinAll(groupRepository.save(g1), "阿哲", "小美", "大熊", "小安", "阿凱", "Mia");
         commentRepository.save(new Comment(null, g1, members.get("小美"), "可以從台北車站共乘嗎？", LocalDateTime.now().minusHours(20)));
         commentRepository.save(new Comment(null, g1, members.get("阿哲"), "可以！我 03:40 從北車出發，還有 2 個位子。", LocalDateTime.now().minusHours(19)));
 
-        GroupUp g2 = group(SportType.RUN, "大佳河濱週六晨跑 10K", LocalDateTime.of(2026, 12, 19, 6, 0), "大佳河濱公園入口",
+        GroupUp g2 = group(SportType.RUN, "大佳河濱週六晨跑 10K", saturday.atTime(6, 0), "大佳河濱公園入口",
                 "配速 6 分", 15, "小美", "所有人");
         g2.endNote = "約 07:30 結束";
         g2.route = "大佳河濱 → 美堤 → 折返，共 10 km";
         g2.placeName = "大佳河濱路跑";
         g2.description = "跑完一起去吃早餐，配速跟不上也沒關係，會有人陪跑。";
+        g2.packCode = "office";
         joinAll(groupRepository.save(g2), "小美", "阿哲", "志明", "春嬌", "阿德", "佳佳", "小陳", "阿玲", "建宏");
 
-        GroupUp g3 = group(SportType.BIKE, "日月潭環湖慢騎", LocalDateTime.of(2026, 12, 26, 8, 0), "向山遊客中心",
+        GroupUp g3 = group(SportType.BIKE, "日月潭環湖慢騎", saturday.plusDays(7).atTime(8, 0), "向山遊客中心",
                 "中等", 12, "阿凱", "我的社團");
         g3.endNote = "約 12:00 結束";
         g3.route = "向山 → 伊達邵 → 水社，環湖 30 km";
@@ -222,12 +229,13 @@ public class SocialSeeder {
         g3.description = "可以現場租車，請先在群組登記車型。";
         joinAll(groupRepository.save(g3), "阿凱", "阿哲", "小美", "大熊", "小安", "Mia", "老王", "志明", "春嬌", "阿德", "佳佳", "小陳");
 
-        GroupUp g4 = group(SportType.WATER, "小琉球浮潛一日團", LocalDateTime.of(2027, 1, 2, 9, 0), "東港碼頭",
+        GroupUp g4 = group(SportType.WATER, "小琉球浮潛一日團", saturday.plusDays(14).atTime(9, 0), "東港碼頭",
                 "需會游泳", 8, "Mia", "所有人");
         g4.endNote = "約 16:00 回到東港";
         g4.route = "東港搭船 → 花瓶岩 → 美人洞浮潛點";
         g4.placeName = "小琉球浮潛";
         g4.description = "浮潛裝備由店家提供，請自備防曬與毛巾。";
+        g4.packCode = "friends";
         joinAll(groupRepository.save(g4), "Mia", "雅婷", "宗翰");
     }
 

@@ -47,6 +47,7 @@ public class GroupCreateActivity extends BaseActivity {
     private int sport = 0;
     private int level = 1;
     private int scope = 0;
+    private int pack = 0;              // 0 = 不標主題包 / 0 = no theme pack
     private boolean published = false;
     private boolean online = false;    // 地點清單有從後端載入，代表後端連得到 / Places loaded, so the backend is up
     private boolean sending = false;
@@ -59,6 +60,11 @@ public class GroupCreateActivity extends BaseActivity {
         fillChips(findViewById(R.id.chips_sport), SPORT_LABELS, 0, i -> sport = i);
         fillChips(findViewById(R.id.chips_level), LEVEL_LABELS, 1, i -> level = i);
         fillChips(findViewById(R.id.chips_scope), SCOPE_LABELS, 0, i -> scope = i);
+        // 主題包：第一個是「不標」/ Theme pack: the first chip means none
+        String[] packs = new String[FriendsDemo.PACK_NAMES.length + 1];
+        packs[0] = "不標";
+        System.arraycopy(FriendsDemo.PACK_NAMES, 0, packs, 1, FriendsDemo.PACK_NAMES.length);
+        fillChips(findViewById(R.id.chips_pack), packs, 0, i -> pack = i);
 
         MaterialAutoCompleteTextView place = findViewById(R.id.dropdown_place);
         String[] places = {"合歡山主峰（南投縣）", "七星山（台北市）", "日月潭環湖（南投縣）"};
@@ -128,6 +134,7 @@ public class GroupCreateActivity extends BaseActivity {
         r.level = LEVEL_LABELS[level];
         r.scope = SCOPE_LABELS[scope];
         r.description = text(R.id.edit_description);
+        r.packCode = pack == 0 ? null : FriendsDemo.PACK_CODES[pack - 1];
         sending = true;
         ApiCalls.send(api.createGroup(r), this, this::alive, created -> {
             sending = false;
@@ -175,7 +182,8 @@ public class GroupCreateActivity extends BaseActivity {
         findViewById(R.id.btn_restart).setVisibility(published && !online ? View.VISIBLE : View.GONE);
         ((MaterialButton) findViewById(R.id.btn_publish)).setText(published ? "回到揪團列表" : "發布揪團");
         CharSequence name = ((TextView) findViewById(R.id.edit_name)).getText();
-        ((TextView) findViewById(R.id.text_published)).setText(name + " · 上限 " + max + " 人\n已通知"
+        ((TextView) findViewById(R.id.text_published)).setText(name + " · 上限 " + max + " 人"
+                + (pack == 0 ? "" : " · 主題包：" + FriendsDemo.PACK_NAMES[pack - 1]) + "\n已通知"
                 + SCOPE_NOTIFIED[scope] + "，有人報名會通知你。");
     }
 }

@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.sportmap.auth.User;
+import com.sportmap.auth.UserRepository;
+import com.sportmap.common.CurrentUser;
+import com.sportmap.profile.PrivacyService;
 import com.sportmap.social.SocialDtos.LeaderboardView;
 import com.sportmap.social.SocialDtos.MemberView;
 import com.sportmap.social.SocialDtos.RankRow;
@@ -38,9 +42,14 @@ public class LeaderboardController {
     private final SocialActivities activities;
     private final FriendshipRepository friendshipRepository;
     private final CurrentMember currentMember;
+    private final PrivacyService privacyService;
+    private final UserRepository userRepository;
 
     public LeaderboardController(SocialActivities activities, FriendshipRepository friendshipRepository,
-                                 CurrentMember currentMember) {
+                                 CurrentMember currentMember, PrivacyService privacyService,
+                                 UserRepository userRepository) {
+        this.privacyService = privacyService;
+        this.userRepository = userRepository;
         this.activities = activities;
         this.friendshipRepository = friendshipRepository;
         this.currentMember = currentMember;
@@ -54,7 +63,12 @@ public class LeaderboardController {
         // 好友圈＝我＋我的好友 / Friend circle = me plus my friends
         List<Member> circle = new ArrayList<>();
         circle.add(me);
-        friendshipRepository.findByMember(me).forEach(f -> circle.add(f.friend));
+        for (Friendship f : friendshipRepository.findByMember(me)) {
+            // 有帳號的好友照他的隱私設定決定要不要出現在排行榜 / Friends with an account follow their privacy setting
+            if (f.friend.userId == null || privacyService.showOnLeaderboard(f.friend.userId, CurrentUser.id())) {
+                circle.add(f.friend);
+            }
+        }
 
         LocalDate today = LocalDate.now();
         Map<Long, Double> value = new HashMap<>();
@@ -93,7 +107,10 @@ public class LeaderboardController {
         for (int i = 0; i < order.size(); i++) {
             Member m = order.get(i);
             double v = round1(value.getOrDefault(m.id, 0.0));
-            rows.add(new RankRow(i + 1, MemberView.of(m), v, label(v, places)));
+            // 有帳號的人附上使用者名稱，App 點了可以看他的獎章 / Add the user name so the app can open their badges
+            String username = m.userId == null ? null
+                    : userRepository.findById(m.userId).map(User::getUsername).orElse(null);
+            rows.add(new RankRow(i + 1, MemberView.of(m).withUsername(username), v, label(v, places)));
         }
 
         // 提示：還差多少超越前一名 / Tip: how much more to pass the person ahead

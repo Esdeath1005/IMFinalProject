@@ -1,0 +1,23 @@
+{
+  "code": "friends",
+  "version": 1,
+  "name": "揪團交朋友",
+  "audience": "給想認識運動夥伴的人",
+  "story": "一個人運動容易放棄。報名一團、認識新朋友，一起把地圖點亮。",
+  "designer": "第 5 份",
+  "icon": "flag",
+  "tasks": [
+    { "title": "參加揪團", "hint": "在社群報名，集合時間過了就算", "type": "GROUP_JOIN", "target": 2 },
+    { "title": "秀姑巒溪泛舟打卡", "hint": "指定地點，最適合一群人去", "type": "CHECKINS", "target": 1, "places": ["秀姑巒溪泛舟"] },
+    { "title": "小琉球浮潛打卡", "hint": "指定地點", "type": "CHECKINS", "target": 1, "places": ["小琉球浮潛"] },
+    { "title": "週末打卡", "hint": "星期六、日，任何地點", "type": "CHECKINS", "target": 4, "weekdays": [6, 7] },
+    { "title": "體驗不同運動", "hint": "登山、水上、路跑、自行車任選", "type": "SPORTS", "target": 3 }
+  ],
+  "badge": { "code": "PACK_FRIENDS", "name": "揪團達人", "description": "完成「揪團交朋友」全部任務", "rarity": "EPIC", "icon": "flag" },
+  "extraBadges": [
+    { "code": "DUSK_BUDDY", "name": "黃昏同行", "description": "下午 4 點到 7 點之間打卡 3 次", "rarity": "COMMON", "icon": "sun",
+      "rule": { "type": "CHECKINS", "target": 3, "hourFrom": 16, "hourTo": 19 } },
+    { "code": "CENTRAL_PAL", "name": "中台灣玩家", "description": "在中部去過 5 個不同的地點", "rarity": "RARE", "icon": "pin",
+      "rule": { "type": "PLACES", "target": 5, "region": "CENTRAL" } }
+  ]
+}

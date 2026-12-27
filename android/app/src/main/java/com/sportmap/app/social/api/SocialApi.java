@@ -56,6 +56,9 @@ public interface SocialApi {
     @GET("api/groups")
     Call<List<GroupSummary>> groups(@Query("sport") String sport);
 
+    @GET("api/groups")
+    Call<List<GroupSummary>> groupsOfPack(@Query("pack") String pack);
+
     @GET("api/groups/{id}")
     Call<GroupDetail> group(@Path("id") long id);
 
@@ -86,4 +89,39 @@ public interface SocialApi {
 
     @POST("api/demo/reset")
     Call<DemoResult> demoReset();
+
+    // ----- 第二輪：好友（FriendController）/ Round 2: friends -----
+
+    @GET("api/friends")
+    Call<List<SocialModels.FriendView>> friends();
+
+    @GET("api/friends/search")
+    Call<List<SocialModels.PersonView>> searchPeople(@Query("q") String q);
+
+    @GET("api/friends/suggestions")
+    Call<List<SocialModels.PersonView>> suggestions();
+
+    @GET("api/friends/requests")
+    Call<SocialModels.RequestsView> friendRequests();
+
+    @POST("api/friends/requests")
+    Call<SocialModels.RequestsView> sendFriendRequest(@Body SocialModels.SendRequest body);
+
+    @POST("api/friends/requests/{id}/accept")
+    Call<SocialModels.RequestsView> acceptFriendRequest(@Path("id") long id);
+
+    @POST("api/friends/requests/{id}/decline")
+    Call<SocialModels.RequestsView> declineFriendRequest(@Path("id") long id);
+
+    @DELETE("api/friends/requests/{id}")
+    Call<SocialModels.RequestsView> cancelFriendRequest(@Path("id") long id);
+
+    // ----- 徽章（第 4 份的 API）/ Badges (share 4's API) -----
+
+    @GET("api/achievements")
+    Call<SocialModels.AchievementsView> myAchievements();
+
+    // 別人的徽章：不公開時回 403 / Someone else's badges; 403 when they are private
+    @GET("api/users/{username}/achievements")
+    Call<SocialModels.AchievementsView> userAchievements(@Path("username") String username);
 }

@@ -5,7 +5,7 @@
   "audience": "給需要喘口氣的人",
   "story": "忙了一整週，週末換你休息。去林間走走、到水邊吹風，等太陽慢慢下山。",
   "designer": "第 6 份",
-  "icon": "wave",
+  "icon": "battery",
   "tasks": [
     {
       "title": "往山上走",
@@ -46,118 +46,19 @@
     "name": "充電完成",
     "description": "完成「慢下來充電」全部任務",
     "rarity": "RARE",
-    "icon": "wave"
+    "icon": "battery"
   },
   "extraBadges": [
     {
-      "code": "RELAX_WATER_1",
-      "name": "浪花初見",
-      "description": "去過 1 個水上地點",
-      "rarity": "COMMON",
-      "icon": "wave",
-      "rule": {
-        "type": "PLACES",
-        "target": 1,
-        "sport": "WATER"
-      }
-    },
-    {
-      "code": "RELAX_WATER_2",
-      "name": "聽浪人",
-      "description": "去過 3 個不同的水上地點",
-      "rarity": "RARE",
-      "icon": "wave",
-      "rule": {
-        "type": "PLACES",
-        "target": 3,
-        "sport": "WATER"
-      }
-    },
-    {
-      "code": "RELAX_WATER_3",
-      "name": "海潮知己",
-      "description": "去過 6 個不同的水上地點",
-      "rarity": "EPIC",
-      "icon": "wave",
-      "rule": {
-        "type": "PLACES",
-        "target": 6,
-        "sport": "WATER"
-      }
-    },
-    {
-      "code": "RELAX_FOREST_1",
-      "name": "林間散步",
-      "description": "登山打卡 1 次",
+      "code": "RELAX_FOREST_CALL",
+      "name": "森林召喚",
+      "description": "登山打卡 4 次",
       "rarity": "COMMON",
       "icon": "mountain",
       "rule": {
         "type": "CHECKINS",
-        "target": 1,
+        "target": 4,
         "sport": "HIKE"
-      }
-    },
-    {
-      "code": "RELAX_FOREST_2",
-      "name": "森呼吸",
-      "description": "登山打卡 5 次",
-      "rarity": "RARE",
-      "icon": "mountain",
-      "rule": {
-        "type": "CHECKINS",
-        "target": 5,
-        "sport": "HIKE"
-      }
-    },
-    {
-      "code": "RELAX_FOREST_3",
-      "name": "巨木之友",
-      "description": "登山打卡 12 次",
-      "rarity": "EPIC",
-      "icon": "mountain",
-      "rule": {
-        "type": "CHECKINS",
-        "target": 12,
-        "sport": "HIKE"
-      }
-    },
-    {
-      "code": "RELAX_SUNSET_1",
-      "name": "初見晚霞",
-      "description": "傍晚 4 點到 7 點之間打卡 1 次",
-      "rarity": "COMMON",
-      "icon": "sun",
-      "rule": {
-        "type": "CHECKINS",
-        "target": 1,
-        "hourFrom": 16,
-        "hourTo": 19
-      }
-    },
-    {
-      "code": "RELAX_SUNSET_2",
-      "name": "追夕陽的人",
-      "description": "傍晚 4 點到 7 點之間打卡 5 次",
-      "rarity": "RARE",
-      "icon": "sun",
-      "rule": {
-        "type": "CHECKINS",
-        "target": 5,
-        "hourFrom": 16,
-        "hourTo": 19
-      }
-    },
-    {
-      "code": "RELAX_SUNSET_3",
-      "name": "夕陽收藏家",
-      "description": "傍晚 4 點到 7 點之間打卡 15 次",
-      "rarity": "EPIC",
-      "icon": "sun",
-      "rule": {
-        "type": "CHECKINS",
-        "target": 15,
-        "hourFrom": 16,
-        "hourTo": 19
       }
     }
   ]

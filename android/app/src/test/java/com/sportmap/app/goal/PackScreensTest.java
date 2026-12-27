@@ -181,6 +181,17 @@ public class PackScreensTest {
         assertTrue(allText(openDetail("body").findViewById(R.id.page_content)).contains("已經下架"));
     }
 
+    /** 沒註冊的畫面在手機上一點就閃退，但其他測試抓不到 / An unregistered screen crashes on a phone, which other tests miss */
+    @Test
+    public void screensAreRegisteredInTheManifest() throws Exception {
+        android.content.Context c = ApplicationProvider.getApplicationContext();
+        for (Class<?> screen : new Class<?>[]{PacksActivity.class, PackDetailActivity.class}) {
+            android.content.pm.ActivityInfo info =
+                    c.getPackageManager().getActivityInfo(new android.content.ComponentName(c, screen), 0);
+            assertFalse(info.exported);
+        }
+    }
+
     /** 每個圖示代碼都有圖；沒看過的代碼用星星 / Known icon keys resolve; unknown ones become a star */
     @Test
     public void icons() {

@@ -1,6 +1,6 @@
 # 足跡明信片：規格、資料表與 API
 
-**狀態：提案，還沒開始寫程式。** 還沒有人認領。第 1 階段的原型畫面已經做好：https://claude.ai/artifact/FUzeiciqUViqRsN4oGYtzf （私人連結，原始檔在 `docs/ui/proposals/postcards/`）。要先決定的事在第一節。
+**狀態：第 1 階段的後端已完成（2026-12-28，`backend/…/postcard/`），App 還沒寫。** App 和第 2、3 階段還沒有人認領。第 1 階段的原型畫面已經做好：https://claude.ai/artifact/FUzeiciqUViqRsN4oGYtzf （私人連結，原始檔在 `docs/ui/proposals/postcards/`）。要先決定的事在第一節。
 
 一句話：在親自到達的地點寄出一張數位明信片，郵戳由通過驗證的打卡產生，代表「我真的在這裡」。
 
@@ -144,6 +144,8 @@
 | `opened_at` | DATETIME，可空 | 收件人第一次打開 |
 | `hidden_at` | DATETIME，可空 | 被後台下架的時間 |
 
+第 1 階段實際的表：多一欄 `deliver_after`（選了哪種送達時間），`anonymous` 和 `hidden_at` 等第 2 階段再加。第 2 階段加 `anonymous` 時要能是空的，不然已經有資料的表加不上去。
+
 ### `road_reports`：路況快報
 
 | 欄位 | 型別 | 說明 |
@@ -185,6 +187,16 @@
 
 ## 六、API
 
+**已完成（第 1 階段）：** `POST /api/postcards`、`/inbox`、`/sent`、`/{id}`、`/{id}/photo`，以及展示用的 `POST /api/demo/postcards/fast-forward?days=366`（只快轉自己的明信片，要帶 token）。其他列是第 2、3 階段，還沒做。
+
+App 串接要注意：
+- `data` 這一段的 Content-Type 要是 `application/json`；`photo` 只收 JPG、PNG。
+- 照片要先轉正再上傳，後端會重新存檔（長邊最多 1600）並去掉 EXIF，方向資訊也會不見。
+- 時間都是台灣時間、沒有時區。拍攝時間可以比後端快最多 5 分鐘，因為手機時鐘可能不準〔補〕。
+- 斷線重送是安全的：打卡、寄法、收件人、拍攝時間和文字都一樣時，回傳原本那張，不會寄兩次〔補〕。
+- 運送中的信封多了 `deliverAfter`；「下次回到這裡」的 `deliverAt` 是 null。
+- 已送達的多了 `recipient` 和 `deliveredAt`，寄件匣可以用 `openedAt` 顯示「已讀」。
+
 錯誤用 `common/ApiException`，格式是 `{code, message, details}`。
 
 | 方法 | 路徑 | 登入 | 做什麼 |
@@ -224,6 +236,11 @@
 | 422 | `SEND_WINDOW_CLOSED` | 超過 2 小時 |
 | 422 | `PHOTO_NOT_ON_SITE` | 照片時間或位置不對 |
 | 403 | `NOT_FRIENDS` | 不是好友，或已封鎖（兩種回同一個訊息，不讓對方知道被封鎖） |
+| 422 | `REPLY_NOT_ALLOWED` | 回的不是自己收到的，或收件人不是原寄件人 |
+| 400 | `PHOTO_REQUIRED`、`PHOTO_INVALID` | 沒有照片，或讀不出來 |
+| 400 | `RECIPIENT_REQUIRED`、`DELIVER_AFTER_REQUIRED`、`VALIDATION_FAILED` 等 | 欄位沒填或不能一起填 |
+| 400 | `DELIVERY_TYPE_NOT_OPEN` | 選了還沒開放的 `SHELF` |
+| 403 | `IN_TRANSIT` | 運送中就要看照片 |
 | 409 | `SHELF_LIMIT` | 今天在這裡已經留了 3 張 |
 
 ### 收到
@@ -296,7 +313,7 @@
 |---|---|
 | 打卡完成頁加「寄明信片」按鈕，並傳入打卡 id | 第 3 份 |
 | 地點詳情加明信片架和路況快報的入口；補準座標 | 第 2 份 |
-| `NotificationType` 加 `POSTCARD`，App 通知中心加圖示；「我的」加「明信片」入口 | 第 1 份 |
+| `NotificationType` 加 `POSTCARD`（現在先用 `FRIEND_ACTIVITY` 和 `SYSTEM`）。**注意：** MySQL 把這欄建成 `ENUM`，加新類型後舊的資料表不會自動更新，存通知會失敗；每台電腦都要先執行 `ALTER TABLE notifications MODIFY type VARCHAR(20) NOT NULL`，`notification_preferences` 也要檢查。App 通知中心加圖示；「我的」加「明信片」入口 | 第 1 份 |
 | 後台選單與登入 | 第 6 份（登入要等第 1 份的 `users.role`） |
 | `AndroidManifest.xml` 註冊畫面；開相機需要的 `FileProvider`；手寫風字體檔（要確認授權） | 組長 |
 | 年度回顧加「今年寄出的明信片」（年度回顧現在還是示範資料） | 第 3 份 |

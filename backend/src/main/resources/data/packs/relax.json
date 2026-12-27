@@ -8,8 +8,15 @@
   "icon": "wave",
   "tasks": [
     {
+      "title": "去水邊放空",
+      "hint": "去過 3 個不同的水上地點",
+      "type": "PLACES",
+      "target": 3,
+      "sport": "WATER"
+    },
+    {
       "title": "走一趟拉拉山巨木步道",
-      "hint": "指定地點，在千年巨木下慢慢走",
+      "hint": "指定地點，在巨木下慢慢走",
       "type": "CHECKINS",
       "target": 1,
       "places": [
@@ -17,20 +24,12 @@
       ]
     },
     {
-      "title": "騎十七公里海岸線",
-      "hint": "指定地點，邊騎邊看海",
+      "title": "看一次黃昏",
+      "hint": "傍晚 4 點到 7 點之間打卡",
       "type": "CHECKINS",
-      "target": 1,
-      "places": [
-        "十七公里海岸線"
-      ]
-    },
-    {
-      "title": "去水邊放空",
-      "hint": "任何水上地點",
-      "type": "CHECKINS",
-      "target": 2,
-      "sport": "WATER"
+      "target": 3,
+      "hourFrom": 16,
+      "hourTo": 19
     },
     {
       "title": "週末出門走走",
@@ -43,26 +42,113 @@
       ]
     },
     {
-      "title": "換個輕鬆的地方",
-      "hint": "難度「入門」的不同地點",
-      "type": "PLACES",
-      "target": 3,
-      "difficulty": "入門"
+      "title": "騎十七公里海岸線",
+      "hint": "指定地點，邊騎邊吹海風",
+      "type": "CHECKINS",
+      "target": 1,
+      "places": [
+        "十七公里海岸線"
+      ]
     }
   ],
   "badge": {
     "code": "PACK_RELAX",
-    "name": "充飽電了",
+    "name": "充電完成",
     "description": "完成「慢下來充電」全部任務",
-    "rarity": "RARE",
+    "rarity": "EPIC",
     "icon": "wave"
   },
   "extraBadges": [
     {
-      "code": "SUNSET_CHASER",
+      "code": "RELAX_WATER_1",
+      "name": "浪花初見",
+      "description": "去過 1 個水上地點",
+      "rarity": "COMMON",
+      "icon": "wave",
+      "rule": {
+        "type": "PLACES",
+        "target": 1,
+        "sport": "WATER"
+      }
+    },
+    {
+      "code": "RELAX_WATER_2",
+      "name": "聽浪人",
+      "description": "去過 3 個不同的水上地點",
+      "rarity": "RARE",
+      "icon": "wave",
+      "rule": {
+        "type": "PLACES",
+        "target": 3,
+        "sport": "WATER"
+      }
+    },
+    {
+      "code": "RELAX_WATER_3",
+      "name": "海潮知己",
+      "description": "去過 6 個不同的水上地點",
+      "rarity": "EPIC",
+      "icon": "wave",
+      "rule": {
+        "type": "PLACES",
+        "target": 6,
+        "sport": "WATER"
+      }
+    },
+    {
+      "code": "RELAX_FOREST_1",
+      "name": "林間散步",
+      "description": "登山打卡 1 次",
+      "rarity": "COMMON",
+      "icon": "mountain",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 1,
+        "sport": "HIKE"
+      }
+    },
+    {
+      "code": "RELAX_FOREST_2",
+      "name": "森呼吸",
+      "description": "登山打卡 5 次",
+      "rarity": "RARE",
+      "icon": "mountain",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 5,
+        "sport": "HIKE"
+      }
+    },
+    {
+      "code": "RELAX_FOREST_3",
+      "name": "巨木之友",
+      "description": "登山打卡 12 次",
+      "rarity": "EPIC",
+      "icon": "mountain",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 12,
+        "sport": "HIKE"
+      }
+    },
+    {
+      "code": "RELAX_SUNSET_1",
+      "name": "初見晚霞",
+      "description": "傍晚 4 點到 7 點之間打卡 1 次",
+      "rarity": "COMMON",
+      "icon": "sun",
+      "rule": {
+        "type": "CHECKINS",
+        "target": 1,
+        "hourFrom": 16,
+        "hourTo": 19
+      }
+    },
+    {
+      "code": "RELAX_SUNSET_2",
       "name": "追夕陽的人",
       "description": "傍晚 4 點到 7 點之間打卡 5 次",
-      "rarity": "COMMON",
+      "rarity": "RARE",
       "icon": "sun",
       "rule": {
         "type": "CHECKINS",
@@ -72,15 +158,16 @@
       }
     },
     {
-      "code": "TIDE_LISTENER",
-      "name": "聽浪人",
-      "description": "去過 3 個不同的水上地點",
-      "rarity": "COMMON",
-      "icon": "wave",
+      "code": "RELAX_SUNSET_3",
+      "name": "夕陽收藏家",
+      "description": "傍晚 4 點到 7 點之間打卡 15 次",
+      "rarity": "EPIC",
+      "icon": "sun",
       "rule": {
-        "type": "PLACES",
-        "target": 3,
-        "sport": "WATER"
+        "type": "CHECKINS",
+        "target": 15,
+        "hourFrom": 16,
+        "hourTo": 19
       }
     }
   ]

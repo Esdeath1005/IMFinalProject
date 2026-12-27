@@ -52,12 +52,12 @@
     {
       "code": "RELAX_FOREST_CALL",
       "name": "森林召喚",
-      "description": "登山打卡 4 次",
+      "description": "登山打卡 20 次",
       "rarity": "COMMON",
       "icon": "mountain",
       "rule": {
         "type": "CHECKINS",
-        "target": 4,
+        "target": 20,
         "sport": "HIKE"
       }
     }

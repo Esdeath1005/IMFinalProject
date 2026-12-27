@@ -1,0 +1,22 @@
+{
+  "code": "body",
+  "version": 1,
+  "name": "體態鍛鍊",
+  "audience": "給有在動、想變強的人",
+  "story": "變強不靠一次拚命。用一個月爬山、跑步、騎車，讓運動變成習慣。",
+  "designer": "第 1 份",
+  "icon": "target",
+  "tasks": [
+    { "title": "一週運動 3 次", "hint": "同一週內打卡，任何運動", "type": "CHECKINS", "target": 3, "perWeek": true },
+    { "title": "登山累積爬升", "hint": "例如七星山一次 320 m", "type": "CLIMB_M", "target": 900, "sport": "HIKE" },
+    { "title": "累積公里", "hint": "任何運動，登山算來回", "type": "DISTANCE_KM", "target": 50 },
+    { "title": "嘗試不同運動", "hint": "登山、水上、路跑、自行車任選 3 種", "type": "SPORTS", "target": 3 }
+  ],
+  "badge": { "code": "PACK_BODY", "name": "全能鍛鍊者", "description": "完成「體態鍛鍊」全部任務", "rarity": "RARE", "icon": "target" },
+  "extraBadges": [
+    { "code": "DAWN_HIKER", "name": "晨光登山客", "description": "早上 4～8 點登山打卡 3 次", "rarity": "COMMON", "icon": "mountain",
+      "rule": { "type": "CHECKINS", "target": 3, "sport": "HIKE", "hourFrom": 4, "hourTo": 8 } },
+    { "code": "RUN_100", "name": "百里跑者", "description": "路跑累積 100 km", "rarity": "RARE", "icon": "run",
+      "rule": { "type": "DISTANCE_KM", "target": 100, "sport": "RUN" } }
+  ]
+}

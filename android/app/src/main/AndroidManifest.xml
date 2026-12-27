@@ -62,5 +62,8 @@
         <activity android:name=".trip.TripPlanActivity" />
         <activity android:name=".trip.TripLiveActivity" />
         <activity android:name=".event.EventDetailActivity" />
+        <!-- 運動清單（第二輪第 1 份）/ Theme packs (round 2, share 1) -->
+        <activity android:name=".goal.PacksActivity" />
+        <activity android:name=".goal.PackDetailActivity" />
     </application>
 </manifest>

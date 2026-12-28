@@ -23,5 +23,5 @@
 - 任務不比速度，也不比距離，重點是早起、規律和有伴。
 - 原本想放砂卡礑步道和拉拉山巨木步道，2026-12-27 確認兩條都沒有開放，所以改成平坦的水岸路線。
 - 時間條件不含結束的那個整點：早上 6 點到 10 點是 06:00～09:59。
-- 專屬徽章圖示是新的熱茶圖示 `android/app/src/main/res/drawable/ic_pack_senior.xml`，代碼 `tea`，需要第 4 份登記進 `AchievementsFragment.iconRes`。
+- 專屬徽章圖示是新的熱茶圖示 `android/app/src/main/res/drawable/ic_pack_tea.xml`，代碼 `tea`。檔名要用圖示代碼，運動清單（`goal/PackUi`）才找得到；成就頁需要第 4 份登記進 `AchievementsFragment.iconRes`。
 - 徽章代碼 PACK_SENIOR、SENIOR_MORNING_WALK、SENIOR_FIVE_COUNTIES，和 GamificationSeeder 現有的徽章不重複。

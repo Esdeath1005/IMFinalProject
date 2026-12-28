@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>明信片正反面</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+.flip{transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+@media (prefers-reduced-motion:reduce){.flip{transition:none}}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="PostcardInbox.dc.html" aria-label="返回收件匣" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">{{title}}</h1><span style="font-size: 12px; color: #5E6658; padding-right: 8px">示範資料</span></header>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 86px; padding: 12px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 20px; line-height: 1.5; font-weight: 700">{{lead}}</p>
+<div style="height: 236px; perspective: 1200px"><div class="flip" style="position: relative; width: 350px; height: 236px; transform-style: preserve-3d; transform: {{turn}}">
+<div aria-hidden="{{frontHidden}}" style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden"><dc-import name="Postcard" scene="{{ scene }}" side="front" hint-size="350px,236px"></dc-import></div>
+<div aria-hidden="{{backHidden}}" style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg)"><dc-import name="Postcard" scene="{{ scene }}" side="back" message="{{ message }}" hand="{{ hand }}" to="{{ to }}" from="{{ sender }}" hint-size="350px,236px"></dc-import></div>
+</div></div>
+<button type="button" onClick="{{flip}}" style="align-self: center; height: 44px; padding: 0 22px; border-radius: 22px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4"></path></svg>{{flipLabel}}</button>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 4px 14px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4"><div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: {{f.line}}; font-size: 14px"><span style="flex: none; width: 72px; color: #5E6658">{{f.k}}</span><span style="flex: 1">{{f.v}}</span></div></sc-for>
+</div>
+<span style="align-self: flex-start; font-size: 12px; padding: 4px 12px; border-radius: 12px; background: #DDE7D2; color: #1F3B26">GPS 已驗證・本人在現場寄出</span>
+<sc-if value="{{asked}}" hint-placeholder-val="{{ false }}"><div aria-live="polite" style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px"><p style="margin: 0; font-size: 15px; font-weight: 700">到現場才能回信</p><p style="margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: #5E6658">在任何一個地點完成 GPS 打卡，就能寫一張明信片回給{{sender}}。</p></div></sc-if>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; display: flex; gap: 10px; background: #F4F0E6">
+<sc-if value="{{askReply}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{reply}}" style="flex: 1; height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700">回一張明信片</button></sc-if>
+<sc-if value="{{goOut}}" hint-placeholder-val="{{ false }}"><a href="Main.dc.html" style="flex: 1; height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">挑一個地點出發</a></sc-if>
+<sc-if value="{{isSelf}}" hint-placeholder-val="{{ false }}"><a href="PlaceDetail.dc.html" style="flex: 1; height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">再去一次合歡山主峰</a></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"which":{"editor":"enum","options":["bear","mei","self"],"default":"bear"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { back: false, asked: false }; }
+  renderVals() {
+    const D = {
+      bear: { scene: 'xueshan', sender: '大熊', to: '山林小徑', hand: true, title: '大熊的明信片', lead: '你收到一張來自 3886 公尺的明信片', message: '清晨四點從三六九出發，圈谷還有殘雪。站上來的時候太陽剛好出來，第一個想到要寫給你。', facts: [['地點', '雪山主峰（台中市）'], ['海拔', '3886 m'], ['日期', '2026.12.26'], ['天氣', '多雲 1°C']] },
+      mei: { scene: 'liuqiu', sender: '小美', to: '山林小徑', hand: true, title: '小美的明信片', lead: '小美從小琉球浮潛寄了一張明信片給你', message: '今天看到三隻海龜！水很清楚。你老是往山上跑，下次換我帶你下水。', facts: [['地點', '小琉球浮潛（屏東縣）'], ['日期', '2026.08.15'], ['天氣', '晴 30°C']] },
+      self: { scene: 'hehuan', sender: '一年前的自己', to: '未來的自己', hand: true, title: '給自己的明信片', lead: '一年前的你，在合歡山主峰寫了一張明信片給你', message: '今天第四次上來，腳沒有第一次那麼抖了。一年後的我，還有在爬山嗎？', facts: [['地點', '合歡山主峰（南投縣）'], ['海拔', '3417 m'], ['寄出', '2026.12.28・晴 3°C'], ['送達', '2027.12.28']] },
+    };
+    const which = this.props.which ?? 'bear', d = D[which] || D.bear, s = this.state, self = which === 'self';
+    return { ...d, facts: d.facts.map(([k, v], i) => ({ k, v, line: i < d.facts.length - 1 ? '1px solid #EEE8DA' : '0' })),
+      turn: s.back ? 'rotateY(180deg)' : 'rotateY(0deg)', frontHidden: String(s.back), backHidden: String(!s.back), flip: () => this.setState({ back: !s.back }), flipLabel: s.back ? '翻到正面' : '翻到背面',
+      isSelf: self, asked: s.asked, askReply: !self && !s.asked, goOut: !self && s.asked, reply: () => this.setState({ asked: true }) };
+  }
+}
+</script>
+</body>
+</html>

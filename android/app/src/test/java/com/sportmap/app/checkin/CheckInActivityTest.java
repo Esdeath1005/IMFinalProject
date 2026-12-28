@@ -93,6 +93,31 @@ public class CheckInActivityTest {
         assertTrue(text(R.id.text_done_place).contains("第 7 次造訪"));
     }
 
+    // 寄明信片只給通過驗證的 GPS 打卡，並帶上打卡 id / Postcards are for verified GPS check-ins and get the check-in id
+    @Test
+    public void onlyGpsOffersAPostcard() {
+        CheckInApi.Result ok = new CheckInApi.Result();
+        ok.id = 128;
+        ok.verified = true;
+        ok.visitNumber = 1;
+        ok.checkedInAt = "2026-12-28T09:12:00";
+        backend(Response.success(ok));
+        open(0);
+        next().performClick();
+        View postcard = activity.findViewById(R.id.btn_send_postcard);
+        assertEquals(View.VISIBLE, postcard.getVisibility());
+        postcard.performClick();
+        android.content.Intent write = Shadows.shadowOf(activity).getNextStartedActivity();
+        assertEquals("com.sportmap.app.postcard.PostcardWriteActivity", write.getComponent().getClassName());
+        assertEquals(128, write.getLongExtra("check_in_id", 0));
+
+        ok.verified = false;
+        open(2);    // 手動補登 / manual
+        next().performClick();
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.step_done).getVisibility());
+        assertEquals(View.GONE, activity.findViewById(R.id.btn_send_postcard).getVisibility());
+    }
+
     @Test
     public void gpsTooFarIsBlockedThenRetryWorks() {
         position(24.15, 121.27, 8);

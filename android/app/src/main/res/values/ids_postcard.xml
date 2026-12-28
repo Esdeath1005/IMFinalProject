@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 足跡明信片程式建立的元件 id，測試會用到 / Ids for code-built views in the postcard screens (used by tests) -->
+<resources>
+    <item name="postcard_card" type="id" />
+    <item name="postcard_tabs" type="id" />
+    <item name="btn_postcard_shoot" type="id" />
+    <item name="btn_postcard_next" type="id" />
+    <item name="btn_postcard_back" type="id" />
+    <item name="input_postcard_message" type="id" />
+    <item name="switch_postcard_hand" type="id" />
+    <item name="list_postcard_friends" type="id" />
+    <item name="grid_postcard_times" type="id" />
+    <item name="text_postcard_note" type="id" />
+    <item name="text_postcard_time_left" type="id" />
+    <item name="btn_postcard_fast_forward" type="id" />
+    <item name="btn_postcard_write" type="id" />
+    <item name="list_postcard_inbox" type="id" />
+    <item name="list_postcard_sent" type="id" />
+    <item name="btn_postcard_flip" type="id" />
+    <item name="btn_postcard_reply" type="id" />
+    <item name="text_postcard_lead" type="id" />
+</resources>

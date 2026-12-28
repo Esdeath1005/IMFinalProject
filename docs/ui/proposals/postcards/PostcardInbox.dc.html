@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>明信片收件匣</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="Profile.dc.html" aria-label="返回我的" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">明信片</h1><span style="font-size: 12px; color: #5E6658; padding-right: 8px">示範資料</span></header>
+<div role="tablist" aria-label="收到或寄出" style="display: flex; margin: 0 20px; border-bottom: 1px solid #E2DAC6">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="flex: 1; height: 44px; border: 0; background: none; font-size: 15px; color: {{t.fg}}; font-weight: {{t.weight}}; border-bottom: 3px solid {{t.line}}">{{t.label}}</button></sc-for></div>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 111px; bottom: 0; padding: 16px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{isIn}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">運送中 1</h2>
+<div style="position: relative; height: 164px; box-sizing: border-box; border-radius: 12px; border: 1px solid #C8BFA9; background: #E9E3D3; overflow: hidden">
+<svg width="350" height="164" viewBox="0 0 350 164" aria-hidden="true" style="position: absolute; inset: 0"><path d="M0 0 175 84 350 0" fill="none" stroke="#C8BFA9" stroke-width="1.5"></path></svg>
+<span style="position: absolute; right: 16px; top: 16px; padding: 4px 10px; border: 2px solid #1F3B26; border-radius: 6px; background: #E9E3D3; color: #1F3B26; font-size: 14px; font-weight: 700; transform: rotate(6deg)">運送中</span>
+<div style="position: absolute; left: 16px; bottom: 14px; right: 16px"><p style="margin: 0; font-size: 16px; font-weight: 700">給未來的自己</p><p style="margin: 3px 0 0; font-size: 13px; line-height: 1.5">寄自合歡山主峰・2026.12.28<br>預計 2027.12.28 送達</p></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px"><p style="margin: 0; flex: 1; font-size: 13px; line-height: 1.5; color: #5E6658">送達前看不到內容，連自己也不行。</p><button type="button" onClick="{{skip}}" style="flex: none; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px; font-weight: 500; font-size: 13px">示範：快轉一年</button></div>
+</sc-if>
+<h2 style="margin: 4px 0 0; font-size: 15px; font-weight: 700">已送達 {{inCount}}</h2>
+<sc-for list="{{inbox}}" as="p" hint-placeholder-count="2">
+<a href="{{p.href}}" style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 12px; color: #1E2A20; display: flex; align-items: center; gap: 12px">
+<span style="width: 84px; height: 60px; flex: none; border-radius: 8px; overflow: hidden; background: {{p.sky}}"><svg width="84" height="60" viewBox="0 0 84 60" aria-hidden="true" style="display: block"><path d="{{p.back}}" fill="{{p.c1}}"></path><path d="{{p.fore}}" fill="{{p.c2}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: {{p.weight}}">{{p.title}}</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #5E6658">{{p.sub}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #5E6658">{{p.date}}</span></span>
+<sc-if value="{{p.unread}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 12px; color: #1E2A20; display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #A85F32"></span>未讀</span></sc-if>
+</a></sc-for>
+</sc-if>
+<sc-if value="{{isOut}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 0 14px"><sc-for list="{{sent}}" as="p" hint-placeholder-count="3"><div style="padding: 13px 0; border-bottom: {{p.line}}; display: flex; align-items: center; gap: 12px"><span style="flex: 1"><span style="display: block; font-size: 15px; font-weight: 500">{{p.title}}</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #5E6658">{{p.sub}}</span></span><span style="flex: none; font-size: 12px; padding: 3px 10px; border-radius: 12px; background: #E9E3D3">{{p.status}}</span></div></sc-for></div>
+</sc-if>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: #5E6658">想寄明信片？到現場完成 GPS 打卡，2 小時內都能寄。照片打卡和手動補登不能寄。</p>
+<a href="Main.dc.html" style="height: 48px; box-sizing: border-box; border-radius: 24px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center">看地圖找地點</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'in', skipped: false }; }
+  renderVals() {
+    const s = this.state;
+    const SELF = { title: '一年前的自己', sub: '合歡山主峰・3417m', date: '2027.12.28 送達', href: 'PostcardDetailSelf.dc.html', unread: true, weight: 700, sky: '#B9D0DC', c1: '#8FA5A8', c2: '#2F5D3A', back: 'M0 44 22 20l12 12 16-22 34 32v18H0z', fore: 'M0 54 26 44l24 8 34-12v20H0z' };
+    const IN = [
+      { title: '大熊', sub: '雪山主峰・3886m', date: '2026.12.26', href: 'PostcardDetail.dc.html', unread: true, weight: 700, sky: '#E9CFB4', c1: '#5D7467', c2: '#1F3B26', back: 'M0 48 20 34l24-26 24 32 16-6v26H0z', fore: 'M0 54 28 42l24 10 32-10v18H0z' },
+      { title: '小美', sub: '小琉球浮潛', date: '2026.08.15', href: 'PostcardDetailMei.dc.html', unread: false, weight: 500, sky: '#CFE3EC', c1: '#2F6DA8', c2: '#E3D3AE', back: 'M0 30q10-5 21 0t21 0 21 0 21 0v30H0z', fore: 'M0 54q24-12 50-4t34-6v16H0z' }];
+    const inbox = s.skipped ? [SELF, ...IN] : IN;
+    const OUT = [['給未來的自己', '合歡山主峰・2026.12.28', s.skipped ? '已送達' : '運送中'], ['給阿哲', '七星山・2026.12.14', '已讀'], ['給小美', '日月潭環湖・2026.11.02', '已送達']];
+    return { isIn: s.tab === 'in', isOut: s.tab === 'out', waiting: !s.skipped, skip: () => this.setState({ skipped: true }), inbox, inCount: inbox.length,
+      sent: OUT.map(([title, sub, status], i) => ({ title, sub, status, line: i < OUT.length - 1 ? '1px solid #EEE8DA' : '0' })),
+      tabs: [['in', '收到的'], ['out', '寄出的']].map(([id, label]) => { const on = s.tab === id; return { label, on: String(on), fg: on ? '#1E2A20' : '#5E6658', weight: on ? 700 : 400, line: on ? '#2F5D3A' : 'transparent', pick: () => this.setState({ tab: id }) }; }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>通知中心</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8FA88A transparent}
+.scroll>*{flex-shrink:0}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#8FA88A;border-radius:3px}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px; height: 64px; box-sizing: border-box"><a href="Profile.dc.html" aria-label="返回我的" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a><p style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">通知</p></header>
+<div role="tablist" aria-label="通知分類" style="display: flex; margin: 0 20px; border-bottom: 1px solid #E2DAC6">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="flex: 1; height: 44px; border: 0; background: none; font-size: 15px; color: {{t.fg}}; font-weight: {{t.weight}}; border-bottom: 3px solid {{t.line}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 109px; bottom: 0; padding: 12px 20px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; color: #5E6658">{{unreadLabel}}</span>
+<button type="button" onClick="{{readAll}}" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: none; color: #2F5D3A; font-size: 13px; font-weight: 700">全部標為已讀</button></div>
+<sc-for list="{{items}}" as="n" hint-placeholder-count="6">
+<sc-if value="{{n.showGroup}}" hint-placeholder-val="{{ false }}"><h2 style="margin: 6px 0 0; font-size: 13px; color: #5E6658; font-weight: 500">{{n.group}}</h2></sc-if>
+<a href="{{n.href}}" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; background: {{n.bg}}; border: 1px solid #E2DAC6; color: #1E2A20">
+<span style="width: 40px; height: 40px; border-radius: 20px; flex: none; background: {{n.iconBg}}; color: {{n.iconFg}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; line-height: 1.5">{{n.text}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #5E6658">{{n.when}}</span></span>
+<span aria-label="{{n.dotLabel}}" style="width: 10px; height: 10px; border-radius: 5px; flex: none; margin-top: 6px; background: {{n.dot}}"></span>
+</a>
+</sc-for>
+</sc-if>
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 0 14px">
+<sc-for list="{{switches}}" as="t" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: {{t.line}}">
+<span style="flex: 1"><span style="display: block; font-size: 15px">{{t.label}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #5E6658">{{t.desc}}</span></span>
+<button type="button" role="switch" aria-checked="{{t.onStr}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; background: {{t.track}}; display: flex; justify-content: {{t.knob}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFDF8"></span></button>
+</div>
+</sc-for>
+</div>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<span style="flex: 1"><span style="display: block; font-size: 15px">勿擾時段</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #5E6658">安全提醒不受勿擾影響</span></span>
+<span style="font-size: 14px; font-weight: 700">22:00 – 07:00</span>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'list', allRead: false, friends: true, postcards: true, groups: true, badges: true, season: true, imports: true, safety: true }; }
+  renderVals() {
+    const s = this.state;
+    const sw = (key, label, extra) => { const on = !!this.state[key];
+      return { label, onStr: String(on), track: on ? '#2F5D3A' : '#C8BFA9', knob: on ? 'flex-end' : 'flex-start', toggle: () => this.setState({ [key]: !on }), ...(extra || {}) }; };
+    const IC = { heart: 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z', users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7',
+      snow: 'M12 2v20M3.5 7l17 10M20.5 7l-17 10', sync: 'M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', star: 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z' };
+    const N = [
+      ['今天', 'mail', '#DDE7D2', '#1F3B26', '你收到一張來自 3886 公尺的明信片，寄件人是大熊', '5 分鐘前', true, 'PostcardDetail.dc.html'],
+      ['今天', 'sync', '#DDE7D2', '#1F3B26', 'Strava 匯入 1 筆新活動「週六晨騎」，有 2 個地點等你確認', '10 分鐘前', true, 'Integrations.dc.html'],
+      ['今天', 'heart', '#F2E1D3', '#7A4020', '阿哲、小美 和另外 10 人為你的日誌「合歡山主峰 雪季登頂」加油', '1 小時前', true, 'Journal.dc.html'],
+      ['今天', 'users', '#DCE6F2', '#2F6DA8', '大熊 報名了你的揪團「合歡山雪季看星星」（3 / 8 人）', '3 小時前', true, 'GroupDetail.dc.html'],
+      ['本週', 'clock', '#E9E3D3', '#1E2A20', '揪團提醒：「12/14 七星山日出團」週日 04:30 在小油坑停車場集合', '昨天', false, 'GroupDetail.dc.html'],
+      ['本週', 'snow', '#E8DEF2', '#6E3FA0', '季節限定開始！12/1–2/28 在合歡山打卡可得「雪季限定」徽章', '12/1', false, 'PlaceDetail.dc.html'],
+      ['本週', 'star', '#DCE6F2', '#2F6DA8', '團體挑戰「12 月合力點亮 30 個地點」已完成 60%', '11/30', false, 'Challenge.dc.html'],
+    ];
+    let last = '';
+    const items = N.map(([group, ic, iconBg, iconFg, text, when, unread, href]) => { const showGroup = group !== last; last = group; const u = unread && !s.allRead;
+      return { group, showGroup, icon: IC[ic], iconBg, iconFg, text, when, href, bg: u ? '#FFFDF8' : 'transparent', dot: u ? '#A85F32' : 'transparent', dotLabel: u ? '未讀' : '' }; });
+    const unread = s.allRead ? 0 : N.filter(n => n[6]).length;
+    const sws = [sw('friends', '好友動態', { desc: '加油、留言、好友點亮新地點' }), sw('postcards', '明信片', { desc: '收到明信片、慢遞送達' }), sw('groups', '揪團', { desc: '報名、集合提醒、取消通知' }), sw('badges', '徽章與成就', { desc: '解鎖新徽章、團體挑戰進度' }),
+      sw('season', '季節限定活動', { desc: '限定徽章開始與結束前提醒' }), sw('imports', 'Strava／Garmin 匯入', { desc: '有新地點等你確認時' }), sw('safety', '安全逾時提醒', { desc: '預計下山時間過了還沒回報時' })];
+    return { isList: s.tab === 'list', isSettings: s.tab === 'settings', items,
+      unreadLabel: unread ? unread + ' 則未讀' : '沒有未讀通知', readAll: () => this.setState({ allRead: true }),
+      switches: sws.map((t, i) => ({ ...t, line: i < sws.length - 1 ? '1px solid #EEE8DA' : '0' })),
+      tabs: [['list', '全部通知'], ['settings', '通知設定']].map(([id, label]) => { const on = s.tab === id;
+        return { label, on: String(on), fg: on ? '#1E2A20' : '#5E6658', weight: on ? 700 : 400, line: on ? '#2F5D3A' : 'transparent', pick: () => this.setState({ tab: id }) }; }) };
+  }
+}
+</script>
+</body>
+</html>

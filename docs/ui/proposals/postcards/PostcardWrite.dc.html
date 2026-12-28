@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>寫明信片</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{text-decoration:none}button{font-family:inherit;cursor:pointer}
+.scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+@keyframes stampDown{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F0E6; font-family: 'Noto Sans TC', sans-serif; color: #1E2A20">
+<header style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 8px">
+<a href="CheckIn.dc.html" aria-label="返回打卡" style="width: 44px; height: 44px; flex: none; color: #1E2A20; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+<div style="flex: 1"><p style="margin: 0; font-size: 12px; color: #5E6658">寫明信片</p><h1 style="margin: 0; font-size: 17px; font-weight: 700">合歡山主峰</h1></div>
+<sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; padding: 5px 10px; border-radius: 14px; background: #E9E3D3; color: #1E2A20">還可以寄 1 小時 52 分</span></sc-if>
+</header>
+<ol aria-label="寫明信片步驟" style="list-style: none; margin: 0; padding: 4px 20px 14px; display: flex; gap: 6px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li style="flex: 1"><div style="height: 4px; border-radius: 2px; background: {{s.bar}}"></div><p style="margin: 6px 0 0; font-size: 12px; color: {{s.fg}}; font-weight: {{s.weight}}">{{s.label}}</p></li></sc-for>
+</ol>
+<div class="scroll" style="position: absolute; left: 0; right: 0; top: 112px; bottom: 86px; padding: 0 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{isPhoto}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">{{photoTitle}}</h2>
+<dc-import name="Postcard" scene="hehuan" side="front" hint-size="350px,236px"></dc-import>
+<sc-if value="{{framing}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{shoot}}" aria-label="拍照" style="align-self: center; width: 76px; height: 76px; border-radius: 38px; border: 4px solid #1F3B26; padding: 5px; background: none"><span style="display: block; width: 58px; height: 58px; border-radius: 29px; background: #1F3B26"></span></button>
+<p style="margin: 0; text-align: center; font-size: 13px; line-height: 1.6; color: #5E6658">正面照片只能現場拍，不能從相簿選。</p>
+</sc-if>
+<sc-if value="{{shot}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 4px 14px">
+<div style="display: flex; padding: 12px 0; border-bottom: 1px solid #EEE8DA; font-size: 14px"><span style="flex: 1">拍攝時間</span><span style="font-size: 13px; color: #5E6658">2026/12/28 09:12</span></div>
+<div style="display: flex; padding: 12px 0; font-size: 14px"><span style="flex: 1">與地點距離</span><span style="font-size: 13px; color: #5E6658">38 m</span></div>
+</div>
+<p style="margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; background: #DDE7D2; color: #1F3B26">確認是在現場拍的，可以用這張照片。</p>
+</sc-if>
+</sc-if>
+<sc-if value="{{isWrite}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">寫下這一刻</h2>
+<dc-import name="Postcard" scene="hehuan" side="back" message="{{ text }}" hand="{{ hand }}" to="{{ blankTo }}" hint-size="350px,236px"></dc-import>
+<label style="font-size: 13px; color: #5E6658"><span style="display: flex; justify-content: space-between"><span>背面文字</span><span>{{count}} / 100</span></span>
+<textarea value="{{text}}" onChange="{{onText}}" maxlength="100" placeholder="想對收件人說什麼？" style="display: block; width: 100%; height: 104px; box-sizing: border-box; margin-top: 4px; border-radius: 12px; border: 1px solid #E2DAC6; background: #FFFDF8; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.6; color: #1E2A20; resize: none"></textarea></label>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 15px">手寫風字體</span>
+<button type="button" role="switch" aria-checked="{{handStr}}" aria-label="手寫風字體" onClick="{{toggleHand}}" style="flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; background: {{handTrack}}; display: flex; justify-content: {{handKnob}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFDF8"></span></button></div>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E6658">郵戳由 GPS 打卡自動產生，不能修改。</p>
+</sc-if>
+<sc-if value="{{isWay}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">要寄給誰？</h2>
+<sc-for list="{{ways}}" as="m" hint-placeholder-count="2">
+<button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="text-align: left; padding: 14px; border-radius: 16px; background: #FFFDF8; border: 2px solid {{m.border}}; display: flex; gap: 12px; align-items: flex-start; color: #1E2A20">
+<span style="width: 40px; height: 40px; border-radius: 12px; flex: none; background: #DDE7D2; color: #1F3B26; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg></span>
+<span style="flex: 1"><span style="display: block; font-size: 16px; font-weight: 700">{{m.title}}</span><span style="display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: #5E6658">{{m.desc}}</span></span>
+</button></sc-for>
+<h3 style="margin: 6px 0 0; font-size: 15px; font-weight: 700">{{optTitle}}</h3>
+<sc-if value="{{toFriend}}" hint-placeholder-val="{{ true }}"><div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 0 14px">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="3"><button type="button" aria-pressed="{{f.on}}" onClick="{{f.pick}}" style="width: 100%; min-height: 60px; padding: 0; border: 0; border-bottom: {{f.line}}; background: none; color: #1E2A20; display: flex; align-items: center; gap: 12px; text-align: left">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 20px; background: {{f.color}}; color: #FFFDF8; font-weight: 700; display: flex; align-items: center; justify-content: center">{{f.initial}}</span><span style="flex: 1"><span style="display: block; font-size: 15px; font-weight: 500">{{f.label}}</span><span style="display: block; font-size: 12px; color: #5E6658">{{f.user}}</span></span>
+<span style="width: 24px; height: 24px; box-sizing: border-box; flex: none; border-radius: 12px; border: {{f.ring}}; background: #FFFDF8"></span></button></sc-for></div></sc-if>
+<sc-if value="{{toSelf}}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{times}}" as="t" hint-placeholder-count="4"><button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="min-height: 64px; padding: 8px 12px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; text-align: left"><span style="display: block; font-size: 15px; font-weight: 700">{{t.label}}</span><span style="display: block; margin-top: 2px; font-size: 12px">{{t.sub}}</span></button></sc-for></div></sc-if>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E6658">{{wayNote}}</p>
+</sc-if>
+<sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">
+<div aria-live="polite" style="text-align: center; padding: 14px 0 6px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">{{sentTitle}}</h2><p style="margin: 6px 0 0; font-size: 14px; color: #5E6658">{{sentSub}}</p></div>
+<dc-import name="Postcard" scene="hehuan" side="back" message="{{ text }}" hand="{{ hand }}" to="{{ sentTo }}" anim="stampDown 0.55s cubic-bezier(.2,.9,.3,1) 0.35s backwards" hint-size="350px,236px"></dc-import>
+<div style="background: #FFFDF8; border: 1px solid #E2DAC6; border-radius: 16px; padding: 14px"><p style="margin: 0; font-size: 12px; color: #5E6658">郵戳</p><p style="margin: 4px 0 0; font-size: 15px; font-weight: 700">合歡山主峰・3417m・2026.12.28・晴 3°C</p><span style="display: inline-block; margin-top: 8px; font-size: 12px; padding: 3px 10px; border-radius: 12px; background: #DDE7D2; color: #1F3B26">GPS 已驗證</span></div>
+</sc-if>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; display: flex; gap: 10px; background: #F4F0E6">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{back}}" style="flex: 1; height: 50px; border-radius: 25px; border: 1px solid #2F5D3A; background: none; color: #2F5D3A; font-size: 15px; font-weight: 500">{{backLabel}}</button></sc-if>
+<sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{next}}" disabled="{{blocked}}" style="flex: 2; height: 50px; border-radius: 25px; border: 0; background: {{nextBg}}; color: {{nextFg}}; font-size: 15px; font-weight: 700">{{nextLabel}}</button></sc-if>
+<sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}"><a href="PostcardInbox.dc.html" style="flex: 2; height: 50px; border-radius: 25px; border: 0; background: #1F3B26; color: #FFFDF8; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">到收件匣</a></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, shot: false, text: '雲海在腳下，風很大，手機快凍僵了。下次換你來，我在山屋等你煮泡麵。', hand: true, way: 'friend', friend: 1, time: 2 }; }
+  renderVals() {
+    const s = this.state, set = v => this.setState(v);
+    const F = [['阿哲', '@zhe_run', '#8E5BB5'], ['小美', '@mei_sea', '#2F6DA8'], ['大熊', '@bear_hike', '#A85F32']];
+    const T = [['1 個月後', '2027.01.28'], ['半年後', '2027.06.28'], ['1 年後', '2027.12.28'], ['下次回到這裡', '不限時間']];
+    const friend = s.way === 'friend', text = s.text.trim();
+    const blocked = (s.step === 0 && !s.shot) || (s.step === 1 && !text);
+    const to = friend ? F[s.friend][0] : '未來的自己';
+    return {
+      steps: ['拍照', '寫字', '選寄法', '寄出'].map((label, i) => ({ label, bar: i <= s.step ? '#2F5D3A' : '#E2DAC6', fg: i <= s.step ? '#1E2A20' : '#5E6658', weight: i === s.step ? 700 : 400 })),
+      isPhoto: s.step === 0, isWrite: s.step === 1, isWay: s.step === 2, isSent: s.step === 3, notSent: s.step !== 3,
+      photoTitle: s.shot ? '用這張照片嗎？' : '拍下眼前的風景', framing: !s.shot, shot: s.shot, shoot: () => set({ shot: true }),
+      text: s.text, onText: e => set({ text: e.target.value.slice(0, 100) }), count: s.text.length, blankTo: '下一步再選',
+      hand: s.hand, handStr: String(s.hand), toggleHand: () => set({ hand: !s.hand }), handTrack: s.hand ? '#2F5D3A' : '#C8BFA9', handKnob: s.hand ? 'flex-end' : 'flex-start',
+      ways: [['friend', '寄給朋友', '馬上送達，對方會收到通知。', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.6 4 6'],
+        ['self', '寄給未來的自己', '時間到了才能打開，中途看不到內容。', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2']].map(([id, title, desc, icon]) => ({ title, desc, icon, on: String(s.way === id), border: s.way === id ? '#2F5D3A' : '#E2DAC6', pick: () => set({ way: id }) })),
+      toFriend: friend, toSelf: !friend, optTitle: friend ? '選一位好友' : '什麼時候送達',
+      friends: F.map(([label, user, color], i) => ({ label, user, color, initial: label.slice(-1), on: String(s.friend === i), ring: s.friend === i ? '7px solid #2F5D3A' : '2px solid #8FA88A', line: i < F.length - 1 ? '1px solid #EEE8DA' : '0', pick: () => set({ friend: i }) })),
+      times: T.map(([label, sub], i) => { const on = s.time === i; return { label, sub, on: String(on), border: on ? '#1F3B26' : '#E2DAC6', bg: on ? '#1F3B26' : '#FFFDF8', fg: on ? '#FFFDF8' : '#1E2A20', pick: () => set({ time: i }) }; }),
+      wayNote: friend ? '只能寄給互相加好友的人。寄出後不能修改。' : s.time === 3 ? '下次在合歡山主峰 GPS 打卡時送達，當天再打卡不算。寄出後不能修改。' : '寄出後不能修改，也不能提早打開。',
+      sentTitle: friend ? '已經寄給' + to : '寄給未來的自己了', sentTo: to,
+      sentSub: friend ? to + '會收到「來自 3417 公尺的明信片」' : s.time === 3 ? '下次回到合歡山主峰時送達' : '運送中，預計 ' + T[s.time][1] + ' 送達',
+      showBack: s.step > 0 || s.shot, backLabel: s.step === 3 ? '再寄一張' : s.step === 0 ? '重拍' : '上一步',
+      back: () => s.step === 3 ? set({ step: 2 }) : s.step === 0 ? set({ shot: false }) : set({ step: s.step - 1 }),
+      blocked, nextBg: blocked ? '#E9E3D3' : '#1F3B26', nextFg: blocked ? '#5E6658' : '#FFFDF8',
+      nextLabel: s.step === 2 ? '蓋章寄出' : s.step === 0 && !s.shot ? '先拍一張照片' : '下一步', next: () => { if (!blocked) set({ step: s.step + 1 }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

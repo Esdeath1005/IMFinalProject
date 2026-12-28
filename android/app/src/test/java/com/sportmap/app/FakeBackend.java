@@ -34,6 +34,9 @@ import retrofit2.converter.gson.GsonConverterFactory;
 public final class FakeBackend {
 
     private final Map<String, String> bodies = new HashMap<>();
+    private final Map<String, Integer> errors = new HashMap<>();
+    /** 最後一個有內容的請求（POST、PUT 送出的資料）/ The last request body */
+    public String lastBody;
     /** 收到的請求，例如「GET /api/wishes?year=2026」/ Requests received */
     public final List<String> requests = new ArrayList<>();
     private String held;            // 先扣住這個網址的回應 / Holds back the answer to this URL
@@ -78,11 +81,16 @@ public final class FakeBackend {
             String key = chain.request().method() + " " + path + (query == null ? "" : "?" + query);
             fake.requests.add(key);
             String body = fake.bodies.get(key);
+            if (chain.request().body() != null) {
+                okio.Buffer sent = new okio.Buffer();
+                chain.request().body().writeTo(sent);
+                fake.lastBody = sent.readUtf8();
+            }
             if ("offline".equals(body)) {
                 throw new IOException("offline");
             }
             return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
-                    .code(body == null ? 404 : 200).message(body == null ? "Not Found" : "OK")
+                    .code(body == null ? 404 : fake.errors.getOrDefault(key, 200)).message(body == null ? "Not Found" : "OK")
                     .body(ResponseBody.create(MediaType.parse("application/json; charset=utf-8"), body == null ? "{}" : body)).build();
         }).build();
         setRetrofit(new Retrofit.Builder().baseUrl(ApiClient.BASE_URL).client(client)
@@ -102,6 +110,14 @@ public final class FakeBackend {
     /** 例如 on("GET /api/wishes?year=2026", "{…}") / Sets the JSON for a request */
     public FakeBackend on(String request, String json) {
         bodies.put(request, json);
+        errors.remove(request);
+        return this;
+    }
+
+    /** 讓這個請求回錯誤，例如 422 和 {"code":…,"message":…} / Makes a request answer an error */
+    public FakeBackend fail(String request, int status, String json) {
+        bodies.put(request, json);
+        errors.put(request, status);
         return this;
     }
 

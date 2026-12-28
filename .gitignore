@@ -18,3 +18,6 @@ Thumbs.db
 
 # 使用者上傳的頭像（本機測試產生）/ Uploaded avatars from local testing
 backend/uploads/
+
+# 明信片照片，只給寄件人和收件人看 / Postcard photos, private to sender and recipient
+backend/postcard-photos/

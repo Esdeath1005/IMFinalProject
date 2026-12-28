@@ -28,6 +28,7 @@ import com.sportmap.app.common.network.ApiClient;
 import com.sportmap.app.common.network.PlaceApi;
 import com.sportmap.app.common.ui.BaseActivity;
 import com.sportmap.app.common.ui.Ui;
+import com.sportmap.app.postcard.PostcardWriteActivity;
 
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -548,6 +549,11 @@ public class CheckInActivity extends BaseActivity {
     // 步驟 3：完成畫面 / Step 3: done
     private void showDone() {
         boolean verified = result.verified;
+        // 只有通過驗證的 GPS 打卡能寄明信片 / Only a verified GPS check-in may send a postcard
+        View postcard = findViewById(R.id.btn_send_postcard);
+        postcard.setVisibility(verified && GPS.equals(method) ? View.VISIBLE : View.GONE);
+        postcard.setOnClickListener(v -> startActivity(
+                PostcardWriteActivity.intent(this, result.id, result.checkedInAt, place)));
         ImageView pin = findViewById(R.id.image_done_pin);
         Ui.tint(pin, verified ? R.color.forest : R.color.status_backfill_dot);
         Ui.tintBackground(pin, verified ? R.color.sage : R.color.status_backfill_bg);

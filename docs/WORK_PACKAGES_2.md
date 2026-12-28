@@ -142,7 +142,7 @@
 | 1 | 運動清單兩個畫面、進度計算、`body` 主題包 | 主題包頁面列出同主題的揪團（第 5 份的 `GET /api/groups?pack=` 已經好了）、`PackProgressSource`、`users.role`、刪除帳號時清掉 `user_packs` | — |
 | 2 | 爬升剖面圖、徽章地圖畫面、加入願望（已接上第 3 份）、`office` 主題包 | — | 第 4 份的徽章 API |
 | 3 | 願望清單後端和畫面、`senior` 主題包 | — | — |
-| 4 | — | 三個徽章 API、匯入主題包徽章、登記圖示 `battery`（`ic_pack_relax`）、`tea`（`ic_pack_senior`）和 `briefcase`（`ic_pack_briefcase`）、認領主題包 | — |
+| 4 | — | 三個徽章 API、匯入主題包徽章、登記圖示 `battery`（`ic_pack_relax`）、`tea`（`ic_pack_tea`）和 `briefcase`（`ic_pack_briefcase`）、認領主題包 | — |
 | 5 | 加好友、朋友的獎章畫面、揪團標主題、`GroupJoinCounter`（已接上第 1 份）、`friends` 主題包 | 刪除帳號時清掉 `friend_requests` | 第 4 份的「別人的徽章」API |
 | 6 | 打卡審核、累積打卡、主題包管理畫面（數字還是示範）、`relax` 主題包 | 主題包管理改讀第 1 份的資料表（已經可以接）、後台登入、使用者管理 | 後台登入等第 1 份的 `users.role` |
 
